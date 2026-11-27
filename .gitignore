@@ -29,3 +29,10 @@ _/
 # Per-developer agent state (Claude Code session-local settings, scheduled-task locks)
 .claude/
 .omc/
+
+# >>> Never project content (a shared tool only adds lines here; editing them is fine)
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+# <<< Never project content
