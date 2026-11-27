@@ -55,6 +55,22 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
                     }
                 }
             }
+            // The upper-case spelling most Android projects and templates use; fluxo's own keys
+            // win when both are present. KEY_PASSWORD falls back to the store password, as above.
+            val storePath = properties["STORE_FILE"]?.toString()
+            val upperAlias = properties["KEY_ALIAS"]?.toString()
+            if (!releaseConfigured && !storePath.isNullOrBlank() && !upperAlias.isNullOrBlank()) {
+                releaseConfigured = true
+                create(RELEASE) {
+                    project.logger.l(":signing: 'release' loaded from STORE_FILE/KEY_ALIAS")
+                    keyAlias = upperAlias
+                    storeFile = project.getKeystoreFile(storePath)
+                    storePassword = properties["STORE_PASSWORD"]?.toString()
+                    keyPassword = properties["KEY_PASSWORD"]?.toString()
+                        .orEmpty().ifEmpty { storePassword }
+                    enableMaxSigning()
+                }
+            }
         }
 
         // Without a release key, `release` exists but stays empty: build scripts can still name
@@ -79,7 +95,7 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
                             "is meant to ship, so it needs the real key in $SIGNING_PROPERTIES.",
                     )
                 }
-                project.logger.l(":signing: no release key in $SIGNING_PROPERTIES; 'release' is empty")
+                project.logger.l(":signing: no release key in $SIGNING_PROPERTIES, 'release' empty")
                 project.failUnsignedReleases(roots)
             }
         }
@@ -87,9 +103,9 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
 }
 
 /**
- * A variant whose build type signs with the empty `release` config fails in its own
- * `validateSigning<Variant>`, the task every signing path (assemble, bundle, install) runs right
- * before signing, with what to do: AGP's own "Keystore file not set" names no file and no key.
+ * A variant whose build type signs with the empty `release` config fails before its APK or
+ * bundle is written, with what to do. Unguarded, AGP 9 fails with "Keystore file not set", which
+ * names no file and no key, and AGP 8 silently writes an unsigned artifact.
  * Build types are read in `finalizeDsl`, after the consumer's script assigned their configs, so a
  * build type the consumer points at another config (`signingConfigs["debug"]`) never fails here.
  * A flavour-level config, or a keystore path that doesn't exist, keeps AGP's own error.
@@ -110,13 +126,19 @@ private fun Project.failUnsignedReleases(roots: List<File>) {
     components.onVariants { variant ->
         if (variant.buildType !in unsignedBuildTypes) return@onVariants
         val name = variant.name
-        val task = "validateSigning${name.replaceFirstChar(Char::titlecase)}"
-        tasks.matching { it.name == task }.configureEach {
+        val v = name.replaceFirstChar(Char::titlecase)
+        // AGP 8 creates `validateSigning<V>` only for a signing-ready config (8.13.2
+        // `TaskManager.createValidateSigningTask`), so an empty one silently yields an unsigned
+        // artifact there; AGP 9 creates it and fails with its own message. The packaging tasks
+        // exist on both lines and run before an APK or bundle is written.
+        val guarded = setOf("validateSigning$v", "package$v", "package${v}Bundle")
+        tasks.matching { it.name in guarded }.configureEach {
             doFirst {
                 throw GradleException(
                     "'$name' signs with the 'release' config, which has no key. " +
                         "Put releaseKeyAlias, releaseKeystorePath, releaseKeystorePassword " +
-                        "(and releaseKeyPassword if different) in $SIGNING_PROPERTIES, " +
+                        "(and releaseKeyPassword if different), or STORE_FILE, KEY_ALIAS, " +
+                        "STORE_PASSWORD (and KEY_PASSWORD), in $SIGNING_PROPERTIES, " +
                         "searched at: $searched. To test a release build locally with the debug " +
                         "key, set SIGN_RELEASE_WITH_DEBUG=true.",
                 )

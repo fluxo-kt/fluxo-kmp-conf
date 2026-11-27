@@ -20,17 +20,17 @@ internal fun runAndroidAppCase(row: Map<String, String>, tempDir: Path) {
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(markerAndroidAppBuildScript(row))
     }
-    runAndroidAppSigningCases(row, tempDir)
 }
 
 /**
  * Without a release key the `release` signing config stays empty, so a build type signing with
- * it fails in `validateSigning<Variant>` with fluxo's message (where to put which key), never
- * AGP's "Keystore file not set"; `SIGN_RELEASE_WITH_DEBUG` signs it with the debug key for local
- * runs, but never under `RELEASE`, whose artifacts ship. Two builds cover all three: the RELEASE
+ * it fails before packaging with fluxo's message (where to put which key) on both AGP lines,
+ * where AGP 8 alone would silently write an unsigned APK. `SIGN_RELEASE_WITH_DEBUG` signs it
+ * with the debug key for local runs, but never under `RELEASE`, whose artifacts ship. Runs on
+ * execution rows only: `packageRelease` compiles and dexes. Two builds cover all three: the RELEASE
  * one must fail despite the opt-in (empty config + message + RELEASE override), the other pass.
  */
-private fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) {
+internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) {
     val wiring = """
 
     // The consumer signs `release` with fluxo's `release` config, as a real app does.
@@ -44,9 +44,11 @@ private fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) {
             tempDir,
             rootProjectName = "compat-android-app-signing",
             projectDir = tempDir.resolve(row.getValue("id") + "-signing-" + shipping),
-            tasks = listOf("validateSigningRelease"),
+            tasks = listOf("packageRelease"),
             forbiddenOutput = ANDROID_NOISE,
-            expectFailure = if (shipping) listOf("signs with the 'release' config, which has no key") else emptyList(),
+            expectFailure = listOfNotNull(
+                "signs with the 'release' config, which has no key".takeIf { shipping },
+            ),
             environment = buildMap {
                 put("SIGN_RELEASE_WITH_DEBUG", "true")
                 if (shipping) put("RELEASE", "true")
