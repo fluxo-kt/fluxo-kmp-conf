@@ -4,7 +4,7 @@
 ## [Unreleased]
 
 ### Fixed
-- KMP modules with `optInInternal` and coroutines failed configuration with "Inconsistent settings for Kotlin source sets: 'iosArm64Main' depends on 'iosMain' … The dependent source set must use all opt-in annotations that its dependency uses" (since 0.17.0). fluxo gave the coroutines opt-ins to shared main source sets for the IDE, which reached their shared-metadata compilation but not the platform source sets below them. Shared main code now gets them from its compile task, as `commonMain` already did; shared test source sets keep them for the IDE.
+- With `optInInternal` and coroutines, a KMP module could fail configuration with "Inconsistent settings for Kotlin source sets: 'iosArm64Main' depends on 'iosMain' … The dependent source set must use all opt-in annotations that its dependency uses" (since 0.17.0; seen in a module with Apple, Linux, Windows, JS and Wasm targets, not reproduced in one with two Linux targets). fluxo gave the coroutines opt-ins to shared main source sets for the IDE, which reached their shared-metadata compilation but not the platform source sets below them. Shared main code now gets them from its compile task, as `commonMain` already did; shared test source sets keep them for the IDE.
 - ProGuard shrinking failed on JDKs that ship without `jmods/` (JDK 24+ builds such as Temurin 25) with "can't find referenced class java.lang.Object": ProGuard got no JDK classes at all. fluxo now exports the JDK's runtime classes once per JDK into a jar under the system temp folder and passes that instead, and warns when a Java home has no JDK classes in any form.
 
 
