@@ -43,12 +43,15 @@ internal fun KotlinProjectExtension.setupSourceSetsKotlinCompatibility(
 }
 
 /**
- * [COROUTINES_OPT_INS] for the IDE in shared source sets with no compiler of their own
- * (`commonTest`, `nativeTest`, …; main ones only with [KotlinConfig.optInInternal]): compile
- * tasks get them from [coroutinesOptIns], only when coroutines are on their classpath. A
- * compilation's own source set must not get them here: its `languageSettings` are that
- * compilation's options, so they would reach the compiler unconditionally ("is unresolved",
- * fatal under warnings-as-errors).
+ * [COROUTINES_OPT_INS] for the IDE in shared TEST source sets (`commonTest`, `nativeTest`, …),
+ * which no compilation compiles: compile tasks get them from [coroutinesOptIns], only when
+ * coroutines are on their classpath. A source set with a compilation must not get them here: its
+ * `languageSettings` are that compilation's options, so they would reach the compiler
+ * unconditionally ("is unresolved", fatal under warnings-as-errors). Shared MAIN sets (`iosMain`)
+ * have one, a shared-metadata compilation KGP creates only after `afterEvaluate`, so no
+ * compilation list read here shows it; they get the opt-ins from that compilation's task like
+ * `commonMain`. Given them here, KGP also rejects every leaf below (`iosArm64Main`), since a
+ * dependent must use every opt-in of its dependency.
  *
  * Deferred to `afterEvaluate` because which source sets are some compilation's own is known only
  * once every compilation exists: KGP creates a target's source sets before registering its
@@ -66,7 +69,7 @@ private fun KotlinMultiplatformExtension.setupSharedSourceSetsCoroutinesOptIns(
             target.compilations.map { it.defaultSourceSet }
         }
         sourceSets.forEach { set ->
-            if (set !in compiled && kc.getsCoroutinesOptIns(isTest = set.isTestRelated())) {
+            if (set.isTestRelated() && set !in compiled && kc.getsCoroutinesOptIns(isTest = true)) {
                 COROUTINES_OPT_INS.forEach(set.languageSettings::optIn)
             }
         }
