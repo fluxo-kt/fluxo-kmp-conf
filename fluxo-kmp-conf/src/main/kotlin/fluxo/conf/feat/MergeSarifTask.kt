@@ -75,7 +75,11 @@ internal abstract class MergeSarifTask : DefaultTask() {
             val newApi = if (failOnNewApi.get()) findings(reports, NEW_API) else emptyList()
             if (newApi.isNotEmpty()) add(newApiFailure(newApi))
             val skip = if (failOnNewApi.get()) NEW_API else null
-            val strict = findings(strictInput.files.parse(), ruleId = null, skip = skip)
+            // Informational issues (SARIF `note`, e.g. the version-availability checks fluxo
+            // marks informational) are reports, never failures.
+            val strict = findings(strictInput.files.parse(), ruleId = null, skip = skip) {
+                it["level"] != "note" && it["level"] != "none"
+            }
             if (strict.isNotEmpty()) add(lintIssuesFailure(strict))
             baselines.files.filter { it.isFile }.mapNotNullTo(this, ::lintBaselineFailure)
         }
@@ -139,17 +143,21 @@ internal fun mergeSarif(reports: List<Json>): Json {
  * `path:line: message` of each [ruleId] result (every result when `null`), once: debug and
  * release report the same call. Results of other rules than [ruleId] carry the rule id first.
  */
-internal fun findings(reports: List<Json>, ruleId: String?, skip: String? = null): List<String> =
-    reports.flatMap { it.runs }.flatMap { it.results }
-        .filter { (ruleId == null || it["ruleId"] == ruleId) && it["ruleId"] != skip }
-        .map { result ->
-            val location = result.list("locations").firstOrNull()?.obj("physicalLocation")
-            val path = location?.obj("artifactLocation")?.get("uri") ?: "?"
-            val line = location?.obj("region")?.get("startLine") ?: "?"
-            val rule = if (ruleId == null) "${result["ruleId"]}: " else ""
-            "$rule$path:$line: ${result.obj("message")?.get("text")?.toString().orEmpty()}"
-        }
-        .distinct()
+internal fun findings(
+    reports: List<Json>,
+    ruleId: String?,
+    skip: String? = null,
+    keep: (Json) -> Boolean = { true },
+): List<String> = reports.flatMap { it.runs }.flatMap { it.results }
+    .filter { (ruleId == null || it["ruleId"] == ruleId) && it["ruleId"] != skip && keep(it) }
+    .map { result ->
+        val location = result.list("locations").firstOrNull()?.obj("physicalLocation")
+        val path = location?.obj("artifactLocation")?.get("uri") ?: "?"
+        val line = location?.obj("region")?.get("startLine") ?: "?"
+        val rule = if (ruleId == null) "${result["ruleId"]}: " else ""
+        "$rule$path:$line: ${result.obj("message")?.get("text")?.toString().orEmpty()}"
+    }
+    .distinct()
 
 private fun lintIssuesFailure(findings: List<String>): String = buildString {
     val issues = if (findings.size == 1) "1 issue" else "${findings.size} issues"
