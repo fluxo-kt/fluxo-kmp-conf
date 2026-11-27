@@ -110,10 +110,20 @@ internal fun Project.setupDetekt(
     }
 
     val detektBaselineFile = layout.projectDirectory.file(DETEKT_BASELINE_FILE_NAME)
+    val neverBaselined = conf.detektRulesNeverBaselined
     val mergeDetektBaselinesTask = when {
         testsDisabled || !context.hasStartTaskCalled(MergeDetektBaselinesTask.TASK_NAME) -> null
+
         else -> tasks.registerCompat<MergeDetektBaselinesTask>(MergeDetektBaselinesTask.TASK_NAME) {
             outputFile.set(detektBaselineFile)
+            this.neverBaselined.set(neverBaselined)
+        }
+    }
+    // A hand-added entry escapes the merge's drop; the root verdict reports it with the rest.
+    if (!testsDisabled && neverBaselined.isNotEmpty()) {
+        context.mergeDetektTask?.configure {
+            detektBaselines.from(detektBaselineFile)
+            detektBaselineRules.put(detektBaselineFile.asFile.path, neverBaselined.sorted())
         }
     }
     val detektMergeStarted = mergeDetektBaselinesTask != null

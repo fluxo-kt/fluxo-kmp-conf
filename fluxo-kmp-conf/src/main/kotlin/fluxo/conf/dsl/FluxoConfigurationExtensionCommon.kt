@@ -152,6 +152,17 @@ public interface FluxoConfigurationExtensionCommon {
      */
     public var verifyLintBaseline: Boolean
 
+    /**
+     * Detekt rule ids (e.g. `ForbiddenImport`) whose findings must be fixed, never accepted
+     * into the module's `detekt-baseline.xml`. `detektBaselineMerge` drops them from the
+     * regenerated baseline, and `check` (root `mergeDetektSarif`) fails, listing every such
+     * entry, when a committed baseline still holds one.
+     *
+     * Inherited from the parent project if not set.
+     * Default value: empty.
+     */
+    public var detektRulesNeverBaselined: Set<String>
+
 
     /**
      * Flag to turn on the Spotless setup.

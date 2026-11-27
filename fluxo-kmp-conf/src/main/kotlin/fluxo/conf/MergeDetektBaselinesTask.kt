@@ -15,7 +15,9 @@ import javax.xml.transform.stream.StreamResult
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -75,6 +77,10 @@ internal abstract class MergeDetektBaselinesTask : DefaultTask() {
     @get:OutputFile
     abstract val outputFile: RegularFileProperty
 
+    /** Rule names dropped from the merged baseline (`detektRulesNeverBaselined`). */
+    @get:Input
+    abstract val neverBaselined: SetProperty<String>
+
     private val rootProjectDir: File = project.rootProject.projectDir
 
     @TaskAction
@@ -89,7 +95,7 @@ internal abstract class MergeDetektBaselinesTask : DefaultTask() {
         logger.i(files.joinToString(separator = "\n\t", prefix = "\t") { it.absolutePath })
 
         val outputFile = outputFile.ioFile
-        mergeDetektBaselines(files, outputFile)
+        mergeDetektBaselines(files, outputFile, neverBaselined.get())
         val fileRelative = outputFile.absoluteFile.relativeTo(rootProjectDir)
         // The result of a task the consumer ran on purpose, so it stays at lifecycle.
         logger.lifecycle("Merged Detekt baseline to $fileRelative")
@@ -111,14 +117,46 @@ internal abstract class MergeDetektBaselinesTask : DefaultTask() {
  * </SmellBaseline>
  * ```
  */
-internal fun mergeDetektBaselines(inputFiles: Iterable<File>, outputFile: File) {
+internal fun mergeDetektBaselines(
+    inputFiles: Iterable<File>,
+    outputFile: File,
+    neverBaselined: Set<String> = emptySet(),
+) {
     val builder = DocumentBuilderFactory.newInstance().newDocumentBuilder()
     val manuallySuppressed = sortedSetOf<String>()
     val currentIssues = sortedSetOf<String>()
     for (file in inputFiles) {
         readBaselineXml(builder, file, manuallySuppressed, currentIssues)
     }
-    writeBaselineXml(builder, outputFile, manuallySuppressed, currentIssues)
+    // Rules the consumer declared must be fixed, never accepted (`detektRulesNeverBaselined`):
+    // dropped here so a regeneration can't bury them; the live analysis keeps failing on them.
+    for (ids in listOf(manuallySuppressed, currentIssues)) {
+        ids.removeAll { it.substringBefore(':') in neverBaselined }
+    }
+    when {
+        // A module without debt keeps no baseline file, as Lint does.
+        manuallySuppressed.isEmpty() && currentIssues.isEmpty() -> outputFile.delete()
+
+        else -> writeBaselineXml(builder, outputFile, manuallySuppressed, currentIssues)
+    }
+}
+
+/**
+ * Why [file], a committed Detekt baseline, must not stay as it is: it holds entries of rules in
+ * [neverBaselined], e.g. added by hand or in a merge conflict, which no regeneration drops.
+ * `null` when it holds none.
+ */
+internal fun detektBaselineFailure(file: File, neverBaselined: Set<String>): String? {
+    val factory = DocumentBuilderFactory.newInstance().apply {
+        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+    }
+    val ids = factory.newDocumentBuilder().parse(file).getElementsByTagName("ID")
+    val rules = (0 until ids.length).map { ids.item(it).textContent.substringBefore(':').trim() }
+    val found = rules.filter { it in neverBaselined }.distinct().sorted()
+    return found.takeIf { it.isNotEmpty() }?.let {
+        "Detekt baseline $file holds rules that must be fixed, not accepted: $it. Fix each " +
+            "finding in the code, then delete its <ID> entry."
+    }
 }
 
 private fun readBaselineXml(

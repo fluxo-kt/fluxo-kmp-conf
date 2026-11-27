@@ -7,6 +7,7 @@ import fluxo.vc.v
 import org.gradle.api.GradleException
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
@@ -426,6 +427,15 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
     override var verifyLintBaseline: Boolean
         get() = verifyLintBaselineProp.orNull ?: parent?.verifyLintBaseline ?: true
         set(value) = verifyLintBaselineProp.set(value)
+
+    // Unset reads as absent (`unsetConvention` in FluxoConfigurationExtensionImpl), so a module
+    // inherits its parent's value.
+    @get:Input
+    val detektRulesNeverBaselinedProp: SetProperty<String>
+    override var detektRulesNeverBaselined: Set<String>
+        get() = detektRulesNeverBaselinedProp.orNull
+            ?: parent?.detektRulesNeverBaselined.orEmpty()
+        set(value) = detektRulesNeverBaselinedProp.set(value)
 
     @get:Input
     val enableSpotlessProp: Property<Boolean>

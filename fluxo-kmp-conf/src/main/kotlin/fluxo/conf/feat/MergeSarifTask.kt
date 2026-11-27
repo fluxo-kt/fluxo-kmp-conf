@@ -1,5 +1,6 @@
 package fluxo.conf.feat
 
+import fluxo.conf.detektBaselineFailure
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.io.File
@@ -7,6 +8,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -63,6 +65,15 @@ internal abstract class MergeSarifTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val baselines: ConfigurableFileCollection
 
+    /** Detekt baselines of modules declaring `detektRulesNeverBaselined`, tracked for changes. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val detektBaselines: ConfigurableFileCollection
+
+    /** Each such baseline's path → the rules it must not hold ([detektBaselineFailure]). */
+    @get:Input
+    abstract val detektBaselineRules: MapProperty<String, List<String>>
+
     @TaskAction
     fun merge() {
         val reports = input.files.parse()
@@ -82,6 +93,10 @@ internal abstract class MergeSarifTask : DefaultTask() {
             }
             if (strict.isNotEmpty()) add(lintIssuesFailure(strict))
             baselines.files.filter { it.isFile }.mapNotNullTo(this, ::lintBaselineFailure)
+            for ((path, rules) in detektBaselineRules.get()) {
+                val file = File(path).takeIf { it.isFile } ?: continue
+                detektBaselineFailure(file, rules.toSet())?.let(::add)
+            }
         }
         if (failures.isNotEmpty()) {
             throw GradleException(failures.joinToString("\n\n", postfix = "\nMerged report: $out"))

@@ -219,4 +219,40 @@ internal class MergeDetektBaselinesReflectiveTest {
     }
 
     // endregion
+
+    // region rules that must never be baselined
+
+    @Test
+    fun `a never-baselined rule is dropped from both sections, others kept`() {
+        val a = baseline(
+            "a.xml",
+            manual = setOf("Policy:A.kt\$x", "Style:A.kt\$y"),
+            current = setOf("Policy:B.kt\$z", "PolicyLike:B.kt\$w"),
+        )
+        val out = File(tempDir, "merged.xml")
+        mergeDetektBaselines(listOf(a), out, neverBaselined = setOf("Policy"))
+        val ids = Regex("<ID>(.*?)</ID>").findAll(out.readText()).map { it.groupValues[1] }
+        assertEquals(listOf("Style:A.kt\$y", "PolicyLike:B.kt\$w"), ids.toList())
+    }
+
+    @Test
+    fun `a merge left with no issue writes no baseline`() {
+        val out = File(tempDir, "merged.xml").apply { writeText("stale") }
+        mergeDetektBaselines(
+            listOf(baseline("a.xml", current = setOf("Policy:A.kt\$x"))),
+            out,
+            neverBaselined = setOf("Policy"),
+        )
+        assertTrue(!out.exists(), "an empty baseline must be deleted, not written")
+    }
+
+    @Test
+    fun `a committed baseline holding a never-baselined rule is reported`() {
+        val file = baseline("c.xml", current = setOf("Policy:A.kt\$x", "Style:A.kt\$y"))
+        val message = detektBaselineFailure(file, setOf("Policy", "Absent"))
+        assertTrue(message != null && "[Policy]" in message, message.toString())
+        assertEquals(null, detektBaselineFailure(file, setOf("Absent")))
+    }
+
+    // endregion
 }

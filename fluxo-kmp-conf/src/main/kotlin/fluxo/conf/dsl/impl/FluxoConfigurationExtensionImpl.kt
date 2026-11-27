@@ -63,6 +63,12 @@ internal abstract class FluxoConfigurationExtensionImpl
     @Volatile
     var kmpHasWebTarget: Boolean = false
 
+    init {
+        // A collection property reads as empty, never absent, until set, which would hide the
+        // parent's value: without its empty-set convention, unset means absent.
+        detektRulesNeverBaselinedProp.unsetConvention()
+    }
+
 
     @get:Inject
     abstract override val project: Project
