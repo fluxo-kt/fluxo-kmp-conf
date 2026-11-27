@@ -41,6 +41,14 @@ public fun Project.isRelease(): Provider<Boolean> = envOrPropFlag("RELEASE")
 
 public fun Project.useKotlinDebug(): Provider<Boolean> = envOrPropFlag("USE_KOTLIN_DEBUG")
 
+/**
+ * `SIGN_RELEASE_WITH_DEBUG`: without a release key, sign `release` with the debug key so a release
+ * build can be exercised locally (R8, release-only code). Ignored under `RELEASE`, whose artifacts
+ * are meant to ship, and Play rejects a debug-signed upload.
+ */
+internal fun Project.signReleaseWithDebugKey(): Boolean =
+    envOrPropFlagValue("SIGN_RELEASE_WITH_DEBUG")
+
 public fun Project.disableTests(): Provider<Boolean> = envOrPropFlag("DISABLE_TESTS")
 
 public fun Project.areComposeMetricsEnabled(): Provider<Boolean> = envOrPropFlag("COMPOSE_METRICS")

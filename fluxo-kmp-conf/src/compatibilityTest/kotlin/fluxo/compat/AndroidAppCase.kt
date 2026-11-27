@@ -20,6 +20,42 @@ internal fun runAndroidAppCase(row: Map<String, String>, tempDir: Path) {
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(markerAndroidAppBuildScript(row))
     }
+    runAndroidAppSigningCases(row, tempDir)
+}
+
+/**
+ * Without a release key the `release` signing config stays empty, so a build type signing with
+ * it fails in `validateSigning<Variant>` with fluxo's message (where to put which key), never
+ * AGP's "Keystore file not set"; `SIGN_RELEASE_WITH_DEBUG` signs it with the debug key for local
+ * runs, but never under `RELEASE`, whose artifacts ship. Two builds cover all three: the RELEASE
+ * one must fail despite the opt-in (empty config + message + RELEASE override), the other pass.
+ */
+private fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) {
+    val wiring = """
+
+    // The consumer signs `release` with fluxo's `release` config, as a real app does.
+    extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+    }
+    """.trimIndent()
+    for (shipping in listOf(true, false)) {
+        runConsumerCase(
+            row,
+            tempDir,
+            rootProjectName = "compat-android-app-signing",
+            projectDir = tempDir.resolve(row.getValue("id") + "-signing-" + shipping),
+            tasks = listOf("validateSigningRelease"),
+            forbiddenOutput = ANDROID_NOISE,
+            expectFailure = if (shipping) listOf("signs with the 'release' config, which has no key") else emptyList(),
+            environment = buildMap {
+                put("SIGN_RELEASE_WITH_DEBUG", "true")
+                if (shipping) put("RELEASE", "true")
+            },
+        ) { projectDir ->
+            projectDir.resolve("build.gradle.kts")
+                .writeText(markerAndroidAppBuildScript(row) + "\n" + wiring)
+        }
+    }
 }
 
 private fun markerAndroidAppBuildScript(row: Map<String, String>): String {
