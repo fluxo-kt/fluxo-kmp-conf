@@ -1,7 +1,7 @@
 # Changelog [^1]
 
 
-## [Unreleased]
+## [0.19.0] - 2026-11-27
 
 ### Changed
 - **breaking** Every Android Lint issue now fails `check`, warnings included: until now only `NewApi` did. Each module's Lint still runs to the end and only reports; the root `mergeLintSarif` task then fails once, at the end of the build, listing every module's issues, so one run shows everything to fix. Issues already in the module's `lint-baseline.xml` still pass, and the baseline is now read on local runs too, not only on CI and release builds, so a local `check` gives CI's verdict. Register the current issues with `updateLintBaseline`; set `failOnLintIssues = false` to go back to failing only on `NewApi`.
@@ -663,6 +663,7 @@ _Stabilization release._
 
 ## Notes
 
+[0.19.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.19.0
 [0.18.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.18.0
 [0.17.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.17.0
 [0.16.2]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.16.2
