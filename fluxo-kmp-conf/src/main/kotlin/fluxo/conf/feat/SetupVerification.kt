@@ -32,7 +32,9 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
 
     val ignoredBuildTypes = conf.noVerificationBuildTypes
     val ignoredFlavors = conf.noVerificationFlavors
-    setupDetekt(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
+    if (conf.enableDetekt) {
+        setupDetekt(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
+    }
 
     // The AGP-9 KMP+Android plugin (`com.android.kotlin.multiplatform.library`) does NOT
     // register a top-level `android` Gradle extension — `setupAndroidLint` configures lint via

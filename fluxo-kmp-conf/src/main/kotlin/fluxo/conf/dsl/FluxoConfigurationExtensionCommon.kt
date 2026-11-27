@@ -176,6 +176,20 @@ public interface FluxoConfigurationExtensionCommon {
      */
     public var verifyAndroidApiFloor: Boolean
 
+    /**
+     * Flag to set up Detekt: plugin, config discovery, rule packs, baselines and the root
+     * `mergeDetektSarif` verdict. Android Lint and the rest of verification don't depend on it.
+     * To add to fluxo's setup (custom rule jars via `detektPlugins`, extra config layers, own
+     * gates), keep it on and configure Detekt's tasks as usual; turn it off only when the module
+     * must not run Detekt through fluxo at all.
+     *
+     * Inherited from the parent project if not set.
+     * Default value: `true`.
+     *
+     * @see setupVerification
+     */
+    public var enableDetekt: Boolean
+
 
     /**
      * Flag to turn on the Spotless setup.

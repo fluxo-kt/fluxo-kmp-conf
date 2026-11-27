@@ -225,6 +225,7 @@ public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionAndroi
 public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionCommon {
 	public abstract fun getDetektRulesNeverBaselined ()Ljava/util/Set;
 	public abstract fun getEnableBuildConfig ()Z
+	public abstract fun getEnableDetekt ()Z
 	public abstract fun getEnableDetektAutoCorrect ()Ljava/lang/Boolean;
 	public abstract fun getEnableDetektCompilerPlugin ()Ljava/lang/Boolean;
 	public abstract fun getEnableGenericAndroidLint ()Z
@@ -241,6 +242,7 @@ public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionCommon
 	public abstract fun setApplication (Z)V
 	public abstract fun setDetektRulesNeverBaselined (Ljava/util/Set;)V
 	public abstract fun setEnableBuildConfig (Z)V
+	public abstract fun setEnableDetekt (Z)V
 	public abstract fun setEnableDetektAutoCorrect (Ljava/lang/Boolean;)V
 	public abstract fun setEnableDetektCompilerPlugin (Ljava/lang/Boolean;)V
 	public abstract fun setEnableGenericAndroidLint (Z)V
