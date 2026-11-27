@@ -5,6 +5,7 @@ package fluxo.conf.feat
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.dsl.container.impl.KmpTargetCode
 import fluxo.conf.impl.disableTask
+import fluxo.conf.impl.envOrPropValue
 import fluxo.conf.impl.namedCompat
 import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.splitCamelCase
@@ -14,7 +15,10 @@ import fluxo.log.l
 import fluxo.test.TestReportResult
 import fluxo.test.TestReportService
 import fluxo.test.TestReportsMergeTask
+import java.time.Duration
 import org.gradle.api.Action
+import org.gradle.api.GradleException
+import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.plugins.JavaPlugin.TEST_TASK_NAME
 import org.gradle.api.tasks.testing.AbstractTestTask
@@ -61,6 +65,8 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
             }
         }
     }
+
+    val caseLimitMillis = project.testCaseLimitMillis()
 
     project.allprojects {
         if (mergedReportTask != null) {
@@ -109,6 +115,20 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                 failFast = false
             }
 
+            // A test that waits forever (a coroutine never resumed, a lost latch) does not fail:
+            // it parks, the build reports nothing, and only a thread dump shows why. This bound
+            // turns a hang into an ordinary failure. It sits far above any healthy suite so it
+            // never doubles as a speed gate; a `timeout` the consumer sets wins.
+            timeout.convention(TEST_TASK_HANG_LIMIT)
+
+            val taskPath = path
+            if (caseLimitMillis > 0) {
+                doLast {
+                    val slow = mergedReportService?.orNull?.takeOverBudget(taskPath).orEmpty()
+                    if (slow.isNotEmpty()) throw GradleException(slowCasesFailure(slow))
+                }
+            }
+
             val rootLogger = rootProject.logger
             addTestListener(
                 object : TestListener {
@@ -116,6 +136,13 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                     override fun afterSuite(suite: TestDescriptor, result: TestResult) = Unit
                     override fun beforeTest(testDescriptor: TestDescriptor) = Unit
                     override fun afterTest(desc: TestDescriptor, result: TestResult) {
+                        val millis = result.endTime - result.startTime
+                        if (caseLimitMillis in 1 until millis) {
+                            mergedReportService?.orNull?.recordOverBudget(
+                                taskPath,
+                                "${desc.className}.${desc.name} took $millis ms",
+                            )
+                        }
                         mergedReportService?.orNull?.registerTestResult(
                             TestReportResult.from(testTask, desc, result, projectName),
                             rootLogger,
@@ -127,6 +154,37 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
     }
 }
 
+
+/** See the `timeout` convention in [setupTestsReport]. */
+private val TEST_TASK_HANG_LIMIT: Duration = Duration.ofMinutes(20)
+
+/**
+ * `TEST_CASE_TIME_LIMIT=<seconds>` (env var or Gradle property; default 5, `0` turns it off):
+ * a test task fails once all its tests ran when any single case took longer, framework setup
+ * included. A unit case past a few seconds makes the everyday test loop too slow to run, and
+ * the slowdown grows unnoticed one case at a time. Measured from the test framework's own
+ * start and end times, so it covers JVM, Android, JS and native tests and never moves a test
+ * body onto a timeout thread.
+ */
+private fun Project.testCaseLimitMillis(): Long {
+    val value = envOrPropValue(TEST_CASE_TIME_LIMIT) ?: return DEFAULT_TEST_CASE_LIMIT_MILLIS
+    // A typo must not silently drop the budget.
+    val seconds = requireNotNull(value.toDoubleOrNull()?.takeIf { it >= 0 }) {
+        "$TEST_CASE_TIME_LIMIT=$value is not a number of seconds; use e.g. 5, or 0 to turn it off."
+    }
+    return Duration.ofNanos((seconds * NANOS_PER_SECOND).toLong()).toMillis()
+}
+
+private fun slowCasesFailure(slow: List<String>) = buildString {
+    append("Test cases over the per-case time limit ($TEST_CASE_TIME_LIMIT):\n")
+    slow.forEach { append("  ").append(it).append('\n') }
+    append("Profile the setup and the work in these cases; a case that must stay slow belongs ")
+    append("in a separate test task outside the everyday loop.")
+}
+
+private const val TEST_CASE_TIME_LIMIT = "TEST_CASE_TIME_LIMIT"
+private const val DEFAULT_TEST_CASE_LIMIT_MILLIS = 5_000L
+private const val NANOS_PER_SECOND = 1e9
 
 private val COMMON_TEST_TASKS_NAMES: Set<String> = hashSetOf(
     CHECK_TASK_NAME, BUILD_TASK_NAME, TEST_TASK_NAME,
