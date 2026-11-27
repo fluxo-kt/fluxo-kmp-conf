@@ -30,6 +30,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.gradle.language.base.plugins.LifecycleBasePlugin.BUILD_TASK_NAME
 import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 import org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest
+import org.jetbrains.kotlin.gradle.targets.jvm.tasks.KotlinJvmTest
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 import org.jetbrains.kotlin.gradle.testing.internal.KotlinTestReport
 import org.jetbrains.kotlin.konan.target.Family
@@ -123,6 +124,7 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
 
             val taskPath = path
             val rootLogger = rootProject.logger
+            val timeLimited = isEverydayTestTask()
             addTestListener(
                 object : TestListener {
                     override fun beforeSuite(suite: TestDescriptor) = Unit
@@ -136,7 +138,7 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                         // so only later cases are held to the limit. The root descriptor names
                         // the JVM ("Gradle Test Executor N").
                         val jvm = generateSequence(desc) { it.parent }.last().name
-                        if (service?.firstCaseOf("$taskPath $jvm") == false &&
+                        if (timeLimited && service?.firstCaseOf("$taskPath $jvm") == false &&
                             caseLimitMillis in 1 until millis
                         ) {
                             service.recordOverBudget(
@@ -155,16 +157,28 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
 }
 
 
+/**
+ * The unit-test tasks plugins create, which the everyday loop runs: JVM `test`, Android
+ * `test<Variant>UnitTest`, and KMP's JVM, JS/Wasm and native target tests. Only these are held to
+ * the per-case time limit. A `Test` task the build author registers (`integrationTest`, a TestKit
+ * or `JvmTestSuite` suite) is slow by design, and is the separate task the limit's message
+ * points slow cases to, so judging it would make that advice impossible to follow.
+ */
+private fun AbstractTestTask.isEverydayTestTask(): Boolean = when (this) {
+    is KotlinJvmTest, is KotlinJsTest, is KotlinNativeTest -> true
+    else -> name == TEST_TASK_NAME || name.endsWith("UnitTest")
+}
+
 /** See the `timeout` convention in [setupTestsReport]. */
 private val TEST_TASK_HANG_LIMIT: Duration = Duration.ofMinutes(20)
 
 /**
  * `TEST_CASE_TIME_LIMIT=<seconds>` (env var or Gradle property; default 5, `0` turns it off):
- * a test task fails once all its tests ran when any single case took longer, framework setup
- * included. A unit case past a few seconds makes the everyday test loop too slow to run, and
- * the slowdown grows unnoticed one case at a time. Measured from the test framework's own
- * start and end times, so it covers JVM, Android, JS and native tests and never moves a test
- * body onto a timeout thread.
+ * a unit-test task ([isEverydayTestTask]) fails once all its tests ran when any single case
+ * took longer, framework setup included. A unit case past a few seconds makes the everyday test
+ * loop too slow to run, and the slowdown grows unnoticed one case at a time. Measured from the
+ * test framework's own start and end times, so it covers JVM, Android, JS and native tests and
+ * never moves a test body onto a timeout thread.
  */
 private fun Project.testCaseLimitMillis(): Long {
     val value = envOrPropValue(TEST_CASE_TIME_LIMIT) ?: return DEFAULT_TEST_CASE_LIMIT_MILLIS
@@ -179,7 +193,7 @@ internal fun slowCasesFailure(slow: List<String>) = buildString {
     append("Test cases over the per-case time limit ($TEST_CASE_TIME_LIMIT):\n")
     slow.forEach { append("  ").append(it).append('\n') }
     append("Profile the setup and the work in these cases; a case that must stay slow belongs ")
-    append("in a separate test task outside the everyday loop.")
+    append("in a test task of its own (e.g. `integrationTest`), which this limit doesn't judge.")
 }
 
 private const val TEST_CASE_TIME_LIMIT = "TEST_CASE_TIME_LIMIT"
