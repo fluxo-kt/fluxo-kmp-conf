@@ -33,7 +33,9 @@ internal fun Project.setupAndroidApiFloorLint(conf: FluxoConfigurationExtensionI
     val moduleName = path
     val sources = extensions.getByType(SourceSetContainer::class.java).getByName("main")
         .allSource.matching { include("**/*.kt", "**/*.java") }
-    val compileClasspath = configurations.getByName("compileClasspath")
+    // A plain file collection: the configuration cache can't store a `Configuration` the task
+    // action reads, while this keeps its files and the build dependency on producing them.
+    val compileClasspath = objects.fileCollection().from(configurations.named("compileClasspath"))
     val workDir = layout.buildDirectory.dir("fluxo/apiFloorLint").get().asFile
     val sarif = File(workDir, "lint-results.sarif")
     val sdkHome = providers.environmentVariable("ANDROID_HOME")

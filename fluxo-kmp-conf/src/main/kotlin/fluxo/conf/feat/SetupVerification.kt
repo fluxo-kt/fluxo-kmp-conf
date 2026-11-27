@@ -46,6 +46,11 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
         setupKmpAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
     }
 
+    // Its own opt-in, so it must work without `setupVerification`: set alone, it'd do nothing.
+    if (!ctx.testsDisabled && conf.verifyAndroidApiFloor && conf.mode == ConfigurationType.KOTLIN_JVM) {
+        setupAndroidApiFloorLint(conf)
+    }
+
     if (testsDisabled) {
         return
     }
@@ -69,9 +74,6 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
             // FIXME: Setup Android Lint for non-Android targets in KMP
             if (enableGenericAndroidLint && isNotKmpWithAndroid) {
                 setupAndroidLintPluginWithNoAndroid(conf)
-            }
-            if (conf.verifyAndroidApiFloor && conf.mode == ConfigurationType.KOTLIN_JVM) {
-                setupAndroidApiFloorLint(conf)
             }
         }
 
