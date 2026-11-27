@@ -70,6 +70,9 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
             if (enableGenericAndroidLint && isNotKmpWithAndroid) {
                 setupAndroidLintPluginWithNoAndroid(conf)
             }
+            if (conf.verifyAndroidApiFloor && conf.mode == ConfigurationType.KOTLIN_JVM) {
+                setupAndroidApiFloorLint(conf)
+            }
         }
 
         else -> {

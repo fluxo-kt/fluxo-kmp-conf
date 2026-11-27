@@ -163,6 +163,19 @@ public interface FluxoConfigurationExtensionCommon {
      */
     public var detektRulesNeverBaselined: Set<String>
 
+    /**
+     * Flag for a Kotlin/JVM module whose code ships inside Android apps: `check` then runs
+     * Android Lint's `NewApi` on it at [androidMinSdk][FluxoConfigurationExtensionAndroid.androidMinSdk],
+     * catching JDK methods Android added later (they compile, then crash on older devices). Leave
+     * it off for modules that never run on a device: an Android floor flags valid JDK calls there.
+     * Needs AGP on the build classpath. Backported (desugared) APIs read as findings; accept such
+     * a call with `@SuppressLint("NewApi")`.
+     *
+     * Inherited from the parent project if not set.
+     * Default value: `false`.
+     */
+    public var verifyAndroidApiFloor: Boolean
+
 
     /**
      * Flag to turn on the Spotless setup.

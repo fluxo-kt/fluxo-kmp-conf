@@ -438,6 +438,12 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         set(value) = detektRulesNeverBaselinedProp.set(value)
 
     @get:Input
+    val verifyAndroidApiFloorProp: Property<Boolean>
+    override var verifyAndroidApiFloor: Boolean
+        get() = verifyAndroidApiFloorProp.orNull ?: parent?.verifyAndroidApiFloor ?: false
+        set(value) = verifyAndroidApiFloorProp.set(value)
+
+    @get:Input
     val enableSpotlessProp: Property<Boolean>
     override var enableSpotless: Boolean
         get() = enableSpotlessProp.orNull ?: parent?.enableSpotless ?: false
