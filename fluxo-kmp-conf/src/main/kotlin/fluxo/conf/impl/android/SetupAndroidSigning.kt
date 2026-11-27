@@ -45,16 +45,12 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
             }
         }
 
-        // prefill release configuration (at least with debug signing)
+        // Without a release key, `release` exists but stays empty: build scripts can still name
+        // it and debug builds work, while AGP's `validateSigning` refuses to sign a release
+        // artifact. A copy of the debug key would ship a build that Play rejects at upload.
         if (!releaseConfigured) {
-            create(RELEASE) {
-                project.logger.l(":signing: '$name' configuration copied from 'debug'")
-                storeFile = debug.storeFile
-                keyAlias = debug.keyAlias
-                storePassword = debug.storePassword
-                keyPassword = debug.keyPassword
-                enableMaxSigning()
-            }
+            project.logger.l(":signing: no release key in signing.properties; 'release' is empty")
+            create(RELEASE)
         }
     }
 }
