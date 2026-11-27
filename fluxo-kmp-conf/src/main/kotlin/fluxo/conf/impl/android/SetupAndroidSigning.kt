@@ -74,8 +74,8 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
         }
 
         // Without a release key, `release` exists but stays empty: build scripts can still name
-        // it and debug builds work, while a release artifact that uses it fails at signing
-        // (`failUnsignedReleases`). A silent copy of the debug key shipped builds that Play
+        // it and debug builds work, while a release artifact that uses it fails before packaging
+        // (`guardEmptyReleaseSigning`). A silent copy of the debug key shipped builds that Play
         // rejects at upload; the opt-in brings it back for local release runs only, never under
         // RELEASE, whose artifacts are the ones that ship.
         if (!releaseConfigured) {
@@ -96,35 +96,50 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
                     )
                 }
                 project.logger.l(":signing: no release key in $SIGNING_PROPERTIES, 'release' empty")
-                project.failUnsignedReleases(roots)
+                project.guardEmptyReleaseSigning(roots)
             }
         }
     }
 }
 
 /**
- * A variant whose build type signs with the empty `release` config fails before its APK or
- * bundle is written, with what to do. Unguarded, AGP 9 fails with "Keystore file not set", which
- * names no file and no key, and AGP 8 silently writes an unsigned artifact.
+ * What happens to a variant whose build type signs with the empty `release` config:
+ * - debuggable: it gets the debug key, per variant. Play rejects a debuggable upload anyway, so
+ *   nothing debug-signed can ship this way, and debug-like build types keep building on a
+ *   checkout without the release key (some apps sign their debug builds with the release key
+ *   when it is there, e.g. for SHA-bound services).
+ * - otherwise: it fails before its APK or bundle is written, with what to do. Unguarded, AGP 9
+ *   fails with "Keystore file not set", which names no file and no key, and AGP 8 silently
+ *   writes an unsigned artifact.
  * Build types are read in `finalizeDsl`, after the consumer's script assigned their configs, so a
- * build type the consumer points at another config (`signingConfigs["debug"]`) never fails here.
- * A flavour-level config, or a keystore path that doesn't exist, keeps AGP's own error.
+ * build type the consumer points at another config (`signingConfigs["debug"]`) is left alone.
+ * A flavour-level config, or a keystore path that doesn't exist, keeps AGP's own behaviour.
  */
-private fun Project.failUnsignedReleases(roots: List<File>) {
+@Suppress("UnstableApiUsage") // `SigningConfig.setConfig` is @Incubating, present from AGP 8.4.
+private fun Project.guardEmptyReleaseSigning(roots: List<File>) {
     val components = extensions.findByType(ApplicationAndroidComponentsExtension::class.java)
         ?: return
-    val unsignedBuildTypes = mutableSetOf<String>()
+    val debuggable = mutableSetOf<String>()
+    val shippable = mutableSetOf<String>()
+    var debugConfig: com.android.build.api.dsl.SigningConfig? = null
     components.finalizeDsl { android ->
         val release = android.signingConfigs.findByName(RELEASE)
         if (release?.storeFile == null) {
-            android.buildTypes.filter { it.signingConfig?.name == RELEASE }
-                .mapTo(unsignedBuildTypes) { it.name }
+            debugConfig = android.signingConfigs.findByName(DEBUG)
+            for (bt in android.buildTypes) {
+                if (bt.signingConfig?.name != RELEASE) continue
+                (if (bt.isDebuggable) debuggable else shippable) += bt.name
+            }
         }
     }
     // Plain strings only: the configuration cache serialises what the task action captures.
     val searched = roots.joinToString { it.resolve(SIGNING_PROPERTIES).path }
     components.onVariants { variant ->
-        if (variant.buildType !in unsignedBuildTypes) return@onVariants
+        if (variant.buildType in debuggable) {
+            debugConfig?.let(variant.signingConfig::setConfig)
+            return@onVariants
+        }
+        if (variant.buildType !in shippable) return@onVariants
         val name = variant.name
         val v = name.replaceFirstChar(Char::titlecase)
         // AGP 8 creates `validateSigning<V>` only for a signing-ready config (8.13.2

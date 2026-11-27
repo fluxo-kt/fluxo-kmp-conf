@@ -26,9 +26,10 @@ internal fun runAndroidAppCase(row: Map<String, String>, tempDir: Path) {
  * Without a release key the `release` signing config stays empty, so a build type signing with
  * it fails before packaging with fluxo's message (where to put which key) on both AGP lines,
  * where AGP 8 alone would silently write an unsigned APK. `SIGN_RELEASE_WITH_DEBUG` signs it
- * with the debug key for local runs, but never under `RELEASE`, whose artifacts ship. Runs on
- * execution rows only: `packageRelease` compiles and dexes. Two builds cover all three: the RELEASE
- * one must fail despite the opt-in (empty config + message + RELEASE override), the other pass.
+ * with the debug key for local runs, but never under `RELEASE`, whose artifacts ship; a
+ * debuggable build type using that config gets the debug key with no flag. Execution rows only
+ * (packaging compiles and dexes). Run 1: RELEASE + opt-in, `packageRelease` must fail with the
+ * message. Run 2: no flags, the debuggable `staging` must package.
  */
 internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) {
     val wiring = """
@@ -36,6 +37,10 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
     // The consumer signs `release` with fluxo's `release` config, as a real app does.
     extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+        buildTypes.create("staging") {
+            isDebuggable = true
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     """.trimIndent()
     for (shipping in listOf(true, false)) {
@@ -44,13 +49,13 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
             tempDir,
             rootProjectName = "compat-android-app-signing",
             projectDir = tempDir.resolve(row.getValue("id") + "-signing-" + shipping),
-            tasks = listOf("packageRelease"),
+            tasks = listOf(if (shipping) "packageRelease" else "packageStaging"),
             forbiddenOutput = ANDROID_NOISE,
             expectFailure = listOfNotNull(
                 "signs with the 'release' config, which has no key".takeIf { shipping },
             ),
             environment = buildMap {
-                put("SIGN_RELEASE_WITH_DEBUG", "true")
+                if (shipping) put("SIGN_RELEASE_WITH_DEBUG", "true")
                 if (shipping) put("RELEASE", "true")
             },
         ) { projectDir ->
