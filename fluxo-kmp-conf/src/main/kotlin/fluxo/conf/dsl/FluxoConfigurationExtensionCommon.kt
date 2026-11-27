@@ -136,6 +136,20 @@ public interface FluxoConfigurationExtensionCommon {
      */
     public var failOnLintIssues: Boolean
 
+    /**
+     * Flag to fail `check` (task `verifyLintBaseline`) when the module's `lint-baseline.xml`
+     * holds an issue that must be fixed rather than accepted: runtime failures (`NewApi`,
+     * `RestrictedApi`, broken string formats, …), translation gaps, and the "newer version
+     * available" family, whose entries stop matching when upstream releases. A baseline applies
+     * to every issue alike, so one `updateLintBaseline` would otherwise hide such a defect.
+     *
+     * Inherited from the parent project if not set.
+     * Default value: `true`.
+     *
+     * @see failOnLintIssues
+     */
+    public var verifyLintBaseline: Boolean
+
 
     /**
      * Flag to turn on the Spotless setup.

@@ -21,6 +21,7 @@ import fluxo.conf.impl.configureExtension
 import fluxo.conf.impl.disableTask
 import fluxo.conf.impl.ifNotEmpty
 import fluxo.conf.impl.kotlin.mppExtOrNull
+import fluxo.conf.impl.namedCompat
 import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.withType
 import fluxo.log.SHOW_DEBUG_LOGS
@@ -32,6 +33,7 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 
 private const val MERGE_LINT_TASK_NAME = "mergeLintSarif"
 private const val BASELINE_LINT_TASK_NAME = "updateLintBaseline"
@@ -47,6 +49,7 @@ private val CONFIG_FILE_NAMES = arrayOf(
 private val VERSION_CHECKS = arrayOf(
     "GradleDependency",
     "NewerVersionAvailable",
+    "AndroidGradlePluginVersion",
 )
 
 internal fun FluxoKmpConfContext.registerLintMergeRootTask(): TaskProvider<MergeSarifTask>? {
@@ -124,6 +127,15 @@ internal fun Project.wireAndroidLintTaskGraph(
 ) {
     if (disableLint) {
         return
+    }
+
+    if (conf.verifyLintBaseline) {
+        val verify = tasks.registerCompat<VerifyLintBaselineTask>(VerifyLintBaselineTask.NAME) {
+            group = JavaBasePlugin.VERIFICATION_GROUP
+            description = "Fails if lint-baseline.xml hides an issue that must be fixed instead"
+            baseline.from(layout.projectDirectory.file(BASELINE_FILE_NAME))
+        }
+        tasks.namedCompat { it == CHECK_TASK_NAME }.configureEach { dependsOn(verify) }
     }
 
     val variants = (ignoredBuildTypes + ignoredFlavors)

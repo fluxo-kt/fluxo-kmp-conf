@@ -234,6 +234,7 @@ public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionCommon
 	public abstract fun getSetupDependencies ()Z
 	public abstract fun getSetupKnownBoms ()Z
 	public abstract fun getSetupVerification ()Z
+	public abstract fun getVerifyLintBaseline ()Z
 	public abstract fun isApplication ()Z
 	public abstract fun setApplication (Z)V
 	public abstract fun setEnableBuildConfig (Z)V
@@ -247,6 +248,7 @@ public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionCommon
 	public abstract fun setSetupDependencies (Z)V
 	public abstract fun setSetupKnownBoms (Z)V
 	public abstract fun setSetupVerification (Z)V
+	public abstract fun setVerifyLintBaseline (Z)V
 }
 
 public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionKotlin : fluxo/conf/dsl/FluxoConfigurationExtensionKotlinOptions {

@@ -422,6 +422,12 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         set(value) = failOnLintIssuesProp.set(value)
 
     @get:Input
+    val verifyLintBaselineProp: Property<Boolean>
+    override var verifyLintBaseline: Boolean
+        get() = verifyLintBaselineProp.orNull ?: parent?.verifyLintBaseline ?: true
+        set(value) = verifyLintBaselineProp.set(value)
+
+    @get:Input
     val enableSpotlessProp: Property<Boolean>
     override var enableSpotless: Boolean
         get() = enableSpotlessProp.orNull ?: parent?.enableSpotless ?: false
