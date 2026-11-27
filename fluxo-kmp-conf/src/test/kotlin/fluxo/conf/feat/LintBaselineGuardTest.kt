@@ -51,6 +51,42 @@ internal class LintBaselineGuardTest {
         dropNeverBaselined(file)
     }
 
+    @Test
+    fun `variant baselines merge as multisets, keyed by every location`() {
+        val shared = issue("UnusedResources", "a.kt:1")
+        val twiceOnOneLine = issue("Typos", "b.kt:2")
+        val debug = xml("<issues format=\"6\">$shared$twiceOnOneLine$twiceOnOneLine</issues>")
+        val release = xml(
+            "<issues>$shared$twiceOnOneLine${issue("Typos", "b.kt:2", "c.kt:3")}" +
+                "${issue("NewApi", "d.kt:4")}</issues>",
+        )
+        val out = xml("")
+        mergeLintBaselines(listOf(debug, release), out, dropNeverBaseline = true)
+        // Shared: once, not once per variant. Within one variant: kept twice. A secondary location
+        // makes a distinct issue. NewApi is never baselined.
+        val expected = listOf("Typos", "Typos", "Typos", "UnusedResources")
+        assertEquals(expected, lintBaselineIssueIds(out))
+        assertTrue("format=\"6\"" in out.readText())
+    }
+
+    @Test
+    fun `a merge with nothing left deletes the baseline`() {
+        val out = xml("<issues><issue id=\"Stale\"/></issues>")
+        mergeLintBaselines(listOf(baseline("NewApi")), out, dropNeverBaseline = true)
+        assertFalse(out.exists())
+        mergeLintBaselines(emptyList(), out, dropNeverBaseline = true)
+        assertFalse(out.exists())
+    }
+
+    private fun issue(id: String, vararg locations: String) = locations.joinToString(
+        separator = "",
+        prefix = "<issue id=\"$id\" message=\"m\">",
+        postfix = "</issue>",
+    ) {
+        val (file, line) = it.split(':')
+        "<location file=\"$file\" line=\"$line\"/>"
+    }
+
     private fun baseline(vararg ids: String) =
         xml(ids.joinToString("", "<issues format=\"6\">", "</issues>") { "<issue id=\"$it\"/>" })
 

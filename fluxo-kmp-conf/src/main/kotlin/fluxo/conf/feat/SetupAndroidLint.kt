@@ -27,6 +27,7 @@ import fluxo.log.SHOW_DEBUG_LOGS
 import fluxo.log.l
 import fluxo.log.v
 import fluxo.log.w
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -35,6 +36,8 @@ import org.gradle.api.tasks.TaskProvider
 
 private const val MERGE_LINT_TASK_NAME = "mergeLintSarif"
 private const val BASELINE_LINT_TASK_NAME = "updateLintBaseline"
+
+private const val EMPTY_LINT_BASELINE = "<issues>\n</issues>\n"
 
 private const val BASELINE_FILE_NAME = "lint-baseline.xml"
 
@@ -131,14 +134,9 @@ internal fun Project.wireAndroidLintTaskGraph(
         // Judged by the root `mergeLintSarif` with every other Lint verdict, once, at the end.
         val baseline = layout.projectDirectory.file(BASELINE_FILE_NAME)
         conf.ctx.mergeLintTask?.configure { baselines.from(baseline) }
-        // AGP's `updateLintBaseline[<Variant>]` writes every finding into the baseline; take
-        // out the ones the guard would reject, so a regeneration never buries a crash.
-        val baselineFile = layout.projectDirectory.file(BASELINE_FILE_NAME).asFile
-        tasks.withType<AndroidLintTask> {
-            if (name.startsWith(BASELINE_LINT_TASK_NAME)) {
-                doLast { dropNeverBaselined(baselineFile) }
-            }
-        }
+    }
+    if (conf.ctx.hasStartTaskCalled(BASELINE_LINT_TASK_NAME)) {
+        wireLintBaselineMerge(dropNeverBaselined = conf.verifyLintBaseline)
     }
 
     val variants = (ignoredBuildTypes + ignoredFlavors)
@@ -166,6 +164,47 @@ internal fun Project.wireAndroidLintTaskGraph(
     tasks.withType<AndroidLintAnalysisTask>(disableIgnoredVariants)
     tasks.withType<LintModelWriterTask>(disableIgnoredVariants)
     // tasks.withType<AndroidLintTask>(disableIgnoredVariants) // Already configured
+}
+
+/**
+ * Makes `updateLintBaseline` cover every linted variant, not just AGP's default one.
+ *
+ * `check` lints every variant (each `lintReport*` feeds `mergeLintSarif`), but AGP gives all of
+ * them one baseline path, locked, and its `updateLintBaseline` lifecycle task regenerates it from
+ * the default variant only: a finding in another flavour's sources could never be baselined. Each
+ * `updateLintBaseline<Variant>` deletes and rewrites that one file without declaring it as an
+ * output, so the updates run one after another; each copies its result aside, and a finalizer
+ * unions the copies into the committed baseline ([mergeLintBaselines]).
+ */
+private fun Project.wireLintBaselineMerge(dropNeverBaselined: Boolean) {
+    val baselineFile = layout.projectDirectory.file(BASELINE_FILE_NAME).asFile
+    val partsDir = layout.buildDirectory.dir("intermediates/fluxo/lint-baseline").get().asFile
+    val merge = tasks.register("mergeLintBaselines") {
+        description = "Unions the baselines of every variant's updateLintBaseline (Fluxo task)."
+        doLast {
+            val parts = partsDir.listFiles().orEmpty().filter { it.extension == "xml" }
+            mergeLintBaselines(parts.sorted(), baselineFile, dropNeverBaselined)
+            parts.forEach { it.delete() }
+        }
+    }
+    val updates = tasks.withType(AndroidLintTask::class.java)
+        .matching { it.name.startsWith(BASELINE_LINT_TASK_NAME) }
+    tasks.matching { it.name == BASELINE_LINT_TASK_NAME }.configureEach {
+        dependsOn(updates.matching { it.name != BASELINE_LINT_TASK_NAME })
+    }
+    updates.configureEach {
+        val self = name
+        val part = File(partsDir, "$self.xml")
+        mustRunAfter(updates.matching { it.name < self })
+        finalizedBy(merge)
+        // AGP waits for its Lint worker only when a baseline existed before the run (AGP 9.4.1
+        // `AndroidLintTask`); otherwise this task's `doLast` could copy before Lint wrote.
+        doFirst { if (!baselineFile.isFile) baselineFile.writeText(EMPTY_LINT_BASELINE) }
+        doLast {
+            partsDir.mkdirs()
+            if (baselineFile.isFile) baselineFile.copyTo(part, overwrite = true) else part.delete()
+        }
+    }
 }
 
 private fun Project.configureAndroidLintTasks(
@@ -268,6 +307,9 @@ internal fun Lint.configureAndroidLintExtension(
     if (hasBaseline) {
         disable += "LintBaseline"
     }
+    // Guards UAST-based Lint check implementations, which live in JVM modules, never in Android
+    // sources; here it only resolves every call's receiver, extra Kotlin analysis per module.
+    disable += "UElementAsPsi"
     if (reBaseline) {
         disable += VERSION_CHECKS
     }

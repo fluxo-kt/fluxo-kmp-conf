@@ -2,9 +2,11 @@ package fluxo.conf.feat
 
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.transform.OutputKeys
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
+import org.w3c.dom.Element
 
 // This file references no AGP or KGP type, so its unit tests load it without the
 // `compileOnly` tool jars (see "Pure-Kotlin symbols" in AGENTS.md).
@@ -76,6 +78,64 @@ internal fun dropNeverBaselined(file: File) {
 
         else -> TransformerFactory.newInstance().newTransformer()
             .transform(DOMSource(doc), StreamResult(file))
+    }
+}
+
+/**
+ * Writes to [output] the union of the per-variant Lint baselines in [parts], then drops the
+ * issues that must be fixed ([dropNeverBaselined]) when [dropNeverBaseline] is set. No issue
+ * left deletes [output]: a module without debt keeps no baseline.
+ *
+ * The union is of multisets: each issue (id, message, every location) is kept as many times as
+ * the variant that reported it most. A finding in shared sources appears once per variant and
+ * must stay one entry, but Lint can report one issue twice within a variant (two references on
+ * one line), and a baseline one entry short fails `check` on code nobody touched.
+ */
+internal fun mergeLintBaselines(parts: List<File>, output: File, dropNeverBaseline: Boolean) {
+    val builder = DocumentBuilderFactory.newInstance().apply {
+        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+    }.newDocumentBuilder()
+    val exemplars = LinkedHashMap<String, Element>()
+    val counts = HashMap<String, Int>()
+    var format: String? = null
+    for (part in parts) {
+        val root = builder.parse(part).documentElement
+        if (format == null && root.hasAttribute("format")) format = root.getAttribute("format")
+        val issues = root.getElementsByTagName("issue")
+        val perPart = (0 until issues.length).map { issues.item(it) as Element }
+            .groupBy { issueIdentity(it) }
+        for ((identity, same) in perPart) {
+            exemplars.putIfAbsent(identity, same[0])
+            counts[identity] = maxOf(counts[identity] ?: 0, same.size)
+        }
+    }
+    if (exemplars.isEmpty()) {
+        output.delete()
+        return
+    }
+    val doc = builder.newDocument()
+    val root = doc.appendChild(doc.createElement("issues")) as Element
+    // `format` is the schema Lint reads back; its `by` (tool version) would churn on every bump.
+    format?.let { root.setAttribute("format", it) }
+    for ((identity, issue) in exemplars.entries.sortedBy { it.key }) {
+        repeat(counts.getValue(identity)) { root.appendChild(doc.importNode(issue, true)) }
+    }
+    TransformerFactory.newInstance().newTransformer().apply {
+        setOutputProperty(OutputKeys.INDENT, "yes")
+    }.transform(DOMSource(doc), StreamResult(output))
+    if (dropNeverBaseline) dropNeverBaselined(output)
+}
+
+/** Id, message and every location in order: two findings may differ only in a secondary one. */
+private fun issueIdentity(issue: Element): String {
+    val locations = issue.getElementsByTagName("location")
+    return (0 until locations.length).joinToString(
+        separator = "|",
+        prefix = "${issue.getAttribute("id")}\u001F${issue.getAttribute("message")}\u001F",
+    ) {
+        val location = locations.item(it) as Element
+        "${location.getAttribute("file")}:${location.getAttribute("line")}:" +
+            location.getAttribute("column")
     }
 }
 
