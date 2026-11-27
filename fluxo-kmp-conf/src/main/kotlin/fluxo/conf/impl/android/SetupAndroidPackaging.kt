@@ -44,6 +44,13 @@ internal fun ApplicationExtension.setupPackagingOptions(
         "okhttp3/**",
         "res/**/keep.xml",
 
+        // Development docs (agent guides, readmes) in jars and resource dirs never serve the app.
+        // Host unit tests keep them: packaging excludes don't touch the test classpath.
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/README.md",
+        "**/readme.md",
+
         // See https://github.com/Kotlin/kotlinx.coroutines#avoiding-including-the-debug-infrastructure-in-the-resulting-apk
         "**/DebugProbesKt.bin",
 
