@@ -13,7 +13,12 @@ import org.gradle.api.problems.Problems
  * The console line stays: Gradle writes reported problems only into its HTML report. The API is
  * incubating, so where it is missing or changed (`LinkageError`) only the line remains; its shape
  * is the same on Gradle 9.0 and 9.8 (`gradle-problems-api` jars).
+ *
+ * Gradle 9.9 deprecates `ProblemGroup.create`/`ProblemId.create` (removal in Gradle 11) in favour
+ * of `problems.groups`, which Gradle 9.0–9.8 lack; the static factories emit no runtime
+ * deprecation warning, so they stay until the Gradle floor reaches 9.9.
  */
+@Suppress("DEPRECATION")
 internal fun Project.reportProblem(problem: FluxoProblem, message: String, fix: String? = null) {
     logger.w(if (fix == null) message else "$message $fix")
     try {
@@ -44,6 +49,7 @@ internal enum class FluxoProblem(val displayName: String) {
     val id: String = name.lowercase().replace('_', '-')
 }
 
+@Suppress("DEPRECATION") // See `reportProblem`.
 private val GROUP by lazy { ProblemGroup.create("fluxo-kmp-conf", "fluxo-kmp-conf") }
 
 // `Problems` is only injectable.

@@ -41,7 +41,7 @@ plugins {
 ```kotlin
 // in the root `build.gradle.kts`.
 plugins {
-  kotlin("multiplatform") version "2.4.20"
+  kotlin("multiplatform") version "2.4.21"
   id("io.github.fluxo-kt.fluxo-kmp-conf") version "0.18.0" // <-- and here
 }
 ```
@@ -65,7 +65,7 @@ alone does the same, except for a single-module build's root project.
 ```kotlin
 // in the root `build.gradle.kts`.
 plugins {
-  kotlin("multiplatform") version "2.4.20"
+  kotlin("multiplatform") version "2.4.21"
   id("io.github.fluxo-kt.fluxo-kmp-conf") // ← add here, no version needed for jitpack usage
 }
 ```
