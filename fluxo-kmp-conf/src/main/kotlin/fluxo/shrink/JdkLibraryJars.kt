@@ -4,9 +4,11 @@ import java.io.File
 import java.net.URI
 import java.nio.file.FileSystems
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -28,59 +30,68 @@ internal fun jdkLibraryJars(javaHome: File, cacheDir: File): Sequence<File> {
     val jmods = javaHome.resolve("jmods").listFiles { file ->
         file.isFile && file.name.endsWith(".jmod", ignoreCase = true)
     }
-    if (!jmods.isNullOrEmpty()) return jmods.sortedBy { it.name }.asSequence()
+    return when {
+        !jmods.isNullOrEmpty() -> jmods.sortedBy { it.name }.asSequence()
+        else -> runtimeImageJar(javaHome, cacheDir)?.let { sequenceOf(it) }.orEmpty()
+    }
+}
 
+/** The cached export of [javaHome]'s `jrt:/` classes, or null when it has no runtime image. */
+private fun runtimeImageJar(javaHome: File, cacheDir: File): File? {
     val modules = javaHome.resolve("lib/modules")
-    if (!modules.isFile) return emptySequence()
+    if (!modules.isFile) return null
     val release = javaHome.resolve("release").takeIf { it.isFile }?.readBytes() ?: ByteArray(0)
     val key = MessageDigest.getInstance("SHA-256").run {
         update(release)
         update("${modules.length()}:${modules.lastModified()}".toByteArray())
-        digest().joinToString("") { "%02x".format(it) }.take(KEY_LENGTH)
+        digest().joinToString("") { "%02x".format(Locale.ROOT, it) }.take(KEY_LENGTH)
     }
     val jar = cacheDir.resolve("jdk-runtime-$key.jar")
-    if (jar.isFile) return sequenceOf(jar)
-
-    cacheDir.mkdirs()
-    // A unique temporary name, moved into place whole: two shrink tasks exporting at once never
-    // leave a half-written jar under the final name.
-    val partial = File.createTempFile("jdk-runtime-$key", ".partial", cacheDir)
-    try {
-        exportRuntimeClasses(javaHome, partial)
-        Files.move(partial.toPath(), jar.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-    } finally {
-        partial.delete()
+    if (!jar.isFile) {
+        cacheDir.mkdirs()
+        // A unique temporary name, moved into place whole: two shrink tasks exporting at once
+        // never leave a half-written jar under the final name.
+        val partial = File.createTempFile("jdk-runtime-$key", ".partial", cacheDir)
+        try {
+            exportRuntimeClasses(javaHome, partial)
+            Files.move(partial.toPath(), jar.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+        } finally {
+            partial.delete()
+        }
     }
-    return sequenceOf(jar)
+    return jar
 }
 
-/** Writes every class of every module in [javaHome]'s runtime image into [target], by package path. */
+/** Writes every class of every module in [javaHome]'s runtime image into [target]. */
 private fun exportRuntimeClasses(javaHome: File, target: File) {
     val env = mapOf("java.home" to javaHome.absolutePath)
     FileSystems.newFileSystem(URI.create("jrt:/"), env).use { jrt ->
-        val names = HashSet<String>()
+        // Sorted full paths keep module order, then path order, so the jar is reproducible.
+        // A split package never repeats a class name across modules, so the first copy wins.
+        val classes = Files.walk(jrt.getPath("/modules")).use { it.sorted().toList() }
+            .mapNotNull { path -> classEntryName(path)?.let { it to path } }
+            .distinctBy { it.first }
         ZipOutputStream(target.outputStream().buffered()).use { zip ->
-            Files.newDirectoryStream(jrt.getPath("/modules")).use { moduleDirs ->
-                for (moduleDir in moduleDirs.sortedBy { it.toString() }) {
-                    Files.walk(moduleDir).use { paths ->
-                        for (path in paths.sorted()) {
-                            val name = moduleDir.relativize(path).toString()
-                            // `module-info.class` is excluded as from the jmods; a split package
-                            // never repeats a class name across modules, so the first copy wins.
-                            if (!name.endsWith(".class") || name == "module-info.class" ||
-                                !names.add(name)
-                            ) {
-                                continue
-                            }
-                            zip.putNextEntry(ZipEntry(name))
-                            Files.copy(path, zip)
-                            zip.closeEntry()
-                        }
-                    }
-                }
+            for ((name, path) in classes) {
+                zip.putNextEntry(ZipEntry(name))
+                Files.copy(path, zip)
+                zip.closeEntry()
             }
         }
     }
 }
+
+/**
+ * `/modules/<module>/<package path>/<Name>.class` → `<package path>/<Name>.class`, the jar entry;
+ * null for directories, resources and `module-info.class` (excluded, as from the jmods).
+ */
+private fun classEntryName(path: Path): String? {
+    if (path.nameCount < MODULE_CLASS_MIN_NAMES) return null
+    val name = path.subpath(2, path.nameCount).toString()
+    return name.takeIf { it.endsWith(".class") && it != "module-info.class" }
+}
+
+/** `modules`, the module name, and at least the class file itself. */
+private const val MODULE_CLASS_MIN_NAMES = 3
 
 private const val KEY_LENGTH = 16

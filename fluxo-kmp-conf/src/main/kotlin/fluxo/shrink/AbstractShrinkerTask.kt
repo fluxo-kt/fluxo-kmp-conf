@@ -290,6 +290,7 @@ internal abstract class AbstractShrinkerTask : AbstractExternalFluxoTask() {
                     )
                 }
             }
+
             else -> {
                 // R8 don't need jmods
                 val r8Mode = if (r8Compat) "compat " else "full-"
