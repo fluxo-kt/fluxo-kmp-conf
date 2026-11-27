@@ -30,9 +30,11 @@ import org.gradle.api.tasks.TaskAction
  *
  * With [failOnNewApi] (Lint) it then fails the build when Lint found a call above a module's
  * minSdk (`NewApi`): such a call crashes on older devices. Both in one task, after every
- * module's Lint: Lint runs with `abortOnError = false`, so each module reports instead of
- * stopping the build, and this task, last in `check`, lists every `NewApi` finding of the build
- * in one run. Lint's own switches turn it off, because they keep the finding out of the report:
+ * module's Lint. It is the only Lint failure for modules with `failOnLintIssues = false`, whose
+ * Lint reports instead of stopping the build; this task, last in `check`, lists every `NewApi`
+ * finding of the build in one run. With `failOnLintIssues` on (the default) the module's
+ * own Lint task fails first, and this task still lists every module's finding under
+ * `--continue`. Lint's own switches turn it off, because they keep the finding out of the report:
  * `lint { disable += "NewApi" }`, `lint.xml`, or a baseline.
  *
  * Every module's report uses the root project as `%SRCROOT%` (Lint measured on AGP 9.4.1;

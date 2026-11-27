@@ -219,18 +219,16 @@ internal fun Lint.configureAndroidLintExtension(
     @Suppress("DEPRECATION")
     noSuchMethodSafe { xmlReport = false }
 
-    // Missing baselines make Android Lint create a new file and fail the first run.
-    // Keep baseline creation explicit through updateLintBaseline; ordinary CI lint tasks
-    // should report issues directly instead of mutating the checkout.
-    val ctx = conf.ctx
+    // A missing baseline makes Android Lint create the file and fail the first run, so an
+    // ordinary run points at it only when it exists; creating one stays explicit through
+    // updateLintBaseline. The baseline is read on local runs too: with `abortOnError` on,
+    // a local run without it would fail on the whole registered backlog that CI accepts.
     val rootProjectDir = p.rootProject.layout.projectDirectory
     var hasBaseline = false
-    if (reBaseline || ctx.isCI || ctx.isRelease) {
-        val baselineFile = p.layout.projectDirectory.file(BASELINE_FILE_NAME).asFile
-        if (reBaseline || baselineFile.exists()) {
-            hasBaseline = true
-            baseline = baselineFile
-        }
+    val baselineFile = p.layout.projectDirectory.file(BASELINE_FILE_NAME).asFile
+    if (reBaseline || baselineFile.exists()) {
+        hasBaseline = true
+        baseline = baselineFile
     }
 
     // TODO: Cache the Lint configuration file?
@@ -257,7 +255,10 @@ internal fun Lint.configureAndroidLintExtension(
         disable += VERSION_CHECKS
     }
 
-    abortOnError = false
+    // `abortOnError` is the only setting that makes a Lint finding fail the build: severity
+    // alone (`warningsAsErrors`, `fatal`) never does while it is off (AGP `LintTool` exit
+    // handling). It stays off while re-baselining, since that run must finish to write the file.
+    abortOnError = conf.failOnLintIssues && !disableLint && !reBaseline
     absolutePaths = false
     checkAllWarnings = !disableLint
     checkDependencies = false

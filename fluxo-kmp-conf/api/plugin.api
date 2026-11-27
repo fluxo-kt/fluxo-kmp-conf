@@ -230,6 +230,7 @@ public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionCommon
 	public abstract fun getEnableGradleDoctor ()Z
 	public abstract fun getEnableSpotless ()Z
 	public fun getEnableVerification ()Z
+	public abstract fun getFailOnLintIssues ()Z
 	public abstract fun getSetupDependencies ()Z
 	public abstract fun getSetupKnownBoms ()Z
 	public abstract fun getSetupVerification ()Z
@@ -242,6 +243,7 @@ public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionCommon
 	public abstract fun setEnableGradleDoctor (Z)V
 	public abstract fun setEnableSpotless (Z)V
 	public fun setEnableVerification (Z)V
+	public abstract fun setFailOnLintIssues (Z)V
 	public abstract fun setSetupDependencies (Z)V
 	public abstract fun setSetupKnownBoms (Z)V
 	public abstract fun setSetupVerification (Z)V

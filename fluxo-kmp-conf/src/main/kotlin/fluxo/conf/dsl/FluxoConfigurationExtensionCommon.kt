@@ -120,6 +120,22 @@ public interface FluxoConfigurationExtensionCommon {
      */
     public var enableGenericAndroidLint: Boolean
 
+    /**
+     * Flag to make every Android Lint issue fail the module's Lint task (`abortOnError`).
+     * Warnings count too (`warningsAsErrors`), so only issues registered in the module's
+     * `lint-baseline.xml` (written by `updateLintBaseline`) pass. The baseline is read on every
+     * run, local and CI alike, so a local `check` gives the same verdict as CI.
+     *
+     * When `false`, Lint only reports, and `check` fails only on calls above `minSdk`
+     * (`NewApi`, via the root `mergeLintSarif` task).
+     *
+     * Inherited from the parent project if not set.
+     * Default value: `true`.
+     *
+     * @see setupVerification
+     */
+    public var failOnLintIssues: Boolean
+
 
     /**
      * Flag to turn on the Spotless setup.
