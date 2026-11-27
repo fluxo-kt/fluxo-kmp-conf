@@ -13,7 +13,7 @@ internal class JdkLibraryJarsTest {
     @TempDir
     lateinit var tmp: File
 
-    /** The running JDK's image without its jmods: the JEP 493 layout, whatever JDK runs the test. */
+    /** The running JDK's image without jmods: the JEP 493 layout, whatever JDK runs the test. */
     private fun homeWithoutJmods(): File {
         val real = File(System.getProperty("java.home"))
         val home = tmp.resolve("jdk").apply { mkdirs() }
