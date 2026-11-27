@@ -2,7 +2,9 @@ package fluxo.conf.feat
 
 import java.io.File
 import kotlin.io.path.createTempFile
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
@@ -31,6 +33,22 @@ internal class LintBaselineGuardTest {
         val doctype = """<!DOCTYPE issues [<!ENTITY x "y">]>"""
         val file = xml("""$doctype<issues><issue id="NewApi"/></issues>""")
         assertFailsWith<Exception> { lintBaselineIssueIds(file) }
+    }
+
+    @Test
+    fun `regeneration drops what must be fixed and keeps style debt`() {
+        val file = baseline("UnusedResources", "NewApi", "MissingTranslation", "UnusedResources")
+        dropNeverBaselined(file)
+        assertEquals(listOf("UnusedResources", "UnusedResources"), lintBaselineIssueIds(file))
+        assertNull(lintBaselineFailure(file))
+    }
+
+    @Test
+    fun `a baseline left empty by regeneration is deleted`() {
+        val file = baseline("NewApi")
+        dropNeverBaselined(file)
+        assertFalse(file.exists())
+        dropNeverBaselined(file)
     }
 
     private fun baseline(vararg ids: String) =

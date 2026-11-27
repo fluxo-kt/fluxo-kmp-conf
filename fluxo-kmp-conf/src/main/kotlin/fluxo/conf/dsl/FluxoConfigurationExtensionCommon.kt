@@ -121,13 +121,15 @@ public interface FluxoConfigurationExtensionCommon {
     public var enableGenericAndroidLint: Boolean
 
     /**
-     * Flag to make every Android Lint issue fail the module's Lint task (`abortOnError`).
-     * Warnings count too (`warningsAsErrors`), so only issues registered in the module's
-     * `lint-baseline.xml` (written by `updateLintBaseline`) pass. The baseline is read on every
-     * run, local and CI alike, so a local `check` gives the same verdict as CI.
+     * Flag to make every Android Lint issue of the module fail `check`. Warnings count too
+     * (`warningsAsErrors`), so only issues registered in the module's `lint-baseline.xml`
+     * (written by `updateLintBaseline`) pass. The baseline is read on every run, local and CI
+     * alike, so a local `check` gives the same verdict as CI. The failure comes once, from the
+     * root `mergeLintSarif` task at the end of the build, listing every module's issues; no
+     * module's Lint stops the build early.
      *
-     * When `false`, Lint only reports, and `check` fails only on calls above `minSdk`
-     * (`NewApi`, via the root `mergeLintSarif` task).
+     * When `false`, the module's Lint only reports, and fails `check` only on calls above
+     * `minSdk` (`NewApi`).
      *
      * Inherited from the parent project if not set.
      * Default value: `true`.
@@ -137,7 +139,7 @@ public interface FluxoConfigurationExtensionCommon {
     public var failOnLintIssues: Boolean
 
     /**
-     * Flag to fail `check` (task `verifyLintBaseline`) when the module's `lint-baseline.xml`
+     * Flag to fail `check` (root `mergeLintSarif`) when the module's `lint-baseline.xml`
      * holds an issue that must be fixed rather than accepted: runtime failures (`NewApi`,
      * `RestrictedApi`, broken string formats, …), translation gaps, and the "newer version
      * available" family, whose entries stop matching when upstream releases. A baseline applies

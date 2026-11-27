@@ -1,5 +1,6 @@
 package fluxo.test
 
+import fluxo.conf.feat.slowCasesFailure
 import fluxo.gradle.ioFile
 import groovy.time.TimeCategory
 import java.io.File
@@ -50,6 +51,7 @@ internal abstract class TestReportsMergeTask : DefaultTask() {
 
         val reportService = reportService.get()
         val testResults = reportService.testResults
+        val slow = reportService.takeOverBudget()
         reportService.clear()
 
         logger.info("{} tests", testResults.size)
@@ -202,9 +204,17 @@ internal abstract class TestReportsMergeTask : DefaultTask() {
 
         logger.lifecycle(formatSummary(summary, fails))
 
-        if (totalFailures > 0) {
-            val cause = IllegalStateException("$totalFailures from $totalTests tests $status!")
-            throw TaskExecutionException(this, cause)
+        failOnProblems(totalFailures, totalTests, status, slow)
+    }
+
+    /** Failed tests and slow cases fail together, so one run shows everything to fix. */
+    private fun failOnProblems(failures: Long, tests: Long, status: String, slow: List<String>) {
+        val problems = buildList {
+            if (failures > 0) add("$failures from $tests tests $status!")
+            if (slow.isNotEmpty()) add(slowCasesFailure(slow))
+        }
+        if (problems.isNotEmpty()) {
+            throw TaskExecutionException(this, IllegalStateException(problems.joinToString("\n\n")))
         }
     }
 

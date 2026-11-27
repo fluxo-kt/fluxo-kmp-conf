@@ -2,14 +2,9 @@ package fluxo.conf.feat
 
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
-import org.gradle.api.DefaultTask
-import org.gradle.api.GradleException
-import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
-import org.gradle.work.DisableCachingByDefault
+import javax.xml.transform.TransformerFactory
+import javax.xml.transform.dom.DOMSource
+import javax.xml.transform.stream.StreamResult
 
 // This file references no AGP or KGP type, so its unit tests load it without the
 // `compileOnly` tool jars (see "Pure-Kotlin symbols" in AGENTS.md).
@@ -57,6 +52,33 @@ internal fun lintBaselineIssueIds(file: File): List<String> {
     return (0 until issues.length).map { issues.item(it).attributes.getNamedItem("id").nodeValue }
 }
 
+/**
+ * Removes from a freshly written baseline every issue that must be fixed rather than accepted
+ * (runtime failures, translation gaps), so `updateLintBaseline` can never bury one: the live
+ * Lint run keeps failing on it. Upstream-version issues are not touched here: fluxo disables
+ * them while re-baselining, so they never reach the file. A baseline left empty is deleted, as
+ * Lint itself does when it finds nothing.
+ */
+internal fun dropNeverBaselined(file: File) {
+    if (!file.isFile) return
+    val factory = DocumentBuilderFactory.newInstance().apply {
+        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+    }
+    val doc = factory.newDocumentBuilder().parse(file)
+    val issues = doc.getElementsByTagName("issue")
+    val dropped = (0 until issues.length).map { issues.item(it) }
+        .filter { it.attributes.getNamedItem("id").nodeValue in CRASH_CLASS + TRANSLATION_GAP }
+    dropped.forEach { it.parentNode.removeChild(it) }
+    when {
+        dropped.isEmpty() -> Unit
+
+        doc.getElementsByTagName("issue").length == 0 -> file.delete()
+
+        else -> TransformerFactory.newInstance().newTransformer()
+            .transform(DOMSource(doc), StreamResult(file))
+    }
+}
+
 /** Why [file] must not be committed as it is, one fix per class of issue; `null` when it may. */
 internal fun lintBaselineFailure(file: File): String? {
     val ids = lintBaselineIssueIds(file).toSet()
@@ -84,25 +106,3 @@ internal fun lintBaselineFailure(file: File): String? {
     }
 }
 
-/**
- * Fails `check` when the module's Lint baseline holds an issue that must be fixed rather than
- * accepted ([lintBaselineFailure]). A module without a baseline passes.
- */
-@DisableCachingByDefault(because = "Parsing one small XML file costs less than a cache lookup")
-internal abstract class VerifyLintBaselineTask : DefaultTask() {
-
-    /** The module's baseline; a file collection, so a missing one is an empty input. */
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val baseline: ConfigurableFileCollection
-
-    @TaskAction
-    fun verify() {
-        val file = baseline.files.singleOrNull { it.isFile } ?: return
-        lintBaselineFailure(file)?.let { throw GradleException(it) }
-    }
-
-    internal companion object {
-        internal const val NAME = "verifyLintBaseline"
-    }
-}

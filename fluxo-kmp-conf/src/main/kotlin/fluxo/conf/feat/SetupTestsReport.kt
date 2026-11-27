@@ -17,7 +17,6 @@ import fluxo.test.TestReportService
 import fluxo.test.TestReportsMergeTask
 import java.time.Duration
 import org.gradle.api.Action
-import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.plugins.JavaPlugin.TEST_TASK_NAME
@@ -110,10 +109,9 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                 ignoreFailures = false
             }
 
-            // Always run all available tests on CI
-            if (isCI && this is Test) {
-                failFast = false
-            }
+            // Every test runs, also after a failure: tests are slow, so one run must show every
+            // failing test for one repair round, never one rerun per failure.
+            if (this is Test) failFast = false
 
             // A test that waits forever (a coroutine never resumed, a lost latch) does not fail:
             // it parks, the build reports nothing, and only a thread dump shows why. This bound
@@ -122,13 +120,6 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
             timeout.convention(TEST_TASK_HANG_LIMIT)
 
             val taskPath = path
-            if (caseLimitMillis > 0) {
-                doLast {
-                    val slow = mergedReportService?.orNull?.takeOverBudget(taskPath).orEmpty()
-                    if (slow.isNotEmpty()) throw GradleException(slowCasesFailure(slow))
-                }
-            }
-
             val rootLogger = rootProject.logger
             addTestListener(
                 object : TestListener {
@@ -139,8 +130,7 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                         val millis = result.endTime - result.startTime
                         if (caseLimitMillis in 1 until millis) {
                             mergedReportService?.orNull?.recordOverBudget(
-                                taskPath,
-                                "${desc.className}.${desc.name} took $millis ms",
+                                "${desc.className}.${desc.name} took $millis ms ($taskPath)",
                             )
                         }
                         mergedReportService?.orNull?.registerTestResult(
@@ -175,7 +165,7 @@ private fun Project.testCaseLimitMillis(): Long {
     return Duration.ofNanos((seconds * NANOS_PER_SECOND).toLong()).toMillis()
 }
 
-private fun slowCasesFailure(slow: List<String>) = buildString {
+internal fun slowCasesFailure(slow: List<String>) = buildString {
     append("Test cases over the per-case time limit ($TEST_CASE_TIME_LIMIT):\n")
     slow.forEach { append("  ").append(it).append('\n') }
     append("Profile the setup and the work in these cases; a case that must stay slow belongs ")

@@ -21,7 +21,6 @@ import fluxo.conf.impl.configureExtension
 import fluxo.conf.impl.disableTask
 import fluxo.conf.impl.ifNotEmpty
 import fluxo.conf.impl.kotlin.mppExtOrNull
-import fluxo.conf.impl.namedCompat
 import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.withType
 import fluxo.log.SHOW_DEBUG_LOGS
@@ -33,7 +32,6 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.tasks.TaskProvider
-import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 
 private const val MERGE_LINT_TASK_NAME = "mergeLintSarif"
 private const val BASELINE_LINT_TASK_NAME = "updateLintBaseline"
@@ -130,12 +128,17 @@ internal fun Project.wireAndroidLintTaskGraph(
     }
 
     if (conf.verifyLintBaseline) {
-        val verify = tasks.registerCompat<VerifyLintBaselineTask>(VerifyLintBaselineTask.NAME) {
-            group = JavaBasePlugin.VERIFICATION_GROUP
-            description = "Fails if lint-baseline.xml hides an issue that must be fixed instead"
-            baseline.from(layout.projectDirectory.file(BASELINE_FILE_NAME))
+        // Judged by the root `mergeLintSarif` with every other Lint verdict, once, at the end.
+        val baseline = layout.projectDirectory.file(BASELINE_FILE_NAME)
+        conf.ctx.mergeLintTask?.configure { baselines.from(baseline) }
+        // AGP's `updateLintBaseline[<Variant>]` writes every finding into the baseline; take
+        // out the ones the guard would reject, so a regeneration never buries a crash.
+        val baselineFile = layout.projectDirectory.file(BASELINE_FILE_NAME).asFile
+        tasks.withType<AndroidLintTask> {
+            if (name.startsWith(BASELINE_LINT_TASK_NAME)) {
+                doLast { dropNeverBaselined(baselineFile) }
+            }
         }
-        tasks.namedCompat { it == CHECK_TASK_NAME }.configureEach { dependsOn(verify) }
     }
 
     val variants = (ignoredBuildTypes + ignoredFlavors)
@@ -178,8 +181,10 @@ private fun Project.configureAndroidLintTasks(
             logger.v("Setup merging of sarif Lint reports for task $taskName")
         }
         val lintTask = this
+        val strict = conf.failOnLintIssues
         mergeLintTask.configure {
             input.from(lintTask.sarifReportOutputFile)
+            if (strict) strictInput.from(lintTask.sarifReportOutputFile)
             dependsOn(lintTask)
         }
     }
@@ -267,10 +272,10 @@ internal fun Lint.configureAndroidLintExtension(
         disable += VERSION_CHECKS
     }
 
-    // `abortOnError` is the only setting that makes a Lint finding fail the build: severity
-    // alone (`warningsAsErrors`, `fatal`) never does while it is off (AGP `LintTool` exit
-    // handling). It stays off while re-baselining, since that run must finish to write the file.
-    abortOnError = conf.failOnLintIssues && !disableLint && !reBaseline
+    // Off, so every module's Lint runs and reports; the root `mergeLintSarif`, last in `check`,
+    // fails once with every module's findings (`failOnLintIssues`). On, the first module with
+    // an issue would stop the build and hide the rest, one rebuild per module to see them all.
+    abortOnError = false
     absolutePaths = false
     checkAllWarnings = !disableLint
     checkDependencies = false

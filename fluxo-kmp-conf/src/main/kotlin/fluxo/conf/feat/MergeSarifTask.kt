@@ -28,14 +28,13 @@ import org.gradle.api.tasks.TaskAction
  * Reports that don't exist are skipped: a task disabled for a `KMP_TARGETS`-filtered target, or
  * a consumer's `sarif.required = false`, writes none.
  *
- * With [failOnNewApi] (Lint) it then fails the build when Lint found a call above a module's
- * minSdk (`NewApi`): such a call crashes on older devices. Both in one task, after every
- * module's Lint. It is the only Lint failure for modules with `failOnLintIssues = false`, whose
- * Lint reports instead of stopping the build; this task, last in `check`, lists every `NewApi`
- * finding of the build in one run. With `failOnLintIssues` on (the default) the module's
- * own Lint task fails first, and this task still lists every module's finding under
- * `--continue`. Lint's own switches turn it off, because they keep the finding out of the report:
- * `lint { disable += "NewApi" }`, `lint.xml`, or a baseline.
+ * For Lint it is also the build's one Lint verdict. Every module's Lint runs with
+ * `abortOnError = false` and only reports, so no module stops the build and hides the others;
+ * this task, last in `check`, then fails once listing everything to fix: calls above a module's
+ * minSdk (`NewApi`, [failOnNewApi]; they crash on older devices), every finding of modules with
+ * `failOnLintIssues` ([strictInput]), and every baseline hiding an issue that must be fixed
+ * ([baselines]). A finding Lint's own switches keep out of the report (`lint.xml`, a
+ * baseline entry) never reaches it.
  *
  * Every module's report uses the root project as `%SRCROOT%` (Lint measured on AGP 9.4.1;
  * fluxo sets Detekt's `basePath` to the root), with root-relative paths, so results move
@@ -54,18 +53,40 @@ internal abstract class MergeSarifTask : DefaultTask() {
     @get:Input
     abstract val failOnNewApi: Property<Boolean>
 
+    /** Lint reports of modules with `failOnLintIssues`: any finding in them fails the build. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val strictInput: ConfigurableFileCollection
+
+    /** Lint baselines of modules with `verifyLintBaseline` ([lintBaselineFailure]). */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val baselines: ConfigurableFileCollection
+
     @TaskAction
     fun merge() {
-        @Suppress("UNCHECKED_CAST")
-        val reports = input.files.filter { it.isFile }
-            .map { JsonSlurper().parse(it) as MutableMap<String, Any?> }
-        if (reports.isEmpty()) return
+        val reports = input.files.parse()
         val out = output.get().asFile
-        out.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mergeSarif(reports))))
-        if (!failOnNewApi.get()) return
-        val newApi = findings(reports, NEW_API)
-        if (newApi.isNotEmpty()) throw GradleException(newApiFailure(newApi, out))
+        if (reports.isNotEmpty()) {
+            out.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mergeSarif(reports))))
+        }
+        // One failure listing every problem of the build, so it is fixed in one round.
+        val failures = buildList {
+            val newApi = if (failOnNewApi.get()) findings(reports, NEW_API) else emptyList()
+            if (newApi.isNotEmpty()) add(newApiFailure(newApi))
+            val skip = if (failOnNewApi.get()) NEW_API else null
+            val strict = findings(strictInput.files.parse(), ruleId = null, skip = skip)
+            if (strict.isNotEmpty()) add(lintIssuesFailure(strict))
+            baselines.files.filter { it.isFile }.mapNotNullTo(this, ::lintBaselineFailure)
+        }
+        if (failures.isNotEmpty()) {
+            throw GradleException(failures.joinToString("\n\n", postfix = "\nMerged report: $out"))
+        }
     }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun Iterable<File>.parse() =
+        filter { it.isFile }.map { JsonSlurper().parse(it) as MutableMap<String, Any?> }
 }
 
 private const val NEW_API = "NewApi"
@@ -115,28 +136,34 @@ internal fun mergeSarif(reports: List<Json>): Json {
 }
 
 /**
- * `path:line: message` of each [ruleId] result, once: debug and release report the same call.
+ * `path:line: message` of each [ruleId] result (every result when `null`), once: debug and
+ * release report the same call. Results of other rules than [ruleId] carry the rule id first.
  */
-internal fun findings(reports: List<Json>, ruleId: String): List<String> =
+internal fun findings(reports: List<Json>, ruleId: String?, skip: String? = null): List<String> =
     reports.flatMap { it.runs }.flatMap { it.results }
-        .filter { it["ruleId"] == ruleId }
+        .filter { (ruleId == null || it["ruleId"] == ruleId) && it["ruleId"] != skip }
         .map { result ->
             val location = result.list("locations").firstOrNull()?.obj("physicalLocation")
             val path = location?.obj("artifactLocation")?.get("uri") ?: "?"
             val line = location?.obj("region")?.get("startLine") ?: "?"
-            "$path:$line: ${result.obj("message")?.get("text")?.toString().orEmpty()}"
+            val rule = if (ruleId == null) "${result["ruleId"]}: " else ""
+            "$rule$path:$line: ${result.obj("message")?.get("text")?.toString().orEmpty()}"
         }
         .distinct()
 
-private fun newApiFailure(findings: List<String>, report: File): String {
+private fun lintIssuesFailure(findings: List<String>): String = buildString {
+    val issues = if (findings.size == 1) "1 issue" else "${findings.size} issues"
+    appendLine("Android Lint found $issues not in the modules' baselines:")
+    findings.forEach { appendLine("  $it") }
+    append("Fix each one in the code or resource it names.")
+}
+
+private fun newApiFailure(findings: List<String>): String {
     val calls = if (findings.size == 1) "1 call" else "${findings.size} calls"
     return buildString {
         appendLine("Android Lint found $calls above minSdk ($NEW_API); they crash on old devices:")
         findings.forEach { appendLine("  $it") }
-        appendLine("Fix: guard the call (`if (Build.VERSION.SDK_INT >= N)`, `@RequiresApi(N)`)")
-        appendLine("or raise minSdk. To accept a call: add it to the Lint baseline")
-        appendLine("(./gradlew updateLintBaseline). To stop this check:")
-        appendLine("lint { disable += \"$NEW_API\" }.")
-        append("Merged report: ${report.path}")
+        append("Fix: guard the call (`if (Build.VERSION.SDK_INT >= N)`, `@RequiresApi(N)`), ")
+        append("use a compat API, or raise minSdk.")
     }
 }
