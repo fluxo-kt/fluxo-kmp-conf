@@ -79,27 +79,33 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
         // rejects at upload; the opt-in brings it back for local release runs only, never under
         // RELEASE, whose artifacts are the ones that ship.
         if (!releaseConfigured) {
-            val debugOptIn = project.signReleaseWithDebugKey()
-            val shipping = project.isRelease().get()
-            val release = create(RELEASE)
-            if (debugOptIn && !shipping) {
-                project.logger.w(
-                    "SIGN_RELEASE_WITH_DEBUG: 'release' is signed with the DEBUG key. " +
-                        "Fine to test locally; Play rejects such an upload.",
-                )
-                release.copySigningFrom(debug)
-            } else {
-                if (debugOptIn) {
-                    project.logger.w(
-                        "SIGN_RELEASE_WITH_DEBUG is ignored under RELEASE: a release build " +
-                            "is meant to ship, so it needs the real key in $SIGNING_PROPERTIES.",
-                    )
-                }
-                project.logger.l(":signing: no release key in $SIGNING_PROPERTIES, 'release' empty")
-                project.guardEmptyReleaseSigning(roots)
-            }
+            project.setupKeylessRelease(create(RELEASE), debug, roots)
         }
     }
+}
+
+private fun Project.setupKeylessRelease(
+    release: ApkSigningConfig,
+    debug: ApkSigningConfig,
+    roots: List<File>,
+) {
+    val debugOptIn = signReleaseWithDebugKey()
+    if (debugOptIn && !isRelease().get()) {
+        logger.w(
+            "SIGN_RELEASE_WITH_DEBUG: 'release' is signed with the DEBUG key. " +
+                "Fine to test locally; Play rejects such an upload.",
+        )
+        release.copySigningFrom(debug)
+        return
+    }
+    if (debugOptIn) {
+        logger.w(
+            "SIGN_RELEASE_WITH_DEBUG is ignored under RELEASE: a release build " +
+                "is meant to ship, so it needs the real key in $SIGNING_PROPERTIES.",
+        )
+    }
+    logger.l(":signing: no release key in $SIGNING_PROPERTIES, 'release' empty")
+    guardEmptyReleaseSigning(roots)
 }
 
 /**
@@ -115,7 +121,7 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
  * build type the consumer points at another config (`signingConfigs["debug"]`) is left alone.
  * A flavour-level config, or a keystore path that doesn't exist, keeps AGP's own behaviour.
  */
-@Suppress("UnstableApiUsage") // `SigningConfig.setConfig` is @Incubating, present from AGP 8.4.
+@Suppress("UnstableApiUsage") // `SigningConfig.setConfig` is @Incubating.
 private fun Project.guardEmptyReleaseSigning(roots: List<File>) {
     val components = extensions.findByType(ApplicationAndroidComponentsExtension::class.java)
         ?: return
@@ -136,7 +142,14 @@ private fun Project.guardEmptyReleaseSigning(roots: List<File>) {
     val searched = roots.joinToString { it.resolve(SIGNING_PROPERTIES).path }
     components.onVariants { variant ->
         if (variant.buildType in debuggable) {
-            debugConfig?.let(variant.signingConfig::setConfig)
+            // `setConfig` is the only form AGP 8 has; AGP 9 deprecates it for `from(…)`.
+            val debugKey = debugConfig
+            if (debugKey != null) {
+                noSuchMethodSafe {
+                    @Suppress("DEPRECATION")
+                    variant.signingConfig.setConfig(debugKey)
+                }
+            }
             return@onVariants
         }
         if (variant.buildType !in shippable) return@onVariants

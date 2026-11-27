@@ -1,6 +1,7 @@
 package fluxo.compat
 
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
 /**
@@ -61,6 +62,11 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
         ) { projectDir ->
             projectDir.resolve("build.gradle.kts")
                 .writeText(markerAndroidAppBuildScript(row) + "\n" + wiring)
+            // Packaging needs a manifest; fluxo's generated locale config needs the default locale.
+            val main = projectDir.resolve("src/main").createDirectories()
+            main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
+            main.resolve("res").createDirectories().resolve("resources.properties")
+                .writeText("unqualifiedResLocale=en\n")
         }
     }
 }
