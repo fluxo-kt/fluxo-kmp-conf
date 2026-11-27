@@ -1,6 +1,12 @@
 # Changelog [^1]
 
 
+## [Unreleased]
+
+### Fixed
+- ProGuard shrinking failed on JDKs that ship without `jmods/` (JDK 24+ builds such as Temurin 25) with "can't find referenced class java.lang.Object": ProGuard got no JDK classes at all. fluxo now exports the JDK's runtime classes once per JDK into a jar under the system temp folder and passes that instead, and warns when a Java home has no JDK classes in any form.
+
+
 ## [0.18.0] - 2026-10-08
 
 ### Changed

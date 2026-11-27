@@ -281,7 +281,15 @@ internal abstract class AbstractShrinkerTask : AbstractExternalFluxoTask() {
 
         val shrinker: JvmShrinker = shrinker.get()
         val jmods = when (shrinker) {
-            ProGuard -> getJmods(javaHome)
+            ProGuard -> getJmods(javaHome).also {
+                if (it.none()) {
+                    logger.w(
+                        "No JDK classes found in '$javaHome' (neither jmods/ nor lib/modules): " +
+                            "ProGuard will report every java.* reference as missing. " +
+                            "Point javaHome at a full JDK.",
+                    )
+                }
+            }
             else -> {
                 // R8 don't need jmods
                 val r8Mode = if (r8Compat) "compat " else "full-"
@@ -742,9 +750,10 @@ private fun getJmods(javaHome: File): Sequence<File> {
     //  https://github.com/ArcticLampyrid/gradle-git-version/blob/23ccfc8/build.gradle.kts#L72
     //  https://github.com/Guardsquare/proguard?tab=readme-ov-file#gradle-task
 
-    return javaHome.resolve("jmods").walk().filter {
-        it.isFile && it.path.endsWith("jmod", ignoreCase = true)
-    }
+    // A JDK without jmods gets its runtime image exported once, shared by every shrink task and
+    // build on this machine (see jdkLibraryJars).
+    val cacheDir = File(System.getProperty("java.io.tmpdir"), "fluxo-jdk-runtime")
+    return jdkLibraryJars(javaHome, cacheDir)
 }
 
 /**
