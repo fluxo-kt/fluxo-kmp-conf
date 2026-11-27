@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -72,6 +73,9 @@ private fun exportRuntimeClasses(javaHome: File, target: File) {
             .mapNotNull { path -> classEntryName(path)?.let { it to path } }
             .distinctBy { it.first }
         ZipOutputStream(target.outputStream().buffered()).use { zip ->
+            // The jar is a local cache read once per shrink, never shipped: the fastest level
+            // halves the export (a whole JDK image: about 2.7 s against 5.4 s in the unit test).
+            zip.setLevel(Deflater.BEST_SPEED)
             for ((name, path) in classes) {
                 zip.putNextEntry(ZipEntry(name))
                 Files.copy(path, zip)
