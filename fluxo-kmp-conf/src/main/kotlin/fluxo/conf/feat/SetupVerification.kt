@@ -47,7 +47,8 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
     }
 
     // Its own opt-in, so it must work without `setupVerification`: set alone, it'd do nothing.
-    if (!ctx.testsDisabled && conf.verifyAndroidApiFloor && conf.mode == ConfigurationType.KOTLIN_JVM) {
+    val isJvm = conf.mode == ConfigurationType.KOTLIN_JVM
+    if (!ctx.testsDisabled && conf.verifyAndroidApiFloor && isJvm) {
         setupAndroidApiFloorLint(conf)
     }
 
