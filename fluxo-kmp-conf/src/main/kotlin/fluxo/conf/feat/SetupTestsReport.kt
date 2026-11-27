@@ -57,10 +57,12 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
 
     val mergedReportTask = when {
         testsDisabled || mergedReportService == null -> null
+
         else -> {
             project.logger.l("setupTestsReport, register :$TEST_REPORTS_TASK_NAME task")
             project.tasks.registerCompat<TestReportsMergeTask>(TEST_REPORTS_TASK_NAME) {
                 output.set(project.layout.buildDirectory.file(TEST_REPORTS_FILE_NAME))
+                failOnSlowCases.set(!isCI)
             }
         }
     }
@@ -128,8 +130,16 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                     override fun beforeTest(testDescriptor: TestDescriptor) = Unit
                     override fun afterTest(desc: TestDescriptor, result: TestResult) {
                         val millis = result.endTime - result.startTime
-                        if (caseLimitMillis in 1 until millis) {
-                            mergedReportService?.orNull?.recordOverBudget(
+                        val service = mergedReportService?.orNull
+                        // The first case of each test JVM carries that JVM's one-time warm-up
+                        // (class loading, JIT of the frameworks under test), not its own work,
+                        // so only later cases are held to the limit. The root descriptor names
+                        // the JVM ("Gradle Test Executor N").
+                        val jvm = generateSequence(desc) { it.parent }.last().name
+                        if (service?.firstCaseOf("$taskPath $jvm") == false &&
+                            caseLimitMillis in 1 until millis
+                        ) {
+                            service.recordOverBudget(
                                 "${desc.className}.${desc.name} took $millis ms ($taskPath)",
                             )
                         }

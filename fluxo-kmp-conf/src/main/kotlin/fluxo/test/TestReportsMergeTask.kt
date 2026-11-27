@@ -12,6 +12,7 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.Property
 import org.gradle.api.services.ServiceReference
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.TaskExecutionException
@@ -30,6 +31,10 @@ internal abstract class TestReportsMergeTask : DefaultTask() {
 
     @get:OutputFile
     abstract val output: RegularFileProperty
+
+    /** Whether test cases over the per-case time limit fail the build (off on CI). */
+    @get:Input
+    abstract val failOnSlowCases: Property<Boolean>
 
     @get:ServiceReference(TestReportService.NAME)
     abstract val reportService: Property<TestReportService>
@@ -209,9 +214,13 @@ internal abstract class TestReportsMergeTask : DefaultTask() {
 
     /** Failed tests and slow cases fail together, so one run shows everything to fix. */
     private fun failOnProblems(failures: Long, tests: Long, status: String, slow: List<String>) {
+        // The limit guards the local everyday loop. A shared CI runner can be an order of
+        // magnitude slower than a developer machine, so there it is reported, never fatal.
+        val slowFails = slow.isNotEmpty() && failOnSlowCases.get()
+        if (slow.isNotEmpty() && !slowFails) logger.warn(slowCasesFailure(slow))
         val problems = buildList {
             if (failures > 0) add("$failures from $tests tests $status!")
-            if (slow.isNotEmpty()) add(slowCasesFailure(slow))
+            if (slowFails) add(slowCasesFailure(slow))
         }
         if (problems.isNotEmpty()) {
             throw TaskExecutionException(this, IllegalStateException(problems.joinToString("\n\n")))
