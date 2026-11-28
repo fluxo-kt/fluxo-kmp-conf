@@ -22,7 +22,6 @@ import fluxo.conf.dsl.impl.builderMethod
 import fluxo.conf.feat.checkTestJdkFits
 import fluxo.conf.feat.disableDetektTasks
 import fluxo.conf.feat.setupBenchmarks
-import fluxo.conf.feat.setupJavacDefaults
 import fluxo.conf.feat.setupTestJdk
 import fluxo.conf.feat.setupVerification
 import fluxo.conf.impl.MAIN_SOURCE_SET_NAME

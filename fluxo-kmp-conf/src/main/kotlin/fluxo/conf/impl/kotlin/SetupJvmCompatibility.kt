@@ -210,3 +210,22 @@ internal fun String.asJvmMajorVersion(): Int =
     removePrefix("1.").takeWhile { it.isDigit() }.toInt()
 
 internal fun String.asJavaVersion(): JavaVersion = JavaVersion.toVersion(this)
+
+/**
+ * Every `JavaCompile` of the module reads sources as UTF-8, whatever the host's default charset,
+ * and reports javac's full lint set (`-Xlint:all`, which includes deprecation details). Both only
+ * warn, never fail a build. A consumer's own encoding wins; a consumer `-Xlint` argument
+ * replaces fluxo's (`-Xlint:none` turns the lint report off).
+ */
+internal fun Project.setupJavacDefaults() {
+    tasks.withType(JavaCompile::class.java).configureEach {
+        if (options.encoding == null) options.encoding = "UTF-8"
+        val args = options.compilerArgs
+        // Read when javac runs, so a consumer block configured after this one still wins.
+        // A lambda provider keeps `JavaCompile` up to date and cacheable (Gradle 9.9, measured
+        // on a consumer).
+        options.compilerArgumentProviders.add {
+            if (args.any { it.startsWith("-Xlint") }) emptyList() else listOf("-Xlint:all")
+        }
+    }
+}

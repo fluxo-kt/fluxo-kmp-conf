@@ -5,7 +5,6 @@ import fluxo.conf.impl.envOrPropValue
 import fluxo.conf.impl.kotlin.toJvmMajorVersion
 import fluxo.log.logDecision
 import org.gradle.api.Project
-import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.tasks.testing.Test
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.jvm.toolchain.JavaToolchainService
@@ -64,20 +63,3 @@ private fun Project.testJdk(): Int? {
 }
 
 private const val TEST_JDK = "TEST_JDK"
-
-/**
- * Every `JavaCompile` of the module reads sources as UTF-8, whatever the host's default charset,
- * and reports javac's full lint set (`-Xlint:all`, which includes deprecation details). Both are
- * warnings-free for a clean source and never fail a build. A consumer's own encoding wins; a
- * consumer `-Xlint` argument replaces fluxo's (`-Xlint:none` turns the lint report off).
- */
-internal fun Project.setupJavacDefaults() {
-    tasks.withType(JavaCompile::class.java).configureEach {
-        if (options.encoding == null) options.encoding = "UTF-8"
-        val args = options.compilerArgs
-        // Read when javac runs, so a consumer block configured after this one still wins.
-        options.compilerArgumentProviders.add {
-            if (args.any { it.startsWith("-Xlint") }) emptyList() else listOf("-Xlint:all")
-        }
-    }
-}
