@@ -52,7 +52,6 @@ import org.jetbrains.kotlin.gradle.dsl.kotlinExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 private const val DEBUG_DETEKT_LOGS = false
 
@@ -486,7 +485,7 @@ private fun Project.setupDetekt2(
         if (extensions.findByName("androidComponents") != null) {
             disableSkippedAndroidDetektVariants(s.ignoredBuildTypes, s.ignoredFlavors)
         }
-        useCompilerOutputsInAndroidDetekt2()
+        addJavacOutputToAndroidDetekt2()
         analyseSkippedSourceSets()
     }
 
@@ -663,32 +662,28 @@ private fun SourceTask.excludeGeneratedSources() {
  * Detekt 2's Android tasks get a classpath without the module's own compiled Java and generated
  * classes (BuildConfig, R): AGP's built-in Kotlin leaves javac out of the compilation model Detekt
  * reads, so type-resolved rules miss every symbol from those sources while the build compiles
- * fine. Each variant task gets both compilers' outputs added to the classpath Detekt sets (which
+ * fine. Each variant task gets javac's output added to the classpath Detekt sets (which
  * already holds the libraries, android.jar included). Added with `from`, never as a convention:
  * Detekt sets the classpath itself, so a convention is never read (the outputs were missing from a
  * real app's task, and its Java-defined types resolved to errors that type-resolved rules reported
- * as unreachable code). Tasks without both compile tasks keep Detekt's classpath alone.
+ * as unreachable code). Never the Kotlin output: those classes duplicate the sources Detekt
+ * analyses, and resolution then fails across the module (17x the compiler errors in that app).
+ * Tasks without a javac task keep Detekt's classpath alone.
  */
-private fun Project.useCompilerOutputsInAndroidDetekt2() {
-    fun compilersOf(task: Task, prefix: String): FileCollection? {
+private fun Project.addJavacOutputToAndroidDetekt2() {
+    fun javacOutputOf(task: Task, prefix: String): FileCollection? {
         if (extensions.findByName("android") == null) return null
         val variant = task.name.removePrefix(prefix)
         if (variant.isEmpty() || variant.endsWith(SOURCE_SET_SUFFIX)) return null
-        val kotlinName = "compile${variant}Kotlin"
         val javaName = "compile${variant}JavaWithJavac"
-        if (kotlinName !in tasks.names || javaName !in tasks.names) return null
-        val kotlin = tasks.named(kotlinName, KotlinJvmCompile::class.java)
-        val java = tasks.named(javaName, JavaCompile::class.java)
-        return files(
-            kotlin.flatMap { it.destinationDirectory },
-            java.flatMap { it.destinationDirectory },
-        )
+        if (javaName !in tasks.names) return null
+        return files(tasks.named(javaName, JavaCompile::class.java).flatMap { it.destinationDirectory })
     }
     tasks.withType<Detekt2> {
-        compilersOf(this, DETEKT_TASK_NAME)?.let { classpath.from(it) }
+        javacOutputOf(this, DETEKT_TASK_NAME)?.let { classpath.from(it) }
     }
     tasks.withType<Detekt2CreateBaselineTask> {
-        compilersOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.from(it) }
+        javacOutputOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.from(it) }
     }
 }
 
