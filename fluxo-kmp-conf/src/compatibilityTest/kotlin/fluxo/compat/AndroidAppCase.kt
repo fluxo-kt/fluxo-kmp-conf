@@ -59,17 +59,24 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
         buildTypes.create("staging") {
             isDebuggable = true
+            isMinifyEnabled = true
             signingConfig = signingConfigs.getByName("release")
+        }
+        flavorDimensions += "tier"
+        productFlavors.create("free") {
+            dimension = "tier"
+            applicationIdSuffix = ".free"
         }
     }
     """.trimIndent()
     for (shipping in listOf(true, false)) {
+        val projectDir = tempDir.resolve(row.getValue("id") + "-signing-" + shipping)
         runConsumerCase(
             row,
             tempDir,
             rootProjectName = "compat-android-app-signing",
-            projectDir = tempDir.resolve(row.getValue("id") + "-signing-" + shipping),
-            tasks = listOf(if (shipping) "packageRelease" else "packageStaging"),
+            projectDir = projectDir,
+            tasks = listOf(if (shipping) "packageFreeRelease" else "packageFreeStaging"),
             forbiddenOutput = ANDROID_NOISE,
             expectFailure = listOfNotNull(
                 "signs with the 'release' config, which has no key".takeIf { shipping },
@@ -86,6 +93,14 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
             main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
             main.resolve("res").createDirectories().resolve("resources.properties")
                 .writeText("unqualifiedResLocale=en\n")
+        }
+        if (shipping) continue
+        // AGP's artifact transform hands fluxo the flavoured variant's id after R8; an AGP line
+        // that wires either differently leaves AGP's `<module>-free-staging.apk` or the base id.
+        val apks = projectDir.resolve("build/outputs/apk/free/staging").toFile()
+            .list().orEmpty().filter { it.endsWith(".apk") }
+        check(apks.isNotEmpty() && apks.all { it.startsWith("compat.app.free-") }) {
+            "staging APKs $apks, want compat.app.free-…"
         }
     }
 }

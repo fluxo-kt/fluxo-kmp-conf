@@ -8,16 +8,7 @@ Implement now, high priority. A done item leaves this list; `CHANGELOG.md` descr
   `gradle.extensions` marker read); see `docs/isolated-projects.md`.
 - [ ] Absorb the maintainer's other Gradle projects' build logic: every project (Android app, JVM, KMP)
   configures through fluxo-kmp-conf alone, generic needs become plugin features, nothing project-internal
-  leaks in. The private Android app now has no convention plugins left (its app-only code sits in module
-  scripts). Left: a compat fixture of its shape (AGP 9 app, flavours, R8, an in-build Detekt rules module via
-  `detektRulesProject`, `androidApkNaming`) so the absorbed features stay guarded; and `fkcSetupAndroidApp`'s
-  shape, where a trailing lambda binds to the last parameter (`android`), not `config`, so
-  `fkcSetupAndroidApp { androidApkNaming = true }` fails as an unresolved reference (and would bind silently
-  where both receivers share a name): make the obvious call the correct one, with a migration for callers.
-- [ ] The version-catalog key `javaToolchain` is one of the fallbacks for `javaLangTarget` (the bytecode
-  target), while projects commonly use that name for the JDK that compiles and runs tests. A catalog with
-  `javaToolchain = "17"` and no earlier key silently gets JVM target 17. Drop it from the fallback list (it
-  never meant the target) or warn when it decides the target; `TEST_JDK` already covers a pinned test JDK.
+  leaks in.
 
 Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ignores
 `META-INF/versions`, and proving it would need AGP/R8 tooling in this repo's tests.
