@@ -50,7 +50,7 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
                 val releaseKeyAlias = properties["releaseKeyAlias"]?.toString()
                 if (!releaseKeyAlias.isNullOrEmpty()) {
                     releaseConfigured = true
-                    create(RELEASE) {
+                    maybeCreate(RELEASE).apply {
                         configureFrom(properties, project, releaseKeyAlias, release = true)
                     }
                 }
@@ -61,7 +61,7 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
             val upperAlias = properties["KEY_ALIAS"]?.toString()
             if (!releaseConfigured && !storePath.isNullOrBlank() && !upperAlias.isNullOrBlank()) {
                 releaseConfigured = true
-                create(RELEASE) {
+                maybeCreate(RELEASE).apply {
                     project.logger.l(":signing: 'release' loaded from STORE_FILE/KEY_ALIAS")
                     keyAlias = upperAlias
                     storeFile = project.getKeystoreFile(storePath)
@@ -79,7 +79,9 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
         // rejects at upload; the opt-in brings it back for local release runs only, never under
         // RELEASE, whose artifacts are the ones that ship.
         if (!releaseConfigured) {
-            project.setupKeylessRelease(create(RELEASE), debug, roots)
+            // `maybeCreate` throughout: a consumer may declare `release` itself (a build script, a
+            // convention plugin); fluxo fills it in rather than failing on the duplicate name.
+            project.setupKeylessRelease(maybeCreate(RELEASE), debug, roots)
         }
     }
 }
