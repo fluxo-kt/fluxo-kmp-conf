@@ -115,7 +115,8 @@ internal abstract class RenameApkWorkAction : WorkAction<RenameApkParameters> {
 
 private fun apkFileName(applicationId: String, artifact: BuiltArtifact): String = buildString {
     append(applicationId)
-    artifact.versionName?.takeIf { it.isNotEmpty() }?.let { append('-').append(it) }
+    // A version name is free text ("2.0 beta", "1.0/rc"): unsafe characters would break the path.
+    artifact.versionName?.takeIf { it.isNotEmpty() }?.let { append('-').append(safe(it)) }
     artifact.versionCode?.let { append('-').append(it) }
     when (artifact.outputType) {
         OutputType.SINGLE -> {}
