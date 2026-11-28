@@ -1,7 +1,7 @@
 # Changelog [^1]
 
 
-## [Unreleased]
+## [0.21.0] - 2026-11-28
 
 ### Changed
 - **breaking** `fkcSetupAndroidApp`, `fkcSetupAndroidLibrary`, `fkcSetupMultiplatform` and `fkcSetupIdeaPlugin` take `config` as their last parameter, as the other `fkcSetup*` functions already did, so a trailing lambda configures fluxo: `fkcSetupAndroidApp { androidApkNaming = true }` now works. Before, the trailing lambda went to the last block (`android`, `kotlin` or `extension`) and the call failed to compile. Calls with named arguments are unchanged; a call that passed one of those blocks as a trailing lambda must name it (`android = { … }`).
@@ -703,6 +703,7 @@ _Stabilization release._
 
 ## Notes
 
+[0.21.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.21.0
 [0.20.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.20.0
 [0.19.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.19.0
 [0.18.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.18.0
