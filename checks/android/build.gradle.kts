@@ -21,11 +21,9 @@ plugins {
     id("io.github.fluxo-kt.fluxo-kmp-conf")
 }
 
-fkcSetupAndroidLibrary(
-    config = {
-        javaLangTarget = "current"
-        setupVerification = true
-        enableGenericAndroidLint = true
-    },
-    namespace = "io.github.fluxo_kt.fluxo_kmp_conf.checks.android",
-)
+// The trailing lambda is `config`: this call fails to compile if a later parameter takes it.
+fkcSetupAndroidLibrary(namespace = "io.github.fluxo_kt.fluxo_kmp_conf.checks.android") {
+    javaLangTarget = "current"
+    setupVerification = true
+    enableGenericAndroidLint = true
+}

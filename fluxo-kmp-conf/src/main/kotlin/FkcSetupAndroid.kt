@@ -14,7 +14,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
  *
  * @receiver The [Project] to configure.
  *
- * @param config The configuration block for the [FluxoConfigurationExtension].
+ * @param config The configuration block for the [FluxoConfigurationExtension]. The last
+ *  parameter in every `fkcSetup*` function, so a trailing lambda configures fluxo.
  * @param namespace The Android namespace to use for the project.
  *
  * @param enableBuildConfig Whether to enable the BuildConfig generation.
@@ -34,7 +35,6 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
  */
 @JvmName("setupAndroidLibrary")
 public fun Project.fkcSetupAndroidLibrary(
-    config: (FluxoConfigurationExtension.() -> Unit)? = null,
     namespace: String? = null,
     enableBuildConfig: Boolean? = null,
     setupRoom: Boolean? = null,
@@ -42,6 +42,7 @@ public fun Project.fkcSetupAndroidLibrary(
     setupCompose: Boolean? = null,
     kotlin: (KotlinAndroidProjectExtension.() -> Unit)? = null,
     android: (LibraryExtension.() -> Unit)? = null,
+    config: (FluxoConfigurationExtension.() -> Unit)? = null,
 ) {
     fluxoConfiguration {
         namespace?.let { this.androidNamespace = it }
@@ -70,7 +71,8 @@ public fun Project.fkcSetupAndroidLibrary(
  *
  * @receiver The [Project] to configure.
  *
- * @param config Configuration block for the Fluxo Configuration.
+ * @param config Configuration block for the [FluxoConfigurationExtension]. The last
+ *  parameter in every `fkcSetup*` function, so a trailing lambda configures fluxo.
  *
  * @param applicationId The application ID to use for the project.
  * @param versionCode The version code to use for the project.
@@ -97,7 +99,6 @@ public fun Project.fkcSetupAndroidLibrary(
  */
 @JvmName("setupAndroidApp")
 public fun Project.fkcSetupAndroidApp(
-    config: (FluxoConfigurationExtension.() -> Unit)? = null,
     applicationId: String? = null,
     versionCode: Int = 0,
     versionName: String? = null,
@@ -107,6 +108,7 @@ public fun Project.fkcSetupAndroidApp(
     setupCompose: Boolean? = null,
     kotlin: (KotlinAndroidProjectExtension.() -> Unit)? = null,
     android: (ApplicationExtension.() -> Unit)? = null,
+    config: (FluxoConfigurationExtension.() -> Unit)? = null,
 ) {
     project.fluxoConfiguration {
         isApplication = true

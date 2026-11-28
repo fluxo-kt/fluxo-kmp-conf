@@ -29,7 +29,8 @@ public typealias MultiplatformConfigurator = KotlinMultiplatformExtension.() -> 
  *
  * @receiver The [Project] to configure.
  *
- * @param config Configuration block for the [FluxoConfigurationExtension].
+ * @param config Configuration block for the [FluxoConfigurationExtension]. The last
+ *  parameter in every `fkcSetup*` function, so a trailing lambda configures fluxo.
  *
  * @param namespace The Android namespace to use for the project.
  * @param enableBuildConfig Whether to enable the BuildConfig generation.
@@ -47,7 +48,6 @@ public typealias MultiplatformConfigurator = KotlinMultiplatformExtension.() -> 
  */
 @JvmName("setupMultiplatform")
 public fun Project.fkcSetupMultiplatform(
-    config: (FluxoConfigurationExtension.() -> Unit)? = null,
     namespace: String? = null,
     enableBuildConfig: Boolean? = null,
     setupCompose: Boolean? = null,
@@ -55,6 +55,7 @@ public fun Project.fkcSetupMultiplatform(
     android: (AndroidCommonExtension.() -> Unit)? = null,
     kmp: (KmpConfigurationContainerDsl.() -> Unit)? = null,
     kotlin: (KotlinMultiplatformExtension.() -> Unit)? = null,
+    config: (FluxoConfigurationExtension.() -> Unit)? = null,
 ) {
     val project = this
     project.fluxoConfiguration {

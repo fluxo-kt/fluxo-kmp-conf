@@ -25,7 +25,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
  *
  * @receiver The [Project] to configure.
  *
- * @param config Configuration block for the [FluxoConfigurationExtension].
+ * @param config Configuration block for the [FluxoConfigurationExtension]. The last
+ *  parameter in every `fkcSetup*` function, so a trailing lambda configures fluxo.
  * @param group The group name of the plugin.
  * @param version The version of the plugin.
  * @param sinceBuild The minimum IDE build this plugin supports (e.g. `"251"` for IDEA 2025.1).
@@ -43,7 +44,6 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
  */
 @JvmName("setupIdeaPlugin")
 public fun Project.fkcSetupIdeaPlugin(
-    config: (FluxoConfigurationExtension.() -> Unit)? = null,
     group: String? = null,
     version: String? = null,
     sinceBuild: String? = null,
@@ -51,6 +51,7 @@ public fun Project.fkcSetupIdeaPlugin(
     kotlin: (KotlinJvmProjectExtension.() -> Unit)? = null,
     plugin: (Any.() -> Unit)? = null,
     extension: (IntelliJPlatformExtension.() -> Unit)? = null,
+    config: (FluxoConfigurationExtension.() -> Unit)? = null,
 ) {
     val project = this
     project.fluxoConfiguration {
