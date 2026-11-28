@@ -194,7 +194,9 @@ private fun Project.wireLintBaselineMerge(dropNeverBaselined: Boolean, extra: Se
     val updates = tasks.withType(AndroidLintTask::class.java)
         .matching { it.name.startsWith(BASELINE_LINT_TASK_NAME) }
     tasks.matching { it.name == BASELINE_LINT_TASK_NAME }.configureEach {
-        dependsOn(updates.matching { it.name != BASELINE_LINT_TASK_NAME })
+        // Read when the graph is built, after each update task is configured: a skipped variant's
+        // task is disabled, and depending on it would still compile that variant for nothing.
+        dependsOn(provider { updates.filter { it.name != BASELINE_LINT_TASK_NAME && it.enabled } })
     }
     updates.configureEach {
         val self = name
