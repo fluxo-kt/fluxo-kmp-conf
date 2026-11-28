@@ -1,6 +1,11 @@
 # Changelog [^1]
 
 
+## [Unreleased]
+
+### Fixed
+- Apple test tasks (compile, link, run) are skipped on a Mac without full Xcode instead of failing `check`: with only the Command Line Tools, the Kotlin/Native linker's `xcrun xcodebuild` fails, so the build failed on the machine, not the code. One warning per build says Apple tests did not run. The simulator-runtime skip is unchanged.
+
 ## [0.19.0] - 2026-11-27
 
 ### Changed

@@ -105,4 +105,23 @@ internal class AppleSimulatorProbeTest {
         assertFalse(isSimulatorTestTask("${t}MainKlibrary", t, id))
         assertFalse(isSimulatorTestTask("jvmTest", t, id))
     }
+
+    // A missed Apple family leaves its tests failing on a Command Line Tools-only Mac; a gated
+    // non-Apple target would skip tests that can run there.
+    @Test
+    fun appleTargetsAreEveryAppleFamilyAndNothingElse() {
+        val apple = listOf(
+            "macosArm64",
+            "macosX64",
+            "iosArm64",
+            "iosSimulatorArm64",
+            "iosX64",
+            "tvosSimulatorArm64",
+            "watchosDeviceArm64",
+            "watchosSimulatorArm64",
+        )
+        apple.forEach { assertTrue(isAppleTargetName(it), it) }
+        val other = listOf("linuxX64", "mingwX64", "androidNativeArm64", "js", "wasmJs", "jvm")
+        other.forEach { assertFalse(isAppleTargetName(it), it) }
+    }
 }

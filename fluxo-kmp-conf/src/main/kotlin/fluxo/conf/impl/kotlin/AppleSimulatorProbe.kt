@@ -15,6 +15,16 @@ internal fun isSimulatorTestTask(taskName: String, targetName: String, targetId:
         (taskName.startsWith("link") && taskName.endsWith("Test$targetId"))
 
 /**
+ * True for any Apple KMP target (device, simulator or macOS host). Linking and running their
+ * tests needs full Xcode: with only the Command Line Tools, `xcrun xcodebuild` fails inside the
+ * K/N linker.
+ */
+internal fun isAppleTargetName(targetName: String): Boolean =
+    APPLE_TARGET_PREFIXES.any(targetName::startsWith)
+
+private val APPLE_TARGET_PREFIXES = arrayOf("ios", "tvos", "watchos", "macos")
+
+/**
  * The `simctl` runtime platform a KMP [targetName] needs, or `null` when it runs on the host
  * (Linux/macOS/mingw) or a physical device and so needs no simulator probe. `iosX64`/`tvosX64`/
  * `watchosX64` are the legacy x86_64 *simulator* targets, hence grouped with the `*Simulator*`

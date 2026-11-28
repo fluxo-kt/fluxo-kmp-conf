@@ -11,11 +11,13 @@ import fluxo.conf.dsl.container.impl.kotlinSupport
 import fluxo.conf.dsl.fluxoConfiguration
 import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION_STRING
 import fluxo.conf.impl.kotlin.appleSimulatorPlatform
+import fluxo.conf.impl.kotlin.isAppleTargetName
 import fluxo.conf.impl.kotlin.isSimulatorTestTask
 import fluxo.conf.impl.kotlin.simctlReportsRuntime
 import fluxo.conf.impl.withType
 import java.util.concurrent.ConcurrentHashMap
 import org.gradle.api.Project
+import org.gradle.api.logging.Logging
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTargetWithTests
 
@@ -105,13 +107,21 @@ public fun KotlinMultiplatformExtension.setupBackgroundNativeTests() {
     }
 }
 
-/** Skips simulator test tasks (including background ones) when no simulator runtime can run them. */
-internal fun KotlinMultiplatformExtension.skipTestsWithoutAppleSimulator() {
+/**
+ * Skips Apple test tasks (compile, link, run, background run) this host cannot execute: every Apple
+ * target's when Xcode is missing (a Command Line Tools-only Mac, where the K/N linker's
+ * `xcrun xcodebuild` fails, so `check` would fail on the machine, not the code), and a simulator
+ * target's when no simulator runtime for its platform is installed. Main-code compilation and
+ * publishing are untouched. A skip is warned once per build, since a quiet skip reads as a pass.
+ */
+internal fun KotlinMultiplatformExtension.skipAppleTestsHostCannotRun() {
     targets.withType<KotlinNativeTargetWithTests<*>> {
         val targetName = name
+        if (!isAppleTargetName(targetName)) return@withType
         val targetId = targetName.replaceFirstChar { it.uppercase() }
         project.tasks.configureEach {
             if (isSimulatorTestTask(name, targetName, targetId)) {
+                onlyIf("full Xcode (xcrun xcodebuild) for $targetName tests") { hasXcode() }
                 onlyIf("available simulator runtime for $targetName") {
                     hasRunnableAppleSimulatorRuntime(targetName)
                 }
@@ -119,6 +129,30 @@ internal fun KotlinMultiplatformExtension.skipTestsWithoutAppleSimulator() {
         }
     }
 }
+
+// Probed once per build JVM: Xcode can't appear mid-build, and the probe is a slow external process.
+// It runs the exact command the K/N linker fails on, rather than reading `xcode-select -p`, so a
+// broken Xcode selection is caught too. Gradle's logger, not a captured `Project`: `onlyIf` actions
+// must stay configuration-cache safe.
+private val xcodeAvailable: Boolean by lazy {
+    val ok = runCatching {
+        ProcessBuilder("xcrun", "xcodebuild", "-version")
+            .redirectErrorStream(true)
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .start()
+            .waitFor() == 0
+    }.getOrDefault(false)
+    if (!ok) {
+        Logging.getLogger("fluxo-kmp-conf").warn(
+            "w: Apple test tasks are SKIPPED: this host has no full Xcode (`xcrun xcodebuild` " +
+                "fails; `xcode-select -p` likely names CommandLineTools). Apple tests did not " +
+                "run here; install Xcode or rely on a macOS CI runner for them.",
+        )
+    }
+    ok
+}
+
+private fun hasXcode(): Boolean = xcodeAvailable
 
 // Probed once per platform per build: `simctl` is a slow external process and runtime availability
 // can't change mid-build. Pure task/platform/output logic lives in `AppleSimulatorProbe.kt`.

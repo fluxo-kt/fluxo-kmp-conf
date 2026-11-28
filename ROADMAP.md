@@ -4,11 +4,6 @@
 
 Implement now, high priority. A done item leaves this list; `CHANGELOG.md` describes it.
 
-- [ ] Apple host tests on a Mac with only the Command Line Tools (`xcode-select -p` →
-  `/Library/Developer/CommandLineTools`): `link*Test<MacosTarget>` fails with `xcodebuild` not found and a
-  misleading `CFBundleShortVersionString` print, so `check` fails on the machine, not the code. Extend the
-  simulator gate (`skipTestsWithoutAppleSimulator`) to skip these tasks with a reason naming the missing
-  Xcode, and say once that Apple tests did not run (a silent skip would read as a pass).
 - [ ] Isolated Projects: single-module consumers are one change away (root plugin's
   `gradle.extensions` marker read); see `docs/isolated-projects.md`.
 - [ ] Absorb the maintainer's other Gradle projects' build logic: every project (Android app, JVM, KMP)
