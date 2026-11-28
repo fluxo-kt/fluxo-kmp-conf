@@ -28,6 +28,7 @@ internal fun kotlinJvmConsumerCases(
     add("bundled-tool-versions" to { runBundledToolVersionCase(row, tempDir) })
     add("detekt-type-resolution" to { runDetektTypeResolutionCase(row, tempDir) })
     add("detekt-baseline-merge" to { runDetektBaselineMergeCase(row, tempDir) })
+    add("detekt-config-never-runs" to { runDetektConfigNeverRunsCase(row, tempDir) })
     add("taskinfo" to { runTaskInfoCase(row, tempDir) })
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
         add("dokka" to { runDokkaCase(row, tempDir) })

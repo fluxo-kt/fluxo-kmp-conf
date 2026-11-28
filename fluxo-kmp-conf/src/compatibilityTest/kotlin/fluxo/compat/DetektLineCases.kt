@@ -82,3 +82,31 @@ internal fun runDetektBaselineMergeCase(row: Map<String, String>, tempDir: Path)
 }
 
 private const val STALE_BASELINE_ID = "CompatStaleFinding:Gone.kt:gone"
+
+/**
+ * A module's own `detekt.yml` must never be silently dead. With fluxo's Detekt off in that module
+ * and no Detekt plugin applied there, fluxo warns; with Detekt on, the file is used and the same
+ * setup must stay silent, so a warning firing on the file alone fails here too.
+ */
+internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Path) {
+    fun output(detektOn: Boolean) = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-detekt-config-never-runs",
+        projectDir = tempDir.resolve(row.getValue("id") + "-detekt-config-$detektOn"),
+        tasks = listOf("help"),
+    ) {
+        it.resolve("build.gradle.kts").writeText(
+            markerKotlinJvmBuildScript(row).replace(
+                "setupVerification = false",
+                "setupVerification = true" + if (detektOn) "" else "\n        enableDetekt = false",
+            ),
+        )
+        it.resolve("detekt.yml").writeText("style:\n  MagicNumber:\n    active: true\n")
+    }.output
+    val warning = "has detekt.yml, but no Detekt runs here (enableDetekt = false)"
+    check(warning in output(detektOn = false)) { "no warning for a detekt.yml no Detekt reads" }
+    check("has detekt.yml, but no Detekt runs here" !in output(detektOn = true)) {
+        "warned about detekt.yml although Detekt runs in the module"
+    }
+}
