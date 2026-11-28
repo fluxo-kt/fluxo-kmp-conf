@@ -148,9 +148,14 @@ jobs:
             fi
           } >> ~/.gradle/gradle.properties
 
+      # `compatibilityTest` is excluded: `./release` starts this workflow only after
+      # build.yml passed on the same commit, where the suite ran sharded. Its fixtures get an
+      # allowlisted environment, and the plugin jar they load compiles with the same settings
+      # under CI=true as under RELEASE=true (`releaseSettings` in SetupKotlinOptions.kt), so
+      # neither RELEASE=true nor the signing key can change a result. Rerun here, unsharded on this macOS runner, it took ~20 of the job's 31 min.
       - name: Verify release build
         run: >
-          ./gradlew build assemble check
+          ./gradlew build assemble check -x compatibilityTest
           --no-build-cache --no-configuration-cache --stacktrace
 
       - name: Validate Plugin Portal publication
