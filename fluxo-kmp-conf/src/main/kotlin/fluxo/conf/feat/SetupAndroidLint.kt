@@ -314,6 +314,11 @@ internal fun Lint.configureAndroidLintExtension(
     }
     if (hasBaseline) {
         disable += "LintBaseline"
+        // The module baseline is merged from every linted variant (`updateLintBaseline`), so an
+        // entry one flavour finds (a resource only it leaves unused) is "fixed" in every other
+        // variant; reported, it would fail the gate on a baseline regeneration just wrote. A stale
+        // entry hides nothing; the next regeneration drops it.
+        disable += "LintBaselineFixed"
     }
     // Guards UAST-based Lint check implementations, which live in JVM modules, never in Android
     // sources; here it only resolves every call's receiver, extra Kotlin analysis per module.
