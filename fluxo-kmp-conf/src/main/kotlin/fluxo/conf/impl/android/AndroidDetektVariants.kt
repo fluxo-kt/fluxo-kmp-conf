@@ -42,3 +42,13 @@ internal fun Project.disableSkippedAndroidDetektVariants(
         if (isSkipped(name, "detektBaseline")) disableTask(reason)
     }
 }
+
+/**
+ * AGP's boot classpath (`android.jar` and its optional libraries), or `null` outside an Android
+ * module. The Kotlin compile task gets it apart from its `libraries`, so a Detekt classpath built
+ * from `libraries` alone resolves no `android.*` type: every framework call becomes an error type,
+ * and type-resolved rules then report false findings on valid code (`ViewParent` cast to
+ * `ViewGroup` "cannot succeed", code after such a call "unreachable").
+ */
+internal fun Project.androidBootClasspath(): Any? =
+    extensions.findByType(AndroidComponentsExtension::class.java)?.sdkComponents?.bootClasspath

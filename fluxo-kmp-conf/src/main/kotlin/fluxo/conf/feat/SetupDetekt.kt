@@ -11,6 +11,7 @@ import fluxo.conf.MergeDetektBaselinesTask
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.addAndLog
 import fluxo.conf.impl.android.AgpVersion
+import fluxo.conf.impl.android.androidBootClasspath
 import fluxo.conf.impl.android.disableSkippedAndroidDetektVariants
 import fluxo.conf.impl.android.withKmpAndroidLibPlugin
 import fluxo.conf.impl.configureExtensionIfAvailable
@@ -678,6 +679,7 @@ private fun Project.useCompilerOutputsInAndroidDetekt2() {
         val kotlin = tasks.named(kotlinName, KotlinJvmCompile::class.java)
         val java = tasks.named(javaName, JavaCompile::class.java)
         return files(
+            androidBootClasspath(),
             kotlin.map { it.libraries },
             kotlin.flatMap { it.destinationDirectory },
             java.flatMap { it.destinationDirectory },
