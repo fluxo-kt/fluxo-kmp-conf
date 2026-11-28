@@ -20,6 +20,7 @@ import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.the
 import fluxo.log.e
 import fluxo.log.l
+import fluxo.log.w
 import fluxo.log.logDecision
 import fluxo.vc.onLibrary
 import fluxo.vc.onVersion
@@ -136,7 +137,10 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
             }
         }
 
-        setupSigningIn(project = project)
+        setupSigningIn(
+            project = project,
+            signDebugWithRelease = conf.androidSignDebugWithReleaseKey,
+        )
 
         bundle {
             abi.enableSplit = true
@@ -244,8 +248,27 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
         compileOptions.isCoreLibraryDesugaringEnabled = true
 
         // Custom desugaring dependency.
-        ctx.libs.onLibrary(ALIAS_DESUGAR_LIBS) {
+        val fromCatalog = ctx.libs.onLibrary(ALIAS_DESUGAR_LIBS) {
             project.addAndLog(project.dependencies,"coreLibraryDesugaring", it)
+        }
+        // AGP's own failure ("coreLibraryDesugaring configuration contains no dependencies")
+        // names neither fluxo's switch nor the catalog key. Checked when the configuration
+        // resolves, so a dependency the module adds itself keeps it quiet.
+        if (!fromCatalog) {
+            val logger = project.logger
+            project.configurations.matching { it.name == "coreLibraryDesugaring" }.configureEach {
+                withDependencies {
+                    if (isEmpty()) {
+                        logger.w(
+                            "DESUGARING is on, but neither the version catalog " +
+                                "('$ALIAS_DESUGAR_LIBS') nor the module adds a " +
+                                "coreLibraryDesugaring library, so AGP fails. Add " +
+                                "`$ALIAS_DESUGAR_LIBS = { module = \"com.android.tools:" +
+                                "desugar_jdk_libs\", version = \"<version>\" }` to the catalog.",
+                        )
+                    }
+                }
+            }
         }
     }
 

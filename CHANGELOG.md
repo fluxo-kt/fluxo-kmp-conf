@@ -6,6 +6,8 @@
 ### Added
 - New `detektRulesProject` (inherited): the path of the build's own Detekt rules module (e.g. `":detekt-rules"`). fluxo adds it to `detektPlugins` of every other module, so custom rules run in every Detekt task without a line per module.
 - New `androidApkNaming` (inherited, default off): an app's APKs are named `{applicationId}-{versionName}-{versionCode}.apk` (plus `-universal` or the split filters) instead of `<module>-<variant>.apk`, so a copied APK still says which app, release and split it is.
+- New `androidSignDebugWithReleaseKey` (inherited, default off): debug builds are signed with the release key when `signing.properties` provides one, so services bound to the app's signing certificate (sign-in, billing, fingerprint-restricted API keys) accept debug installs. Without a release key, debug keeps the debug key.
+- `DESUGARING=true` with no `android-desugarLibs` library in the catalog and none added by the module now warns with the catalog line to add, instead of leaving only AGP's "coreLibraryDesugaring configuration contains no dependencies".
 
 ### Changed
 - `JavaCompile` tasks read sources as UTF-8 whatever the host charset, and report javac's full lint set (`-Xlint:all`). Your own `options.encoding` wins; any `-Xlint` argument of yours replaces fluxo's (`-Xlint:none` turns it off).

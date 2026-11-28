@@ -192,6 +192,13 @@ internal interface FluxoConfigurationExtensionAndroidImpl :
         set(value) = androidApkNamingProp.set(value)
 
     @get:Input
+    val androidSignDebugWithReleaseKeyProp: Property<Boolean>
+    override var androidSignDebugWithReleaseKey: Boolean
+        get() = androidSignDebugWithReleaseKeyProp.orNull
+            ?: parent?.androidSignDebugWithReleaseKey ?: false
+        set(value) = androidSignDebugWithReleaseKeyProp.set(value)
+
+    @get:Input
     val androidUnitTestsReturnDefaultValuesProp: Property<Boolean>
     override var androidUnitTestsReturnDefaultValues: Boolean
         get() = androidUnitTestsReturnDefaultValuesProp.orNull

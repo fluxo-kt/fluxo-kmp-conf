@@ -192,6 +192,17 @@ public interface FluxoConfigurationExtensionAndroid {
     public var androidApkNaming: Boolean
 
     /**
+     * Flag to sign debug builds with the release key when `signing.properties` provides one,
+     * so services bound to the app's signing certificate (sign-in, billing, an API key
+     * restricted by fingerprint) accept debug installs. Without a release key, debug keeps
+     * the debug key.
+     *
+     * Inherited from the parent project if not set.
+     * Default value: `false`.
+     */
+    public var androidSignDebugWithReleaseKey: Boolean
+
+    /**
      * Whether Android framework stubs return default values (`0`, `false`, `null`) in local
      * unit tests instead of throwing "Method … not mocked" (AGP's
      * `testOptions.unitTests.isReturnDefaultValues`). `false` by default, as in AGP.

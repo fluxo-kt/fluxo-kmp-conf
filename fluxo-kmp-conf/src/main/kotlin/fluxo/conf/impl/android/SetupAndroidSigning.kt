@@ -18,7 +18,7 @@ private const val SIGNING_PROPERTIES = "signing.properties"
 // TODO: Support for ENV variables instead of file for more straightforward CI/CD
 
 /** Configure signing dynamically with `signing.properties` file */
-internal fun ApplicationExtension.setupSigningIn(project: Project) {
+internal fun ApplicationExtension.setupSigningIn(project: Project, signDebugWithRelease: Boolean) {
     signingConfigs {
         val debug = get(DEBUG)
         debug.enableMaxSigning()
@@ -77,6 +77,16 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
         // (`guardEmptyReleaseSigning`). A silent copy of the debug key shipped builds that Play
         // rejects at upload; the opt-in brings it back for local release runs only, never under
         // RELEASE, whose artifacts are the ones that ship.
+        if (releaseConfigured && signDebugWithRelease) {
+            // Services bound to the app's signing certificate (sign-in, billing, an API key
+            // restricted by fingerprint) then accept debug installs too.
+            val release = get(RELEASE)
+            debug.storeFile = release.storeFile
+            debug.storePassword = release.storePassword
+            debug.keyAlias = release.keyAlias
+            debug.keyPassword = release.keyPassword
+            project.logger.l(":signing: 'debug' signed with the release key")
+        }
         if (!releaseConfigured) {
             // `maybeCreate` throughout: a consumer may declare `release` itself (a build script, a
             // convention plugin); fluxo fills it in rather than failing on the duplicate name.
