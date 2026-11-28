@@ -17,7 +17,7 @@
 
 ### Fixed
 - A root Lint config file (`config/lint.xml`, `config/lint/lint.xml` or `lint.xml`) no longer turns the dependency-version notices (`GradleDependency`, `NewerVersionAvailable`, `AndroidGradlePluginVersion`) back from informational to their Lint default: a file written to silence one issue dropped that fluxo default too.
-- Apple test tasks (compile, link, run) are skipped on a Mac without full Xcode instead of failing `check`: with only the Command Line Tools, the Kotlin/Native linker's `xcrun xcodebuild` fails, so the build failed on the machine, not the code. One warning per build says Apple tests did not run. The simulator-runtime skip is unchanged.
+- Apple test tasks (compile, link, run) are skipped on a Mac without full Xcode instead of failing `check`: with only the Command Line Tools, the Kotlin/Native linker's `xcrun xcodebuild` fails, so the build failed on the machine, not the code. One warning per build says Apple tests did not run. Both this skip and the simulator-runtime skip recognise a target by its Kotlin/Native target, not its name, so custom-named targets (`iosSimulatorArm64("ios")`) are covered too; before, a custom-named simulator target escaped the simulator-runtime skip and failed `check` without that runtime.
 
 ### Updated
 - fluxo-bcv-js 1.3.1, applied for `tsApiChecks`: on Kotlin 2.5 the TypeScript API dump and check now find the declarations (1.3.0 failed `tsApiCheck` with "Input file does not exist"). Kotlin 2.5 orders class members differently, so existing `.d.ts` baselines need one `apiDump`.
