@@ -663,9 +663,11 @@ private fun SourceTask.excludeGeneratedSources() {
  * Detekt 2's Android tasks get a classpath without the module's own compiled Java and generated
  * classes (BuildConfig, R): AGP's built-in Kotlin leaves javac out of the compilation model Detekt
  * reads, so type-resolved rules miss every symbol from those sources while the build compiles
- * fine. Each variant task takes what its compilers really used instead: the Kotlin compile task's
- * `libraries` and output, plus javac's output. A convention, as Detekt's own classpath is, so a
- * consumer's explicit classpath still wins; tasks without both compile tasks keep Detekt's.
+ * fine. Each variant task gets both compilers' outputs added to the classpath Detekt sets (which
+ * already holds the libraries, android.jar included). Added with `from`, never as a convention:
+ * Detekt sets the classpath itself, so a convention is never read (the outputs were missing from a
+ * real app's task, and its Java-defined types resolved to errors that type-resolved rules reported
+ * as unreachable code). Tasks without both compile tasks keep Detekt's classpath alone.
  */
 private fun Project.useCompilerOutputsInAndroidDetekt2() {
     fun compilersOf(task: Task, prefix: String): FileCollection? {
@@ -678,16 +680,15 @@ private fun Project.useCompilerOutputsInAndroidDetekt2() {
         val kotlin = tasks.named(kotlinName, KotlinJvmCompile::class.java)
         val java = tasks.named(javaName, JavaCompile::class.java)
         return files(
-            kotlin.map { it.libraries },
             kotlin.flatMap { it.destinationDirectory },
             java.flatMap { it.destinationDirectory },
         )
     }
     tasks.withType<Detekt2> {
-        compilersOf(this, DETEKT_TASK_NAME)?.let { classpath.convention(it) }
+        compilersOf(this, DETEKT_TASK_NAME)?.let { classpath.from(it) }
     }
     tasks.withType<Detekt2CreateBaselineTask> {
-        compilersOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.convention(it) }
+        compilersOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.from(it) }
     }
 }
 
