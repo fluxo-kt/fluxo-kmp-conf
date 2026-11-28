@@ -20,6 +20,9 @@ on:
       # Release/CI helper scripts don't affect the Gradle build; they are
       # shellchecked + unit-tested by the "Validate Workflows & Scripts" workflow.
       - '.github/scripts/**'
+  # `./release` tags only a commit this workflow passed; it dispatches a run when the push of a
+  # docs-only release head started none (paths-ignore above).
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

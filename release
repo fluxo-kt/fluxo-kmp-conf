@@ -69,6 +69,14 @@ else
   [[ "$commit" == "$(git rev-parse origin/dev)" ]] ||
     fail "HEAD is not origin/dev; push the release commit to dev first"
   grep -Fq "## [$version]" CHANGELOG.md || fail "CHANGELOG.md has no section for $version"
+  # A push touching only paths build.yml ignores (docs) starts no run, yet the tag must sit on a
+  # commit CI passed: dispatch one for this head instead of copying the ignore list here.
+  if [[ -z "$(gh run list --workflow build.yml --commit "$commit" --limit 1 --json databaseId \
+    --jq '.[0].databaseId // empty')" ]]; then
+    sleep 30 # GitHub registers a push's run a few seconds after the push
+    [[ -n "$(gh run list --workflow build.yml --commit "$commit" --limit 1 --json databaseId \
+      --jq '.[0].databaseId // empty')" ]] || gh workflow run build.yml --ref dev
+  fi
   wait_run build.yml "$commit"
   git tag -s "$tag" -m "$tag" "$commit"
 fi
