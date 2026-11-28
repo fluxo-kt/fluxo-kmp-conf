@@ -180,4 +180,19 @@ public interface FluxoConfigurationExtensionAndroid {
      * Inherited from the parent project if not set.
      */
     public var removeKotlinMetadata: Boolean
+
+    /**
+     * Whether Android framework stubs return default values (`0`, `false`, `null`) in local
+     * unit tests instead of throwing "Method … not mocked" (AGP's
+     * `testOptions.unitTests.isReturnDefaultValues`). `false` by default, as in AGP.
+     *
+     * Set it to `false` when tests must fail on an unmocked framework call: with defaults on,
+     * code reaching a stub silently takes the `0`/`null` path, so a test can pass or fail for a
+     * reason it never meant to test. AGP's value is a plain Boolean that can't tell a consumer's
+     * setting from its own default, so fluxo's setup overwrites one set earlier (in a convention
+     * plugin, say); set it here instead.
+     *
+     * Inherited from the parent project if not set.
+     */
+    public var androidUnitTestsReturnDefaultValues: Boolean
 }

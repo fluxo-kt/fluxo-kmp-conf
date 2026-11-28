@@ -173,7 +173,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     testOptions.unitTests {
         // Required for Robolectric
         isIncludeAndroidResources = true
-        isReturnDefaultValues = true
+        isReturnDefaultValues = conf.androidUnitTestsReturnDefaultValues
 
         // JUnit4 should be used to discover and execute the tests
         // It's the most compatible for now.
