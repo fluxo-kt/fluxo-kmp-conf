@@ -45,6 +45,7 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
     // `KotlinMultiplatformAndroidLibraryExtension.lint` and routed through `setupKmpAndroidLint`.
     withAnyPlugin(ANDROID_LIB_PLUGIN_ID, ANDROID_APP_PLUGIN_ID) {
         setupAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
+        if (!testsDisabled) runAndroidTestSuitesFromCheck(ignoredBuildTypes + ignoredFlavors)
     }
     // Judges what ships to Play, so it needs only verification on, never a compile.
     if (!testsDisabled && conf.verifyPlayPermissions) {

@@ -161,7 +161,7 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
  * The unit-test tasks plugins create, which the everyday loop runs: JVM `test`, Android
  * `test<Variant>UnitTest`, and KMP's JVM, JS/Wasm and native target tests. Only these are held to
  * the per-case time limit. A `Test` task the build author registers (`integrationTest`, a TestKit
- * or `JvmTestSuite` suite) is slow by design, and is the separate task the limit's message
+ * or `JvmTestSuite` suite, an AGP custom test suite's `…TestSuite`) is slow by design, and is the separate task the limit's message
  * points slow cases to, so judging it would make that advice impossible to follow.
  */
 private fun AbstractTestTask.isEverydayTestTask(): Boolean = when (this) {
