@@ -15,7 +15,9 @@ import fluxo.log.l
 import fluxo.test.TestReportResult
 import fluxo.test.TestReportService
 import fluxo.test.TestReportsMergeTask
+import java.lang.management.ManagementFactory
 import java.time.Duration
+import java.util.Locale
 import org.gradle.api.Action
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -141,9 +143,13 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                         if (timeLimited && service?.firstCaseOf("$taskPath $jvm") == false &&
                             caseLimitMillis in 1 until millis
                         ) {
-                            service.recordOverBudget(
-                                "${desc.className}.${desc.name} took $millis ms ($taskPath)",
-                            )
+                            val load = cpuOversubscription()
+                            if (caseLimitMillis * load < millis) {
+                                val loadText = String.format(Locale.ROOT, "%.1f", load)
+                                val atLoad = if (load > 1) " at ${loadText}x load" else ""
+                                val case = "${desc.className}.${desc.name}"
+                                service.recordOverBudget("$case took $millis ms$atLoad ($taskPath)")
+                            }
                         }
                         mergedReportService?.orNull?.registerTestResult(
                             TestReportResult.from(testTask, desc, result, projectName),
@@ -161,8 +167,9 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
  * The unit-test tasks plugins create, which the everyday loop runs: JVM `test`, Android
  * `test<Variant>UnitTest`, and KMP's JVM, JS/Wasm and native target tests. Only these are held to
  * the per-case time limit. A `Test` task the build author registers (`integrationTest`, a TestKit
- * or `JvmTestSuite` suite, an AGP custom test suite's `…TestSuite`) is slow by design, and is the separate task the limit's message
- * points slow cases to, so judging it would make that advice impossible to follow.
+ * or `JvmTestSuite` suite, an AGP custom test suite's `…TestSuite`) is slow by design, and is the
+ * separate task the limit's message points slow cases to, so judging it would make that advice
+ * impossible to follow.
  */
 private fun AbstractTestTask.isEverydayTestTask(): Boolean = when (this) {
     is KotlinJvmTest, is KotlinJsTest, is KotlinNativeTest -> true
@@ -175,7 +182,8 @@ private val TEST_TASK_HANG_LIMIT: Duration = Duration.ofMinutes(20)
 /**
  * `TEST_CASE_TIME_LIMIT=<seconds>` (env var or Gradle property; default 5, `0` turns it off):
  * a unit-test task ([isEverydayTestTask]) fails once all its tests ran when any single case
- * took longer, framework setup included. A unit case past a few seconds makes the everyday test
+ * took longer, framework setup included; on an oversubscribed machine the limit scales by the
+ * load ([cpuOversubscription]). A unit case past a few seconds makes the everyday test
  * loop too slow to run, and the slowdown grows unnoticed one case at a time. Measured from the
  * test framework's own start and end times, so it covers JVM, Android, JS and native tests and
  * never moves a test body onto a timeout thread.
@@ -187,6 +195,20 @@ private fun Project.testCaseLimitMillis(): Long {
         "$TEST_CASE_TIME_LIMIT=$value is not a number of seconds; use e.g. 5, or 0 to turn it off."
     }
     return Duration.ofNanos((seconds * NANOS_PER_SECOND).toLong()).toMillis()
+}
+
+/**
+ * How many runnable threads share each CPU core right now (1-minute load average per core),
+ * never below 1; 1 where the OS reports no load average (Windows).
+ *
+ * The limit judges wall time, and a full `check` runs test JVMs, compilers and Lint side by
+ * side: on an oversubscribed machine every case stretches by about this factor, so a case well
+ * under the limit alone went over it there (2.5 s alone, 8.4 s inside a parallel `check`). The
+ * limit scales by it, so a case fails for its own cost, not for the build's parallelism.
+ */
+private fun cpuOversubscription(): Double {
+    val os = ManagementFactory.getOperatingSystemMXBean()
+    return (os.systemLoadAverage / os.availableProcessors).coerceAtLeast(1.0)
 }
 
 internal fun slowCasesFailure(slow: List<String>) = buildString {
