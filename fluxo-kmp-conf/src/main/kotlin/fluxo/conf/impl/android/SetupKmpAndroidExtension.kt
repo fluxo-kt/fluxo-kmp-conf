@@ -12,7 +12,6 @@ import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension
 import fluxo.annotation.VersionGated
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
-import fluxo.conf.impl.kotlin.ksp
 import fluxo.conf.impl.kotlin.mppExtOrNull
 import fluxo.conf.impl.withType
 import fluxo.log.e
@@ -216,11 +215,7 @@ private fun KotlinMultiplatformAndroidLibraryExtension.applyRoomKspArgs(
 ) {
     val project = conf.project
     val schemasDir = "${project.projectDir}/schemas"
-    project.ksp {
-        arg("room.generateKotlin", "true")
-        arg("room.incremental", "true")
-        arg("room.schemaLocation", schemasDir)
-    }
+    project.addRoomKspArgs(schemasDir)
     project.logger.l(
         "Room KSP args wired (KMP+Android, schemas at '$schemasDir'). For instrumented " +
             "Room tests under AGP 9 KMP+Android, attach `$schemasDir` to the " +

@@ -130,7 +130,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
 
         // AGP before 8.8 rejects a generated locale config next to `resourceConfigurations`;
         // the locales the consumer listed win over this default.
-        if (!keptByResourceConfigurations) {
+        if (!keptByResourceConfigurations && conf.canGenerateLocaleConfig()) {
             androidResources {
                 generateLocaleConfig = true
             }
@@ -270,6 +270,53 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
 }
 
 /** The namespace fluxo filled in, on both AGP lines. */
+/**
+ * Room's KSP options for a module using Room. The schema location goes only to modules without
+ * the Room Gradle plugin (`androidx.room`): that plugin owns it (`room { schemaDirectory(…) }`)
+ * and fails every KSP task when the option is passed too. Decided when KSP runs, so the plugin
+ * counts whether the consumer applies it before or after `fkcSetup*()`.
+ */
+internal fun Project.addRoomKspArgs(schemasDir: String) {
+    val roomPlugin = objects.property(Boolean::class.java).convention(false)
+    pluginManager.withPlugin("androidx.room") { roomPlugin.set(true) }
+    ksp {
+        arg("room.generateKotlin", "true")
+        arg("room.incremental", "true")
+        arg {
+            if (roomPlugin.get()) emptyList() else listOf("room.schemaLocation=$schemasDir")
+        }
+    }
+}
+
+/**
+ * AGP's generated locale config fails the build in two app setups, so fluxo leaves those apps'
+ * locale setup alone: with no `res/resources.properties` (it names the default locale; "No
+ * resources.properties file found"), and when the manifest declares its own
+ * `android:localeConfig` ("user locale config is present in manifest"). Read through
+ * `providers.fileContents`, so adding or removing either file invalidates the configuration
+ * cache. Only the `main` source set is read: an app keeping these files elsewhere just gets no
+ * generated config, never a failure.
+ */
+private fun FluxoConfigurationExtensionImpl.canGenerateLocaleConfig(): Boolean {
+    val dir = project.layout.projectDirectory
+    fun text(path: String) = project.providers.fileContents(dir.file(path)).asText.orNull
+    val ownConfig = text("src/main/AndroidManifest.xml")?.contains("android:localeConfig") == true
+    val defaultLocale = text("src/main/res/resources.properties") != null
+    val generate = defaultLocale && !ownConfig
+    ctx.logDecision(
+        project,
+        setting = "Android generateLocaleConfig",
+        value = generate.toString(),
+        reason = when {
+            ownConfig -> "the manifest declares android:localeConfig"
+            !defaultLocale -> "no src/main/res/resources.properties names the default locale"
+            else -> "resources.properties present, no localeConfig in the manifest"
+        },
+        howToChange = "set androidResources.generateLocaleConfig in android {}",
+    )
+    return generate
+}
+
 internal fun FluxoConfigurationExtensionImpl.logNamespaceDecision(ns: String) = ctx.logDecision(
     project,
     setting = "Android namespace",
@@ -364,11 +411,7 @@ private inline fun applyAgpSdkProperty(
  */
 private fun CommonExtension.applyRoomKspAndAndroidTestAssets(project: Project) {
     val roomSchemasDir = "${project.projectDir}/schemas"
-    project.ksp {
-        arg("room.generateKotlin", "true")
-        arg("room.incremental", "true")
-        arg("room.schemaLocation", roomSchemasDir)
-    }
+    project.addRoomKspArgs(roomSchemasDir)
     @Suppress("DEPRECATION")
     (this as? com.android.build.gradle.TestedExtension)?.sourceSets
         ?.findByName("androidTest")?.assets?.srcDir(roomSchemasDir)
