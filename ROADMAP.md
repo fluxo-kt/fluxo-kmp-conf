@@ -8,20 +8,12 @@ Implement now, high priority. A done item leaves this list; `CHANGELOG.md` descr
   `gradle.extensions` marker read); see `docs/isolated-projects.md`.
 - [ ] Absorb the maintainer's other Gradle projects' build logic: every project (Android app, JVM, KMP)
   configures through fluxo-kmp-conf alone, generic needs become plugin features, nothing project-internal
-  leaks in. First and largest: the maintainer's private Android app with its own build-logic plugins. First read of it,
-  per capability: already here (Kotlin/JVM/Android base, toolchain, dependency updates, packaging, Detekt
-  setup and baseline merge, Lint and SARIF merge — parity unproven); generic, missing here (baseline
-  guards that refuse crash-class Lint ids and fixed-policy Detekt rules; per-flavour Lint baseline capture,
-  since one `lint { baseline }` regenerates from the default variant only, so a finding in one flavour's
-  sources can never be baselined; a release-signed-with-debug-key failure at `validateSigning<Variant>`,
-  where today `setupSigningIn` silently copies the debug key into `release` when no release key is
-  configured; a test hang bound plus per-test time budget; test JVM heap and fork sizing; Android API-floor
-  Lint for JVM modules an Android app ships, which `-Xjdk-release` does not cover). Git hook installation
-  is not a plugin feature: a planned cross-project hook system owns it. App-specific, stays local
-  (APK renaming, Media3 output-clock patch; dependency groups → catalog `[bundles]`). Done when that app
-  applies only fluxo-kmp-conf plus its app-specific code, its release build (dex, manifest, resources) and
-  `check` verdicts match the pre-switch build, and a compat fixture of its shape (AGP 9 app, flavours, R8)
-  guards it.
+  leaks in. The private Android app now has no convention plugins left (its app-only code sits in module
+  scripts). Left: a compat fixture of its shape (AGP 9 app, flavours, R8, an in-build Detekt rules module via
+  `detektRulesProject`, `androidApkNaming`) so the absorbed features stay guarded; and `fkcSetupAndroidApp`'s
+  shape, where a trailing lambda binds to the last parameter (`android`), not `config`, so
+  `fkcSetupAndroidApp { androidApkNaming = true }` fails as an unresolved reference (and would bind silently
+  where both receivers share a name): make the obvious call the correct one, with a migration for callers.
 
 Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ignores
 `META-INF/versions`, and proving it would need AGP/R8 tooling in this repo's tests.
