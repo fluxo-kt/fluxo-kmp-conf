@@ -130,8 +130,7 @@ private fun markerAndroidAppBuildScript(row: Map<String, String>): String {
             val locales = android.androidResources.getter("getLocaleFilters").getOrNull()
                 ?: android.defaultConfig.getter("getResourceConfigurations").getOrThrow()
             check(locales == setOf("en")) { "kept locales ${'$'}locales, want [en]" }
-            // AGP's AAPT defaults are read reflectively from the consumer's AGP: a list without
-            // them means that lookup broke on this AGP line.
+            // No AGP defaults here means the reflective lookup broke on this AGP line.
             val ignored = android.androidResources.ignoreAssetsPatterns
             check("!<file>AGENTS.md" in ignored && ignored.any { it.startsWith("!.svn") }) {
                 "AAPT ignore patterns ${'$'}ignored, want AGP defaults plus the dev docs"
