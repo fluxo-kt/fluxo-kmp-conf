@@ -45,7 +45,15 @@ wait_run() { # <workflow file> <commit sha> [job]
     # Command substitution, not `< <(…)`: a failing gh then stops the script.
     fields="$(gh run view "$id" --json status,conclusion,jobs)"
     status="$(jq -r .status <<<"$fields")"
-    [[ "$status" == completed ]] && break
+    if [[ "$status" == completed ]]; then
+      # A newer run for the same commit cancels this one (cancel-in-progress); its verdict counts.
+      local newest
+      newest="$(gh run list --workflow "$1" --commit "$2" --limit 1 --json databaseId --jq '.[0].databaseId')"
+      [[ "$(jq -r .conclusion <<<"$fields")" == cancelled && "$newest" != "$id" ]] || break
+      id="$newest"
+      echo "release: $1 run cancelled by newer run $id, following it"
+      continue
+    fi
     ((SECONDS - started < 21600)) || fail "$1 run $id still $status after 6 h; check it on GitHub"
     sleep 60
   done
@@ -70,13 +78,11 @@ else
     fail "HEAD is not origin/dev; push the release commit to dev first"
   grep -Fq "## [$version]" CHANGELOG.md || fail "CHANGELOG.md has no section for $version"
   # A push touching only paths build.yml ignores (docs) starts no run, yet the tag must sit on a
-  # commit CI passed: dispatch one for this head instead of copying the ignore list here.
-  if [[ -z "$(gh run list --workflow build.yml --commit "$commit" --limit 1 --json databaseId \
-    --jq '.[0].databaseId // empty')" ]]; then
-    sleep 30 # GitHub registers a push's run a few seconds after the push
-    [[ -n "$(gh run list --workflow build.yml --commit "$commit" --limit 1 --json databaseId \
-      --jq '.[0].databaseId // empty')" ]] || gh workflow run build.yml --ref dev
-  fi
+  # commit CI passed: dispatch one for this head instead of copying the ignore list here. No wait
+  # for a push run that may never come: if one still arrives, cancel-in-progress cancels the older
+  # run and wait_run follows the newer one.
+  [[ -n "$(gh run list --workflow build.yml --commit "$commit" --limit 1 --json databaseId \
+    --jq '.[0].databaseId // empty')" ]] || gh workflow run build.yml --ref dev
   wait_run build.yml "$commit"
   git tag -s "$tag" -m "$tag" "$commit"
 fi
