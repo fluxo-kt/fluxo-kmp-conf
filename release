@@ -33,15 +33,16 @@ wait_run() { # <workflow file> <commit sha> [job]
     sleep 10
   done
   [[ -n "$id" ]] || fail "$1 never started for $2"
-  while :; do
-    # Command substitution, not `< <(…)`: a failing gh then stops the script instead of looping.
-    local fields
-    fields="$(gh run view "$id" --json status,conclusion,jobs)"
-    status="$(jq -r .status <<<"$fields")"
-    [[ "$status" == completed ]] && break
-    echo "release: $1 run $id is $status, waiting"
-    sleep 60
-  done
+  echo "release: $1 run $id started, waiting for it to finish"
+  # One blocking watch instead of a 60 s `gh run view` poll: gh 2.106+ prints a multi-line
+  # `gh event listen` hint on every poll, which buried the one status line per minute. The
+  # watch's exit status is ignored; the conclusion below is read from the run itself.
+  gh run watch "$id" --interval 60 >/dev/null 2>&1 || true
+  # Command substitution, not `< <(…)`: a failing gh then stops the script.
+  local fields
+  fields="$(gh run view "$id" --json status,conclusion,jobs)"
+  status="$(jq -r .status <<<"$fields")"
+  [[ "$status" == completed ]] || fail "$1 run $id is still $status after gh run watch returned"
   conclusion="$(jq -r --arg j "${3:-}" \
     'if $j == "" then .conclusion else ([.jobs[] | select(.name == $j)][0].conclusion // "missing") end' \
     <<<"$fields")"
