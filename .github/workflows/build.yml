@@ -219,15 +219,25 @@ jobs:
             timeout: 60
           # Windows matters for consumers, not for the plugin's own build: the Kotlin/JVM
           # consumer fixtures run here, the plugin itself builds on ubuntu only.
-          - name: compat-kotlin-jvm-windows-1-of-2
+          - name: compat-kotlin-jvm-windows-1-of-4
             os: windows
             directory: .
-            command: ./gradlew :plugin:compatibilityTest --tests 'fluxo.compat.KotlinJvm*' -PcompatShard=1/2 --continue --stacktrace --scan
+            command: ./gradlew :plugin:compatibilityTest --tests 'fluxo.compat.KotlinJvm*' -PcompatShard=1/4 --continue --stacktrace --scan
             timeout: 60
-          - name: compat-kotlin-jvm-windows-2-of-2
+          - name: compat-kotlin-jvm-windows-2-of-4
             os: windows
             directory: .
-            command: ./gradlew :plugin:compatibilityTest --tests 'fluxo.compat.KotlinJvm*' -PcompatShard=2/2 --continue --stacktrace --scan
+            command: ./gradlew :plugin:compatibilityTest --tests 'fluxo.compat.KotlinJvm*' -PcompatShard=2/4 --continue --stacktrace --scan
+            timeout: 60
+          - name: compat-kotlin-jvm-windows-3-of-4
+            os: windows
+            directory: .
+            command: ./gradlew :plugin:compatibilityTest --tests 'fluxo.compat.KotlinJvm*' -PcompatShard=3/4 --continue --stacktrace --scan
+            timeout: 60
+          - name: compat-kotlin-jvm-windows-4-of-4
+            os: windows
+            directory: .
+            command: ./gradlew :plugin:compatibilityTest --tests 'fluxo.compat.KotlinJvm*' -PcompatShard=4/4 --continue --stacktrace --scan
             timeout: 60
     name: 'Integration check / ${{ matrix.name }}'
     # Above the largest leg step timeout plus checkout/JDK/Gradle setup, so the step's own
