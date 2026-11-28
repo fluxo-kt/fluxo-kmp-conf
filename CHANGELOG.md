@@ -16,6 +16,7 @@
 - Detekt's own parallelism (`parallel`) is now off when Gradle runs projects in parallel: Gradle already runs many tasks at once, and Detekt's threads only took cores from them (one multi-module build's incremental `check` got slower with it on). Set `detekt { parallel = true }` to keep it.
 
 ### Fixed
+- A root Lint config file (`config/lint.xml`, `config/lint/lint.xml` or `lint.xml`) no longer turns the dependency-version notices (`GradleDependency`, `NewerVersionAvailable`, `AndroidGradlePluginVersion`) back from informational to their Lint default: a file written to silence one issue dropped that fluxo default too.
 - Apple test tasks (compile, link, run) are skipped on a Mac without full Xcode instead of failing `check`: with only the Command Line Tools, the Kotlin/Native linker's `xcrun xcodebuild` fails, so the build failed on the machine, not the code. One warning per build says Apple tests did not run. The simulator-runtime skip is unchanged.
 
 ### Updated

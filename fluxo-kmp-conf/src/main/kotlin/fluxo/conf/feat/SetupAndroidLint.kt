@@ -290,21 +290,13 @@ internal fun Lint.configureAndroidLintExtension(
     }
 
     // TODO: Cache the Lint configuration file?
-    var hasConfig = false
-    for (name in CONFIG_FILE_NAMES) {
-        val confFile = rootProjectDir.file(name).asFile
-        if (confFile.exists()) {
-            hasConfig = true
-            lintConfig = confFile
-            break
-        }
-    }
-    if (!hasConfig) {
-        if (!reBaseline) {
-            informational += LINT_UPSTREAM_VERSION_IDS
-        }
-        // fatal += "KotlincFE10"
-        // disable += "UnknownIssueId"
+    CONFIG_FILE_NAMES.firstNotNullOfOrNull { name ->
+        rootProjectDir.file(name).asFile.takeIf { it.exists() }
+    }?.let { lintConfig = it }
+    // Whether or not a config file exists: one written for a single issue must not drop this
+    // default.
+    if (!reBaseline) {
+        informational += LINT_UPSTREAM_VERSION_IDS
     }
     if (hasBaseline) {
         disable += "LintBaseline"
