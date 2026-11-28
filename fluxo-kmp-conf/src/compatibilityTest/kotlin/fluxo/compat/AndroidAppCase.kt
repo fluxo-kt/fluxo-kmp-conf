@@ -5,6 +5,23 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
 /**
+ * The app cases a library row also runs: routing-only rows check the app setup, execution rows
+ * its gates.
+ */
+internal fun runAndroidAppCases(row: Map<String, String>, tempDir: Path) {
+    if (!row.isExecutionFixture()) {
+        runAndroidAppCase(row, tempDir)
+        return
+    }
+    runAndroidAppSigningCases(row, tempDir)
+    runAndroidPlayPermissionsCases(row, tempDir)
+    // Custom test suites exist from AGP 9.6; the case pins that AGP, so AGP 8 rows skip it.
+    if (!row.getValue("fixture").startsWith("android-lib-agp8")) {
+        runAndroidTestSuiteCase(row, tempDir)
+    }
+}
+
+/**
  * An Android application: fluxo's app-only settings (targetSdk, kept locales) must land on every
  * AGP line, and an app that sets no version code must configure. AGP 8's `ApplicationExtension`
  * declares no `ApplicationDefaultConfig`-typed `getDefaultConfig()` (AGP 9's does), so a call
@@ -115,3 +132,91 @@ private fun markerAndroidAppBuildScript(row: Map<String, String>): String {
     }
     """.trimIndent()
 }
+
+/**
+ * A permission Play accepts only with a Console declaration fails `check`'s root verdict with
+ * the policy line, and passes once listed in `playDeclaredPermissions`. Both build types skip
+ * verification, so no Lint or compile runs: the Play check still judges `release`, as it follows
+ * what ships (non-debuggable variants), not the verification skip lists.
+ */
+internal fun runAndroidPlayPermissionsCases(row: Map<String, String>, tempDir: Path) {
+    val permission = "android.permission.ACCESS_BACKGROUND_LOCATION"
+    for (declared in listOf(false, true)) {
+        runConsumerCase(
+            row,
+            tempDir,
+            rootProjectName = "compat-android-app-play",
+            projectDir = tempDir.resolve(row.getValue("id") + "-play-" + declared),
+            tasks = listOf("mergeLintSarif"),
+            forbiddenOutput = ANDROID_NOISE,
+            expectFailure = listOfNotNull(
+                "Google Play accepts these permissions only".takeIf { !declared },
+                "$permission (background location) needs a Play Console".takeIf { !declared },
+            ),
+        ) { projectDir ->
+            projectDir.resolve("build.gradle.kts").writeText(
+                markerAndroidAppBuildScript(row).replace(
+                    "setupVerification = false",
+                    "setupVerification = true\n            " +
+                        "noVerificationBuildTypes = listOf(\"debug\", \"release\")" +
+                        if (declared) "\n            $DECLARED = setOf(\"$permission\")" else "",
+                ),
+            )
+            val main = projectDir.resolve("src/main").createDirectories()
+            main.resolve("AndroidManifest.xml").writeText(
+                "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n" +
+                    "    <uses-permission android:name=\"$permission\"/>\n</manifest>\n",
+            )
+            main.resolve("res").createDirectories().resolve("resources.properties")
+                .writeText("unqualifiedResLocale=en\n")
+        }
+    }
+}
+
+/**
+ * AGP's custom host test suites (9.6+) are left out of `check` by AGP; fluxo wires them in. The
+ * dry-run plan of `check` must list the suite's task, and the build must configure on the first
+ * AGP that has the DSL (an alpha: the case moves to the row's AGP once a stable 9.6 ships).
+ */
+internal fun runAndroidTestSuiteCase(row: Map<String, String>, tempDir: Path) {
+    val agpRow = row + ("agpVersion" to AGP_WITH_TEST_SUITES)
+    val result = runConsumerCase(
+        agpRow,
+        tempDir,
+        rootProjectName = "compat-android-app-suites",
+        projectDir = tempDir.resolve(row.getValue("id") + "-suites"),
+        tasks = listOf("check"),
+        arguments = listOf("--dry-run", "-Pandroid.experimental.testSuiteSupport=true"),
+        forbiddenOutput = ANDROID_NOISE,
+        assertTasksSucceed = false,
+        // A dry run skips `dependencyGuardBaseline`, which seeding requires to succeed.
+        seedBaseline = false,
+    ) { projectDir ->
+        projectDir.resolve("build.gradle.kts").writeText(
+            markerAndroidAppBuildScript(agpRow).replace(
+                "setupVerification = false",
+                "setupVerification = true\n            " +
+                    "noVerificationBuildTypes = listOf(\"release\")",
+            ) + """
+
+            val android = project.extensions.getByName("android")
+                as com.android.build.api.dsl.ApplicationExtension
+            android.testOptions.customSuites {
+                    create("journey") {
+                        targetVariants += listOf("debug")
+                        hostJar {}
+                        useJunitEngine { includeEngines += "junit-jupiter" }
+                        targets { create("default") }
+                    }
+                }
+            """.trimIndent(),
+        )
+        projectDir.resolve("src/main").createDirectories().resolve("res").createDirectories()
+            .resolve("resources.properties").writeText("unqualifiedResLocale=en\n")
+    }
+    val suiteTask = ":testDebugJourneyDefaultTestSuite"
+    check(suiteTask in result.output) { "`check` doesn't plan $suiteTask:\n${result.output}" }
+}
+
+private const val DECLARED = "playDeclaredPermissions"
+private const val AGP_WITH_TEST_SUITES = "9.6.0-alpha07"
