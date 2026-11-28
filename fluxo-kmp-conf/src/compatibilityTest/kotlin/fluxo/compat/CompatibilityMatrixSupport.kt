@@ -7,10 +7,9 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 
 /**
- * The rows of [fixtures] this run tests. CI runs the suite as n legs passing
- * `-PcompatShard=<k>/<n>`; a row belongs to shard k when its position in the matrix is k-1 mod n,
- * so every row runs in exactly one leg whatever classes a leg selects, and neighbouring rows
- * (one toolchain line's floor and newest) land in different legs. Unset, every row runs.
+ * The rows of [fixtures]. Sharding is decided per case in [compatTest], never per row: one row
+ * can fan out into many cases (a KMP row runs ~18, minutes each), and per-row sharding put all
+ * of them in one CI leg, which then set the whole workflow's wall time.
  */
 internal fun selectedRows(vararg fixtures: String): List<Map<String, String>> {
     val matrix = matrixRows()
@@ -21,17 +20,22 @@ internal fun selectedRows(vararg fixtures: String): List<Map<String, String>> {
             "No compatibility rows for fixture '$fixture' in compat/matrix.tsv"
         }
     }
-    return matrix.filterIndexed { i, row ->
-        row["fixture"] in fixtures && i % SHARD.second == SHARD.first - 1
-    }
+    return matrix.filter { it["fixture"] in fixtures }
 }
 
 /**
- * Every compat test. `-PcompatCase=<text>` runs only those whose name contains the text and
- * skips the rest, so one case can be iterated on alone: Gradle's `--tests` matches the factory
- * method, never a dynamic test's name.
+ * Every compat test. CI runs the suite as n legs passing `-PcompatShard=<k>/<n>`; a case belongs
+ * to shard k when the hash of its name is k-1 mod n, so every case runs in exactly one leg
+ * whatever classes a leg selects (`String.hashCode` is specified, so stable across JVMs), and a
+ * heavy row's cases spread over all legs. Unset, every case runs.
+ * `-PcompatCase=<text>` runs only those whose name contains the text and skips the rest, so one
+ * case can be iterated on alone: Gradle's `--tests` matches the factory method, never a dynamic
+ * test's name.
  */
 internal fun compatTest(name: String, run: () -> Unit): DynamicTest = dynamicTest(name) {
+    assumeTrue(Math.floorMod(name.hashCode(), SHARD.second) == SHARD.first - 1) {
+        "In another shard than ${SHARD.first}/${SHARD.second}"
+    }
     assumeTrue(CASE.isEmpty() || CASE in name) { "Not selected by -PcompatCase=$CASE" }
     run()
 }

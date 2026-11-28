@@ -180,10 +180,11 @@ jobs:
             command: ./gradlew build assemble check --continue --stacktrace --scan
             timeout: 6
           # The compatibility TestKit suite, excluded from the per-OS×JDK `build assemble
-          # check` step, runs here as 8 legs, each taking every 8th row of compat/matrix.tsv
-          # (`selectedRows`), so every row runs in exactly one leg as long as the legs are
-          # exactly 1/N…N/N: nothing checks that, so a dropped or duplicated leg skips rows
-          # silently.
+          # check` step, runs here as 8 legs, each taking the cases whose name hash falls in its
+          # shard (`compatTest`; per case, not per row, because one KMP row fans out into
+          # minutes-long cases that would otherwise all land in one leg), so every case runs in
+          # exactly one leg as long as the legs are exactly 1/N…N/N: nothing checks that, so a
+          # dropped or duplicated leg skips cases silently.
           - name: compat-1-of-8
             directory: .
             command: ./gradlew :plugin:compatibilityTest -PcompatShard=1/8 --continue --stacktrace --scan
