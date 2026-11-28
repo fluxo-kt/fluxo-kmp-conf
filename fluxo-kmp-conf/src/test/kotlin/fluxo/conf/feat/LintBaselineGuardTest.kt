@@ -34,7 +34,8 @@ internal class LintBaselineGuardTest {
         val file = baseline("UnusedResources", "MissingPermission")
         assertNull(lintBaselineFailure(file), "an undeclared id is style debt")
         val message = checkNotNull(lintBaselineFailure(file, extra))
-        assertTrue("[MissingPermission]" in message && "lintRulesNeverBaselined" in message, message)
+        assertTrue("[MissingPermission]" in message, message)
+        assertTrue("lintRulesNeverBaselined" in message, message)
         dropNeverBaselined(file, extra)
         assertEquals(listOf("UnusedResources"), lintBaselineIssueIds(file))
     }
