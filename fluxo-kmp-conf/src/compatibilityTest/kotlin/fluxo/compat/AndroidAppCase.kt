@@ -22,8 +22,9 @@ internal fun runAndroidAppCases(row: Map<String, String>, tempDir: Path) {
 }
 
 /**
- * An Android application: fluxo's app-only settings (targetSdk, kept locales) must land on every
- * AGP line, and an app that sets no version code must configure. AGP 8's `ApplicationExtension`
+ * An Android application: fluxo's app-only settings (targetSdk, kept locales, APK naming, the
+ * dev-doc AAPT ignore read reflectively from AGP, unit-test JVM sizing) must land on every AGP
+ * line, and an app that sets no version code must configure. AGP 8's `ApplicationExtension`
  * declares no `ApplicationDefaultConfig`-typed `getDefaultConfig()` (AGP 9's does), so a call
  * compiled against AGP 9 through the `ApplicationExtension` receiver fails on AGP 8.
  */
@@ -111,6 +112,7 @@ private fun markerAndroidAppBuildScript(row: Map<String, String>): String {
             enableGradleDoctor = false
             setupCoroutines = false
             androidResourceConfigurations = setOf("en")
+            androidApkNaming = true
         },
     )
 
@@ -128,6 +130,22 @@ private fun markerAndroidAppBuildScript(row: Map<String, String>): String {
             val locales = android.androidResources.getter("getLocaleFilters").getOrNull()
                 ?: android.defaultConfig.getter("getResourceConfigurations").getOrThrow()
             check(locales == setOf("en")) { "kept locales ${'$'}locales, want [en]" }
+            // AGP's AAPT defaults are read reflectively from the consumer's AGP: a list without
+            // them means that lookup broke on this AGP line.
+            val ignored = android.androidResources.ignoreAssetsPatterns
+            check("!<file>AGENTS.md" in ignored && ignored.any { it.startsWith("!.svn") }) {
+                "AAPT ignore patterns ${'$'}ignored, want AGP defaults plus the dev docs"
+            }
+            check("renameReleaseApkOutputs" in project.tasks.names) {
+                "androidApkNaming registered no rename task"
+            }
+            project.tasks.withType(Test::class.java).matching { it.name == "testDebugUnitTest" }
+                .forEach {
+                    check(it.maxHeapSize == "2g") { "unit-test heap ${'$'}{it.maxHeapSize}" }
+                    check("-XX:ActiveProcessorCount=2" in it.allJvmArgs) {
+                        "unit-test JVM args ${'$'}{it.allJvmArgs}"
+                    }
+                }
         }
     }
     """.trimIndent()
