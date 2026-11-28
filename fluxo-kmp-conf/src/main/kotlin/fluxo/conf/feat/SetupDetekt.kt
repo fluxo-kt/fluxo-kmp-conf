@@ -11,6 +11,7 @@ import fluxo.conf.MergeDetektBaselinesTask
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.addAndLog
 import fluxo.conf.impl.android.AgpVersion
+import fluxo.conf.impl.android.disableSkippedAndroidDetektVariants
 import fluxo.conf.impl.android.withKmpAndroidLibPlugin
 import fluxo.conf.impl.configureExtensionIfAvailable
 import fluxo.conf.impl.dependencies
@@ -34,6 +35,7 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.artifacts.dsl.DependencyHandler
 import org.gradle.api.file.Directory
+import org.gradle.api.file.FileCollection
 import org.gradle.api.file.RegularFile
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.plugins.JavaPlugin.TEST_TASK_NAME
@@ -42,12 +44,14 @@ import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.SourceTask
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 import org.jetbrains.kotlin.gradle.dsl.kotlinExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 private const val DEBUG_DETEKT_LOGS = false
 
@@ -324,6 +328,7 @@ private fun Project.setupDetekt1(
     val firstInBuild = conf.ctx::firstInBuild
     val (lang) = kc.langAndApiVersions(isTest = false)
     val baselineTasks = tasks.withType<DetektCreateBaselineTask> {
+        excludeGeneratedSources()
         // FIXME: Use kotlin settings directly from the linked kotlin compilation task?
         jvmTarget = clampJvmTargetForDetekt(kc.jvmTarget, logger, firstInBuild)
         lang?.let {
@@ -353,12 +358,14 @@ private fun Project.setupDetekt1(
         if (DEBUG_DETEKT_LOGS) {
             debug = true
         }
+        excludeGeneratedSources()
+        // Conventions: a consumer's own Detekt task keeps the reports it asked for.
         reports.apply {
-            sarif.required.set(true)
-            html.required.set(true)
-            txt.required.set(false)
-            md.required.set(false)
-            xml.required.set(false)
+            sarif.required.convention(true)
+            html.required.convention(true)
+            txt.required.convention(false)
+            md.required.convention(false)
+            xml.required.convention(false)
         }
     }
 
@@ -401,18 +408,30 @@ private fun Project.setupDetekt2(
     s: DetektSettings,
     ctx: FluxoKmpConfContext,
 ): DomainObjectCollection<Detekt2> {
+    // Conventions, so what the consumer sets wins whether its convention plugin ran before
+    // `fkcSetup*()` or its script after. Only `ignoreFailures` is set: `detektBaselineMerge`
+    // needs every baseline task to finish despite findings.
     configureExtensionIfAvailable<Detekt2Extension>(DetektPlugin.DETEKT_EXTENSION) {
-        parallel.set(true)
-        buildUponDefaultConfig.set(true)
+        parallel.convention(true)
+        buildUponDefaultConfig.convention(true)
         ignoreFailures.set(s.ignoreFailures)
-        autoCorrect.set(s.autoCorrect)
-        basePath.set(s.basePath)
-        ignoredBuildTypes.set(s.ignoredBuildTypes)
-        ignoredFlavors.set(s.ignoredFlavors)
-        // `setFrom`, not `from`: Detekt 2 presets `config/detekt/detekt.yml`, which fluxo's
-        // list already holds, and a file given twice is applied twice.
-        if (s.config.isNotEmpty()) config.setFrom(s.config)
-        baseline.set(s.baseline)
+        autoCorrect.convention(s.autoCorrect)
+        basePath.convention(s.basePath)
+        ignoredBuildTypes.convention(s.ignoredBuildTypes)
+        ignoredFlavors.convention(s.ignoredFlavors)
+        // Detekt 2 presets `config/detekt/detekt.yml` with an explicit `setFrom` (2.0.0-alpha.6
+        // `DetektBasePlugin`), so a convention would be ignored, and a file given twice is applied
+        // twice. Holding nothing beyond fluxo's own files, `config` gets fluxo's list in its
+        // order; holding a consumer's layers, those stay and fluxo's missing files join them.
+        if (s.config.isNotEmpty()) {
+            val own = s.config.mapTo(HashSet()) { it.asFile.absoluteFile }
+            val present = config.files.mapTo(HashSet()) { it.absoluteFile }
+            when {
+                own.containsAll(present) -> config.setFrom(s.config)
+                else -> config.from(s.config.filter { it.asFile.absoluteFile !in present })
+            }
+        }
+        baseline.convention(layout.file(provider { s.baseline }))
         if (s.testsDisabled) {
             enableCompilerPlugin.set(false)
         }
@@ -441,19 +460,33 @@ private fun Project.setupDetekt2(
         "fluxoDetekt2AnalysisLock",
         Detekt2AnalysisLock::class.java,
     ) { maxParallelUsages.set(1) }
-    tasks.withType<Detekt2CreateBaselineTask> { usesService(analysisLock) }
+    tasks.withType<Detekt2CreateBaselineTask> {
+        usesService(analysisLock)
+        excludeGeneratedSources()
+    }
     val detektTasks = tasks.withType<Detekt2> {
         usesService(analysisLock)
+        excludeGeneratedSources()
         if (s.testsDisabled) {
             disableTask("tests are disabled")
         }
         if (DEBUG_DETEKT_LOGS) {
             debug.set(true)
         }
-        reports.sarif.required.set(true)
-        reports.html.required.set(true)
-        reports.markdown.required.set(false)
-        reports.checkstyle.required.set(false)
+        // Conventions: a consumer's own Detekt task (a probe, a policy gate reading checkstyle)
+        // keeps the reports it asked for, though this runs after its registration action.
+        reports.sarif.required.convention(true)
+        reports.html.required.convention(true)
+        reports.markdown.required.convention(false)
+        reports.checkstyle.required.convention(false)
+    }
+    if (mppExtOrNull == null) {
+        // Guarded by name: AGP is compileOnly, and its types load only on this path.
+        if (extensions.findByName("androidComponents") != null) {
+            disableSkippedAndroidDetektVariants(s.ignoredBuildTypes, s.ignoredFlavors)
+        }
+        useCompilerOutputsInAndroidDetekt2()
+        analyseSkippedSourceSets()
     }
 
     if (!s.testsDisabled) {
@@ -494,12 +527,15 @@ private fun Project.detekt2AnalysisTasks(): Provider<List<Detekt2>> = provider {
         }
         ?.flatMapTo(HashSet()) { c -> c.allKotlinSourceSets.map { it.name.capitalized() } }
     tasks.withType(Detekt2::class.java).filter { task ->
+        // A disabled task (a skipped variant or filtered target) runs nothing, but depending on it
+        // still runs its compilation.
+        if (!task.enabled) return@filter false
         val sourceSet = task.name.removePrefix(DETEKT_TASK_NAME).removeSuffix(SOURCE_SET_SUFFIX)
         when {
             task.name == DETEKT_TASK_NAME -> false
             !task.name.endsWith(SOURCE_SET_SUFFIX) -> true
-            // In a single-target module every source set belongs to a JVM/Android compilation.
-            covered == null -> false
+            // Single-target: runs only when no type-resolved task covers it (`analyseSkippedSourceSets`).
+            covered == null -> true
             else -> sourceSet !in covered
         }
     }
@@ -577,6 +613,80 @@ private fun Project.capDetekt2KotlinVersions() {
                     languageVersion.set(lang)
                     apiVersion.set(api)
                 }
+        }
+    }
+}
+
+/**
+ * Generated sources (KSP, Room, BuildConfig, AIDL: everything under the module's
+ * `build/generated`) are not the consumer's code and change with every generator run: no rule may
+ * analyse them, and a baseline that captured them goes stale at once. A glob matching any
+ * `build` directory can't express it: Detekt matches patterns relative to each source root, and KSP
+ * registers `build/generated/ksp/<variant>/kotlin` as a root of its own, so a generated file's
+ * relative path starts at its package. Its absolute path always starts with this directory.
+ * Sources elsewhere in the build directory (a consumer's generated probe) are still analysed.
+ */
+private fun SourceTask.excludeGeneratedSources() {
+    // A plain String: the configuration cache serialises what the Spec captures.
+    val generated = project.layout.buildDirectory.dir("generated").get().asFile.absolutePath +
+        File.separator
+    exclude { it.file.absolutePath.startsWith(generated) }
+}
+
+/**
+ * Detekt 2's Android tasks get a classpath without the module's own compiled Java and generated
+ * classes (BuildConfig, R): AGP's built-in Kotlin leaves javac out of the compilation model Detekt
+ * reads, so type-resolved rules miss every symbol from those sources while the build compiles
+ * fine. Each variant task takes what its compilers really used instead: the Kotlin compile task's
+ * `libraries` and output, plus javac's output. A convention, as Detekt's own classpath is, so a
+ * consumer's explicit classpath still wins; tasks without both compile tasks keep Detekt's.
+ */
+private fun Project.useCompilerOutputsInAndroidDetekt2() {
+    fun compilersOf(task: Task, prefix: String): FileCollection? {
+        if (extensions.findByName("android") == null) return null
+        val variant = task.name.removePrefix(prefix)
+        if (variant.isEmpty() || variant.endsWith(SOURCE_SET_SUFFIX)) return null
+        val kotlinName = "compile${variant}Kotlin"
+        val javaName = "compile${variant}JavaWithJavac"
+        if (kotlinName !in tasks.names || javaName !in tasks.names) return null
+        val kotlin = tasks.named(kotlinName, KotlinJvmCompile::class.java)
+        val java = tasks.named(javaName, JavaCompile::class.java)
+        return files(
+            kotlin.map { it.libraries },
+            kotlin.flatMap { it.destinationDirectory },
+            java.flatMap { it.destinationDirectory },
+        )
+    }
+    tasks.withType<Detekt2> {
+        compilersOf(this, DETEKT_TASK_NAME)?.let { classpath.convention(it) }
+    }
+    tasks.withType<Detekt2CreateBaselineTask> {
+        compilersOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.convention(it) }
+    }
+}
+
+/**
+ * In a single-target module each source set a verified variant compiles is analysed with types by
+ * that variant's task, so its plain `detekt<SourceSet>SourceSet` task would only repeat it. A source
+ * set that only skipped variants compile (`noVerificationBuildTypes`/`noVerificationFlavors`, e.g.
+ * `src/release` with `release` skipped) has no such task: its plain task runs, so that code is
+ * analysed without types instead of silently not at all.
+ */
+private fun Project.analyseSkippedSourceSets() {
+    val typed = files(
+        provider {
+            tasks.withType(Detekt2::class.java)
+                .filter {
+                    it.enabled && it.name != DETEKT_TASK_NAME &&
+                        !it.name.endsWith(SOURCE_SET_SUFFIX)
+                }
+                .map { it.source }
+        },
+    )
+    tasks.withType(Detekt2::class.java).named { it.endsWith(SOURCE_SET_SUFFIX) }.configureEach {
+        val own = source
+        onlyIf("it has files no type-resolved Detekt task analyses") {
+            !typed.files.containsAll(own.files)
         }
     }
 }
