@@ -129,8 +129,9 @@ public interface FluxoConfigurationExtensionKotlinOptions : FluxoConfigurationEx
      * Inherited from the parent project if not set.
      *
      * Auto set using the version names in the toml version catalog:
-     * `jvmTarget`, `javaLangTarget`, `javaLangSource`, `javaToolchain`,
+     * `jvmTarget`, `javaLangTarget`, `javaLangSource`,
      * `sourceCompatibility`, `targetCompatibility`.
+     * Never `javaToolchain`: catalogs use that name for the JDK that compiles and runs tests.
      *
      * Note: the Java lang target must not be lower than the source release.
      *

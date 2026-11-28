@@ -29,7 +29,9 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         get() {
             return kotlinLangVersionProp.orNull ?: parent?.kotlinLangVersion ?: ctx.libs
                 .v(
-                    "kotlinLangVersion", "kotlinLang", "kotlinLanguage",
+                    "kotlinLangVersion",
+                    "kotlinLang",
+                    "kotlinLanguage",
                     allowFallback = false,
                 )
         }
@@ -41,7 +43,8 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         get() {
             return kotlinApiVersionProp.orNull ?: parent?.kotlinApiVersion ?: ctx.libs
                 .v(
-                    "kotlinApiVersion", "kotlinApi",
+                    "kotlinApiVersion",
+                    "kotlinApi",
                     allowFallback = false,
                 ) ?: kotlinLangVersion
         }
@@ -54,7 +57,8 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
             return kotlinTestsLangVersionProp.orNull
                 ?: parent?.kotlinTestsLangVersion
                 ?: ctx.libs.v(
-                    "testsKotlinLangVersion", "testsKotlinLang",
+                    "testsKotlinLangVersion",
+                    "testsKotlinLang",
                     allowFallback = false,
                 )
         }
@@ -65,8 +69,11 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
     override var kotlinCoreLibraries: String?
         get() {
             return kotlinCoreLibrariesProp.orNull ?: parent?.kotlinCoreLibraries ?: ctx.libs.v(
-                "kotlinCoreLibraries", "kotlinCoreLibrariesVersion",
-                "kotlinStdlib", "kotlin", "kotlinVersion",
+                "kotlinCoreLibraries",
+                "kotlinCoreLibrariesVersion",
+                "kotlinStdlib",
+                "kotlin",
+                "kotlinVersion",
                 allowFallback = false,
             )
         }
@@ -83,9 +90,14 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
     val javaLangTargetProp: Property<String>
     override var javaLangTarget: String?
         get() {
+            // No `javaToolchain`: catalogs use that name for the JDK that compiles and runs tests,
+            // so reading it here silently raised the bytecode target to that JDK.
             return javaLangTargetProp.orNull ?: parent?.javaLangTarget ?: ctx.libs.v(
-                "jvmTarget", "javaLangTarget", "javaLangSource", "javaToolchain",
-                "sourceCompatibility", "targetCompatibility",
+                "jvmTarget",
+                "javaLangTarget",
+                "javaLangSource",
+                "sourceCompatibility",
+                "targetCompatibility",
                 allowFallback = false,
             )
         }
@@ -97,7 +109,8 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         get() {
             return javaTestsLangTargetProp.orNull ?: parent?.javaTestsLangTarget ?: ctx.libs
                 .v(
-                    "jvmTestsTarget", "javaTestsLangTarget",
+                    "jvmTestsTarget",
+                    "javaTestsLangTarget",
                     allowFallback = false,
                 )
         }

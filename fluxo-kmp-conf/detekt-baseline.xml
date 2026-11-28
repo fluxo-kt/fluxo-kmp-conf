@@ -15,12 +15,6 @@
     <ID>AbstractClassCanBeInterface:JvmFilesProvider.kt:JvmFilesProvider$JvmFilesProvider</ID>
     <ID>ArgumentListWrapping:AbstractShrinkerTask.kt:AbstractShrinkerTask$( rootConfigFile, outJars, reportsDir, javaHome, external = false, )</ID>
     <ID>ArgumentListWrapping:DependencyGuardPlugin.kt:( "metadata", "scriptdef", "compilerplugin", )</ID>
-    <ID>ArgumentListWrapping:FluxoConfigurationExtensionKotlinImpl.kt:FluxoConfigurationExtensionKotlinImpl$( "jvmTarget", "javaLangTarget", "javaLangSource", "javaToolchain", "sourceCompatibility", "targetCompatibility", allowFallback = false, )</ID>
-    <ID>ArgumentListWrapping:FluxoConfigurationExtensionKotlinImpl.kt:FluxoConfigurationExtensionKotlinImpl$( "jvmTestsTarget", "javaTestsLangTarget", allowFallback = false, )</ID>
-    <ID>ArgumentListWrapping:FluxoConfigurationExtensionKotlinImpl.kt:FluxoConfigurationExtensionKotlinImpl$( "kotlinApiVersion", "kotlinApi", allowFallback = false, )</ID>
-    <ID>ArgumentListWrapping:FluxoConfigurationExtensionKotlinImpl.kt:FluxoConfigurationExtensionKotlinImpl$( "kotlinCoreLibraries", "kotlinCoreLibrariesVersion", "kotlinStdlib", "kotlin", "kotlinVersion", allowFallback = false, )</ID>
-    <ID>ArgumentListWrapping:FluxoConfigurationExtensionKotlinImpl.kt:FluxoConfigurationExtensionKotlinImpl$( "kotlinLangVersion", "kotlinLang", "kotlinLanguage", allowFallback = false, )</ID>
-    <ID>ArgumentListWrapping:FluxoConfigurationExtensionKotlinImpl.kt:FluxoConfigurationExtensionKotlinImpl$( "testsKotlinLangVersion", "testsKotlinLang", allowFallback = false, )</ID>
     <ID>ArgumentListWrapping:SetupAndroid.kt:( "shell", "monkey", "-p", appIdProvider.get(), "-c", "android.intent.category.LAUNCHER", "1", )</ID>
     <ID>BlankLineBetweenWhenConditions:CompatibilityGradleSupport.kt:when { settingsPlugin -&gt; "plugins { id(\"${pluginId()}.settings\") version \"${pluginVersion()}\" }" else -&gt; "" }</ID>
     <ID>BlankLineBetweenWhenConditions:FluxoKmpConfContext.kt:FluxoKmpConfContext$when { isIncludedBuild -&gt; "INCLUDED BUILD" project.disableTests().get() -&gt; "DISABLE_TESTS flag" start.excludedTaskNames.let { CHECK_TASK_NAME in it || TEST_TASK_NAME in it } -&gt; { "EXCLUDED_TASKS${start.excludedTaskNames}" } else -&gt; null }</ID>
