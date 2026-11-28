@@ -20,7 +20,7 @@ It configures Kotlin, KMP and Android modules from one root plugin and one `fkcS
 
 Initially made for the [Fluxo][fluxo] state management framework and other libraries, then published for general use.
 
-Targeted for Gradle 9.0+, JDK 17+, and Kotlin 2.1+.
+Targeted for Gradle 9.0+, JDK 17+, and Kotlin 2.1+. AGP 8 loads only on Gradle 9.5 or older (Gradle 9.6 removed an internal API it uses); on newer Gradle use AGP 9.
 AGP 8.4+ and 9 are covered (older AGP can't run on Gradle 9). Exact checked rows are in [`compat/matrix.tsv`](compat/matrix.tsv).
 Built with:<br>
 [![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffluxo-kt%2Ffluxo-kmp-conf%2Fmain%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&label=Kotlin&color=7F52FF&logo=kotlin&logoColor=7F52FF&labelColor=2B2B2B)](https://github.com/JetBrains/Kotlin)
