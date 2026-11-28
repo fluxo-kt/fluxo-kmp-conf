@@ -352,6 +352,26 @@ testing {
             }
         }
         tasks.named("check") { dependsOn(compatibilityTest) }
+
+        // Shrinker and JDK-image tests run ProGuard, R8 and a JDK image export: each case takes
+        // seconds of real work, so they live outside `test`, where fluxo's per-case time limit
+        // keeps the everyday loop fast (the limit's own advice for slow cases).
+        val shrinkerTest = register<org.gradle.api.plugins.jvm.JvmTestSuite>("shrinkerTest") {
+            useJUnitJupiter()
+            dependencies { implementation(project()) }
+            targets.configureEach { testTask.configure { shouldRunAfter(tasks.test) } }
+        }
+        configurations.named("shrinkerTestImplementation") {
+            extendsFrom(configurations.testImplementation.get())
+        }
+        configurations.named("shrinkerTestCompileOnly") {
+            extendsFrom(configurations.testCompileOnly.get())
+        }
+        // The tests call the shrinker's internal API, as `test` does.
+        kotlin.target.compilations.named("shrinkerTest") {
+            associateWith(kotlin.target.compilations.getByName("main"))
+        }
+        tasks.named("check") { dependsOn(shrinkerTest) }
     }
 }
 
