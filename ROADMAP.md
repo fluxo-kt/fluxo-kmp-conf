@@ -14,6 +14,10 @@ Implement now, high priority. A done item leaves this list; `CHANGELOG.md` descr
   shape, where a trailing lambda binds to the last parameter (`android`), not `config`, so
   `fkcSetupAndroidApp { androidApkNaming = true }` fails as an unresolved reference (and would bind silently
   where both receivers share a name): make the obvious call the correct one, with a migration for callers.
+- [ ] The version-catalog key `javaToolchain` is one of the fallbacks for `javaLangTarget` (the bytecode
+  target), while projects commonly use that name for the JDK that compiles and runs tests. A catalog with
+  `javaToolchain = "17"` and no earlier key silently gets JVM target 17. Drop it from the fallback list (it
+  never meant the target) or warn when it decides the target; `TEST_JDK` already covers a pinned test JDK.
 
 Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ignores
 `META-INF/versions`, and proving it would need AGP/R8 tooling in this repo's tests.
