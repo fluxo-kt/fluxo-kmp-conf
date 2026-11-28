@@ -46,6 +46,7 @@ import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.SourceTask
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.compile.JavaCompile
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 import org.jetbrains.kotlin.gradle.dsl.kotlinExtension
@@ -485,7 +486,7 @@ private fun Project.setupDetekt2(
         if (extensions.findByName("androidComponents") != null) {
             disableSkippedAndroidDetektVariants(s.ignoredBuildTypes, s.ignoredFlavors)
         }
-        addJavacOutputToAndroidDetekt2()
+        useCompileClasspathInAndroidDetekt2()
         analyseSkippedSourceSets()
     }
 
@@ -662,28 +663,36 @@ private fun SourceTask.excludeGeneratedSources() {
  * Detekt 2's Android tasks get a classpath without the module's own compiled Java and generated
  * classes (BuildConfig, R): AGP's built-in Kotlin leaves javac out of the compilation model Detekt
  * reads, so type-resolved rules miss every symbol from those sources while the build compiles
- * fine. Each variant task gets javac's output added to the classpath Detekt sets (which
- * already holds the libraries, android.jar included). Added with `from`, never as a convention:
- * Detekt sets the classpath itself, so a convention is never read (the outputs were missing from a
- * real app's task, and its Java-defined types resolved to errors that type-resolved rules reported
- * as unreachable code). Never the Kotlin output: those classes duplicate the sources Detekt
- * analyses, and resolution then fails across the module (17x the compiler errors in that app).
- * Tasks without a javac task keep Detekt's classpath alone.
+ * fine. Each variant task gets what its compilers really used instead: the Kotlin compile task's
+ * `libraries` and output, plus javac's output (a real app's analysis went from false findings
+ * on valid code, like Java-defined calls read as unreachable, to none).
+ *
+ * Replaced with `setFrom`, the one form that works: Detekt sets the classpath itself, so a
+ * convention is never read, and adding to its classpath (`from`) collides with what Detekt put
+ * there (17x the compiler errors in that app). A consumer that needs another classpath sets it
+ * after fluxo's setup. Tasks without both compile tasks keep Detekt's classpath.
  */
-private fun Project.addJavacOutputToAndroidDetekt2() {
-    fun javacOutputOf(task: Task, prefix: String): FileCollection? {
+private fun Project.useCompileClasspathInAndroidDetekt2() {
+    fun compileClasspathOf(task: Task, prefix: String): FileCollection? {
         if (extensions.findByName("android") == null) return null
         val variant = task.name.removePrefix(prefix)
         if (variant.isEmpty() || variant.endsWith(SOURCE_SET_SUFFIX)) return null
         val javaName = "compile${variant}JavaWithJavac"
         if (javaName !in tasks.names) return null
-        return files(tasks.named(javaName, JavaCompile::class.java).flatMap { it.destinationDirectory })
+        val kotlinName = "compile${variant}Kotlin"
+        if (kotlinName !in tasks.names) return null
+        val kotlin = tasks.named(kotlinName, KotlinJvmCompile::class.java)
+        return files(
+            kotlin.map { it.libraries },
+            kotlin.flatMap { it.destinationDirectory },
+            tasks.named(javaName, JavaCompile::class.java).flatMap { it.destinationDirectory },
+        )
     }
     tasks.withType<Detekt2> {
-        javacOutputOf(this, DETEKT_TASK_NAME)?.let { classpath.from(it) }
+        compileClasspathOf(this, DETEKT_TASK_NAME)?.let { classpath.setFrom(it) }
     }
     tasks.withType<Detekt2CreateBaselineTask> {
-        javacOutputOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.from(it) }
+        compileClasspathOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.setFrom(it) }
     }
 }
 
