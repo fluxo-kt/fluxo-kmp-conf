@@ -56,6 +56,15 @@
 }
 -keep,allowobfuscation,includedescriptorclasses class * implements org.gradle.api.services.BuildServiceParameters
 
+# Keep worker actions functioning: Gradle instantiates them by class and implements their
+# parameter interfaces from the getter names, so neither may be renamed.
+-keep,includedescriptorclasses class * implements org.gradle.workers.WorkAction {
+    <init>(...);
+}
+-keep,includedescriptorclasses interface * extends org.gradle.workers.WorkParameters {
+    *;
+}
+
 # Keep injecting constructors and injected getters, they are called at runtime.
 # 'allowoptimization' breaks injection here, so don't use it.
 # 'includedescriptorclasses' is to avoid notes "the configuration keeps the entry point A, but not the descriptor class B".

@@ -438,6 +438,12 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         set(value) = detektRulesNeverBaselinedProp.set(value)
 
     @get:Input
+    val detektRulesProjectProp: Property<String>
+    override var detektRulesProject: String?
+        get() = detektRulesProjectProp.orNull ?: parent?.detektRulesProject
+        set(value) = detektRulesProjectProp.set(value)
+
+    @get:Input
     val lintRulesNeverBaselinedProp: SetProperty<String>
     override var lintRulesNeverBaselined: Set<String>
         get() = lintRulesNeverBaselinedProp.orNull ?: parent?.lintRulesNeverBaselined.orEmpty()

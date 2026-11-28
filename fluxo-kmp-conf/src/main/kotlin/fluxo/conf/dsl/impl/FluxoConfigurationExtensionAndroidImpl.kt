@@ -186,6 +186,12 @@ internal interface FluxoConfigurationExtensionAndroidImpl :
         set(value) = removeKotlinMetadataProp.set(value)
 
     @get:Input
+    val androidApkNamingProp: Property<Boolean>
+    override var androidApkNaming: Boolean
+        get() = androidApkNamingProp.orNull ?: parent?.androidApkNaming ?: false
+        set(value) = androidApkNamingProp.set(value)
+
+    @get:Input
     val androidUnitTestsReturnDefaultValuesProp: Property<Boolean>
     override var androidUnitTestsReturnDefaultValues: Boolean
         get() = androidUnitTestsReturnDefaultValuesProp.orNull

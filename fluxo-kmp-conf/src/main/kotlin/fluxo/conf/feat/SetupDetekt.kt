@@ -208,6 +208,10 @@ internal fun Project.setupDetekt(
                 if (!conf.isApplication) {
                     onLibrary(prefix + "libraries") { detektPlugins(dh = this, it) }
                 }
+                // The rules module itself analyses without its own jar: that would be a cycle.
+                conf.detektRulesProject?.takeIf { it != path }?.let { rules ->
+                    detektPlugins(dh = this, project(mapOf("path" to rules)))
+                }
             }
         }
     }
@@ -306,7 +310,8 @@ private fun Project.setupDetekt1(
     conf: FluxoConfigurationExtensionImpl,
 ): DomainObjectCollection<Detekt> {
     configureExtensionIfAvailable<DetektExtension>(DetektPlugin.DETEKT_EXTENSION) {
-        parallel = true
+        // See configureDetekt2Extension: Gradle already runs tasks in parallel.
+        parallel = !gradle.startParameter.isParallelProjectExecutionEnabled
         buildUponDefaultConfig = true
         ignoreFailures = s.ignoreFailures
         autoCorrect = s.autoCorrect
@@ -410,7 +415,10 @@ private fun Project.configureDetekt2Extension(s: DetektSettings) {
     // `fkcSetup*()` or its script after. Only `ignoreFailures` is set: `detektBaselineMerge`
     // needs every baseline task to finish despite findings.
     configureExtensionIfAvailable<Detekt2Extension>(DetektPlugin.DETEKT_EXTENSION) {
-        parallel.convention(true)
+        // With parallel project execution Gradle already runs many tasks at once, and Detekt's
+        // own threads only take cores from them: on a 16-core multi-module Android build it
+        // halved one Detekt task yet made an incremental `check` slower (3m34s → 4m04s).
+        parallel.convention(!gradle.startParameter.isParallelProjectExecutionEnabled)
         buildUponDefaultConfig.convention(true)
         ignoreFailures.set(s.ignoreFailures)
         autoCorrect.convention(s.autoCorrect)

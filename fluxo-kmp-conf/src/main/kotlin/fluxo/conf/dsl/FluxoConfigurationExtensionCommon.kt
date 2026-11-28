@@ -164,6 +164,16 @@ public interface FluxoConfigurationExtensionCommon {
     public var detektRulesNeverBaselined: Set<String>
 
     /**
+     * Path of this build's own Detekt rules module (e.g. `":detekt-rules"`), added to
+     * `detektPlugins` of every other module, so custom rules run in every Detekt task without
+     * a line per module. The rules module itself doesn't get it (that would be a cycle).
+     *
+     * Inherited from the parent project if not set.
+     * Default value: `null` (no in-build rules module).
+     */
+    public var detektRulesProject: String?
+
+    /**
      * Android Lint issue ids (e.g. `MissingPermission`) whose findings must be fixed, never
      * accepted into the module's `lint-baseline.xml`, on top of the runtime-failure and
      * translation ids fluxo never baselines (see [verifyLintBaseline]). `updateLintBaseline`

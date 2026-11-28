@@ -182,6 +182,16 @@ public interface FluxoConfigurationExtensionAndroid {
     public var removeKotlinMetadata: Boolean
 
     /**
+     * Flag to name every APK of an application `{applicationId}-{versionName}-{versionCode}.apk`
+     * (plus `-universal` or the split filters), instead of AGP's `<module>-<variant>.apk`, so a
+     * file copied out of `build/` still says which app, release and split it is.
+     *
+     * Inherited from the parent project if not set.
+     * Default value: `false`.
+     */
+    public var androidApkNaming: Boolean
+
+    /**
      * Whether Android framework stubs return default values (`0`, `false`, `null`) in local
      * unit tests instead of throwing "Method … not mocked" (AGP's
      * `testOptions.unitTests.isReturnDefaultValues`). `false` by default, as in AGP.

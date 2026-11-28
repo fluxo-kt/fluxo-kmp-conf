@@ -11,11 +11,10 @@ internal fun ApplicationExtension.setupPackagingOptions(
     isRelease: Boolean,
     removeKotlinMetadata: Boolean,
 ) = packaging {
-    resources.pickFirsts += listOf(
-        // byte-buddy-agent vs kotlinx-coroutines-debug conflict
-        "**/attach_hotspot_windows.dll",
-    )
+    resources.pickFirsts += ATTACH_HOTSPOT_WINDOWS_DLL
     // remove all unneeded files from the apk/bundle
+    // Development docs in jars and resource dirs never serve the app (`DEVELOPMENT_DOC_FILES`).
+    resources.excludes += DEVELOPMENT_DOC_FILES.map { "**/$it" }
     resources.excludes += listOfNotNull(
         "**-metadata.json",
         "**-metadata.properties",
@@ -43,13 +42,6 @@ internal fun ApplicationExtension.setupPackagingOptions(
         "jsr305_annotations/**",
         "okhttp3/**",
         "res/**/keep.xml",
-
-        // Development docs (agent guides, readmes) in jars and resource dirs never serve the app.
-        // Host unit tests keep them: packaging excludes don't touch the test classpath.
-        "**/AGENTS.md",
-        "**/CLAUDE.md",
-        "**/README.md",
-        "**/readme.md",
 
         // See https://github.com/Kotlin/kotlinx.coroutines#avoiding-including-the-debug-infrastructure-in-the-resulting-apk
         "**/DebugProbesKt.bin",
@@ -83,3 +75,6 @@ internal fun ApplicationExtension.setupPackagingOptions(
         }
     }
 }
+
+/** byte-buddy-agent and kotlinx-coroutines-debug both ship this Windows attach library. */
+internal const val ATTACH_HOTSPOT_WINDOWS_DLL = "**/attach_hotspot_windows.dll"

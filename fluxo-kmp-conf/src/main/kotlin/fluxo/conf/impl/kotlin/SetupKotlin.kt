@@ -22,6 +22,7 @@ import fluxo.conf.dsl.impl.builderMethod
 import fluxo.conf.feat.checkTestJdkFits
 import fluxo.conf.feat.disableDetektTasks
 import fluxo.conf.feat.setupBenchmarks
+import fluxo.conf.feat.setupJavacDefaults
 import fluxo.conf.feat.setupTestJdk
 import fluxo.conf.feat.setupVerification
 import fluxo.conf.impl.MAIN_SOURCE_SET_NAME
@@ -321,6 +322,7 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
     project.version = conf.version
     project.description = conf.description
     project.setupTestJdk(conf.ctx)
+    project.setupJavacDefaults()
     // Per module, not in the JS target defaults: a consumer's own `js { … }` block replaces those.
     project.pinBrowserTestMocha()
     project.setupBenchmarks(conf.ctx)

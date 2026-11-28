@@ -163,6 +163,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
             isRelease = ctx.isRelease,
             removeKotlinMetadata = conf.removeKotlinMetadata,
         )
+        if (conf.androidApkNaming) project.renameApkOutputs()
     }
 
     // AGP 8 counts the generated Android-resources config as test sources, so on Gradle 9 a module
@@ -180,7 +181,19 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
         all {
             it.useJUnit()
             if (noTestsIsFine) it.failOnNoDiscoveredTests.convention(false)
+            // A Robolectric sandbox needs more than Gradle's 512 MB default; a consumer value wins.
+            if (it.maxHeapSize == null) it.maxHeapSize = "2g"
+            // Concurrent test JVMs (variants, forks) must not each size GC and framework thread
+            // pools for the whole host. A consumer's own flag comes later and wins.
+            it.jvmArgs("-XX:ActiveProcessorCount=$UNIT_TEST_JVM_PROCESSORS")
         }
+    }
+
+    ignoreDevelopmentDocs(project)
+    if (this is LibraryExtension) {
+        // byte-buddy-agent and kotlinx-coroutines-debug both ship it; a library's test APK
+        // merges both as the app does (`setupPackagingOptions`).
+        packaging.resources.pickFirsts += ATTACH_HOTSPOT_WINDOWS_DLL
     }
 
     // `CommonExtension.buildTypes` exposes a wildcard-bounded
@@ -445,3 +458,6 @@ private fun Project.configureMonkeyLauncherTasks() {
         }
     }
 }
+
+/** Each Android unit-test JVM sizes GC and framework thread pools for this many cores. */
+private const val UNIT_TEST_JVM_PROCESSORS = 2

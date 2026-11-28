@@ -3,6 +3,16 @@
 
 ## [Unreleased]
 
+### Added
+- New `detektRulesProject` (inherited): the path of the build's own Detekt rules module (e.g. `":detekt-rules"`). fluxo adds it to `detektPlugins` of every other module, so custom rules run in every Detekt task without a line per module.
+- New `androidApkNaming` (inherited, default off): an app's APKs are named `{applicationId}-{versionName}-{versionCode}.apk` (plus `-universal` or the split filters) instead of `<module>-<variant>.apk`, so a copied APK still says which app, release and split it is.
+
+### Changed
+- `JavaCompile` tasks read sources as UTF-8 whatever the host charset, and report javac's full lint set (`-Xlint:all`). Your own `options.encoding` wins; any `-Xlint` argument of yours replaces fluxo's (`-Xlint:none` turns it off).
+- Android unit-test JVMs get a 2 GB heap when you set none (a Robolectric sandbox needs more than Gradle's 512 MB) and `-XX:ActiveProcessorCount=2`, so concurrent test JVMs don't each size GC and thread pools for the whole host. Your own `maxHeapSize` or JVM flag wins.
+- Android modules keep `AGENTS.md`, `CLAUDE.md` and `README.md` files in `res`/`assets` out of the build: they join AAPT's ignore list, on top of AGP's defaults. Library test APKs now also resolve the duplicate `attach_hotspot_windows.dll` (byte-buddy-agent and kotlinx-coroutines-debug), as app APKs already did.
+- Detekt's own parallelism (`parallel`) is now off when Gradle runs projects in parallel: Gradle already runs many tasks at once, and Detekt's threads only took cores from them (one multi-module build's incremental `check` got slower with it on). Set `detekt { parallel = true }` to keep it.
+
 ### Fixed
 - Apple test tasks (compile, link, run) are skipped on a Mac without full Xcode instead of failing `check`: with only the Command Line Tools, the Kotlin/Native linker's `xcrun xcodebuild` fails, so the build failed on the machine, not the code. One warning per build says Apple tests did not run. The simulator-runtime skip is unchanged.
 
