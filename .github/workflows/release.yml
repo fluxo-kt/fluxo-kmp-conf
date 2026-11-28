@@ -55,7 +55,9 @@ jobs:
   publish_release:
     if: github.repository == 'fluxo-kt/fluxo-kmp-conf'
     needs: verify_release
-    runs-on: macos-latest
+    # ubuntu: the plugin build is OS-independent and macOS runners are the smallest (~2x slower).
+    # macOS was chosen in 2024 as "more stable"; if ubuntu publishing proves flaky, revert this line.
+    runs-on: ubuntu-latest
     env:
       SCM_TAG: ${{ needs.verify_release.outputs.tag }}
       ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
@@ -152,7 +154,7 @@ jobs:
       # build.yml passed on the same commit, where the suite ran sharded. Its fixtures get an
       # allowlisted environment, and the plugin jar they load compiles with the same settings
       # under CI=true as under RELEASE=true (`releaseSettings` in SetupKotlinOptions.kt), so
-      # neither RELEASE=true nor the signing key can change a result. Rerun here, unsharded on this macOS runner, it took ~20 of the job's 31 min.
+      # neither RELEASE=true nor the signing key can change a result. Rerun here, unsharded on the then-macOS runner, it took ~20 of the job's 31 min.
       - name: Verify release build
         run: >
           ./gradlew build assemble check -x compatibilityTest
