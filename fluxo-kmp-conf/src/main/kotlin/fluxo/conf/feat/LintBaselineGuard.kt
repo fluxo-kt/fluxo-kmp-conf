@@ -68,8 +68,9 @@ internal fun dropNeverBaselined(file: File, extra: Set<String> = emptySet()) {
     }
     val doc = factory.newDocumentBuilder().parse(file)
     val issues = doc.getElementsByTagName("issue")
+    val never = CRASH_CLASS + TRANSLATION_GAP + extra
     val dropped = (0 until issues.length).map { issues.item(it) }
-        .filter { it.attributes.getNamedItem("id").nodeValue in CRASH_CLASS + TRANSLATION_GAP + extra }
+        .filter { it.attributes.getNamedItem("id").nodeValue in never }
     dropped.forEach { it.parentNode.removeChild(it) }
     when {
         dropped.isEmpty() -> Unit
@@ -151,7 +152,7 @@ internal fun lintBaselineFailure(file: File, extra: Set<String> = emptySet()): S
     val crash = ids.intersect(CRASH_CLASS).sorted()
     val upstream = ids.intersect(UPSTREAM_VERSION).sorted()
     val gaps = ids.intersect(TRANSLATION_GAP).sorted()
-    if (crash.isEmpty() && upstream.isEmpty() && gaps.isEmpty() && declared.isEmpty()) return null
+    if (listOf(crash, upstream, gaps, declared).all { it.isEmpty() }) return null
     return buildString {
         append("Lint baseline ").append(file).append(" hides issues a baseline must not hold:\n")
         if (crash.isNotEmpty()) {
@@ -167,7 +168,8 @@ internal fun lintBaselineFailure(file: File, extra: Set<String> = emptySet()): S
         }
         if (declared.isNotEmpty()) {
             append("  - ").append(declared).append(": the project declared these never ")
-            append("baselined (lintRulesNeverBaselined). Fix each finding, then delete the entries.\n")
+            append("baselined (lintRulesNeverBaselined). Fix each finding, then delete the ")
+            append("entries.\n")
         }
         if (gaps.isNotEmpty()) {
             append("  - ").append(gaps).append(": translate the string or mark it ")

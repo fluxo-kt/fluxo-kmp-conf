@@ -49,8 +49,8 @@ internal abstract class PlayDeclaredPermissionsTask : DefaultTask() {
                 "level" to "error",
                 "message" to mapOf(
                     "text" to "$permission (${source.policy}) needs a Play Console declaration, " +
-                        "or Play rejects the release (${source.url}). Submit it under App content " +
-                        "> Sensitive app permissions, then add \"$permission\" to " +
+                        "or Play rejects the release (${source.url}). Submit it under " +
+                        "App content > Sensitive app permissions, then add \"$permission\" to " +
                         "playDeclaredPermissions; or, if the app doesn't need it, remove it " +
                         "with tools:node=\"remove\" (it may come from a dependency's manifest).",
                 ),
@@ -141,15 +141,17 @@ private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 internal fun sensitivePermissions(manifestXml: String): Map<String, PlayPolicy> {
     val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         .newDocumentBuilder().parse(manifestXml.byteInputStream())
-    val names = sequenceOf("uses-permission", "uses-permission-sdk-23", "service")
+    val names = sequenceOf("uses-permission", "uses-permission-sdk-23", SERVICE)
         .flatMap { tag ->
             val nodes = doc.getElementsByTagName(tag)
             (0 until nodes.length).asSequence().map { nodes.item(it) as Element }
         }
-        .map { it.getAttributeNS(ANDROID_NS, if (it.tagName == "service") "permission" else "name") }
+        .map { it.getAttributeNS(ANDROID_NS, if (it.tagName == SERVICE) "permission" else "name") }
     return names.mapNotNull { name ->
         val policy = DECLARATION_PERMISSIONS[name]
             ?: PlayPolicy.SENSITIVE.takeIf { name.startsWith(HEALTH_PREFIX) }
         policy?.let { name to it }
     }.toMap()
 }
+
+private const val SERVICE = "service"

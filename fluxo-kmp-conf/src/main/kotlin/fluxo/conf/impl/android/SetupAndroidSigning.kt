@@ -50,9 +50,8 @@ internal fun ApplicationExtension.setupSigningIn(project: Project) {
                 val releaseKeyAlias = properties["releaseKeyAlias"]?.toString()
                 if (!releaseKeyAlias.isNullOrEmpty()) {
                     releaseConfigured = true
-                    maybeCreate(RELEASE).apply {
-                        configureFrom(properties, project, releaseKeyAlias, release = true)
-                    }
+                    maybeCreate(RELEASE)
+                        .configureFrom(properties, project, releaseKeyAlias, release = true)
                 }
             }
             // The upper-case spelling most Android projects and templates use; fluxo's own keys

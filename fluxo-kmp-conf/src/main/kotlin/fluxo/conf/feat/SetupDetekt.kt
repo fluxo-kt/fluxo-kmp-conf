@@ -46,13 +46,13 @@ import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.SourceTask
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.compile.JavaCompile
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 import org.jetbrains.kotlin.gradle.dsl.kotlinExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 private const val DEBUG_DETEKT_LOGS = false
 
@@ -405,10 +405,7 @@ private fun Project.detekt1SharedKmpSourceSets() {
     }.configureEach { (this as SourceTask).source(unanalysed) }
 }
 
-private fun Project.setupDetekt2(
-    s: DetektSettings,
-    ctx: FluxoKmpConfContext,
-): DomainObjectCollection<Detekt2> {
+private fun Project.configureDetekt2Extension(s: DetektSettings) {
     // Conventions, so what the consumer sets wins whether its convention plugin ran before
     // `fkcSetup*()` or its script after. Only `ignoreFailures` is set: `detektBaselineMerge`
     // needs every baseline task to finish despite findings.
@@ -437,6 +434,13 @@ private fun Project.setupDetekt2(
             enableCompilerPlugin.set(false)
         }
     }
+}
+
+private fun Project.setupDetekt2(
+    s: DetektSettings,
+    ctx: FluxoKmpConfContext,
+): DomainObjectCollection<Detekt2> {
+    configureDetekt2Extension(s)
 
     // Detekt 2 takes the language version, API version and JVM target from each task's compile
     // task, and its own compiler reads every stdlib fluxo supports; only versions newer than
@@ -520,7 +524,7 @@ private fun Project.setupDetekt2(
 private fun Project.detekt2AnalysisTasks(): Provider<List<Detekt2>> = provider {
     val kmp = mppExtOrNull
     val covered: Set<String>? = kmp?.targets
-        ?.filter { it.platformType == KotlinPlatformType.jvm || it.platformType == KotlinPlatformType.androidJvm }
+        ?.filter { it.platformType in JVM_PLATFORMS }
         ?.flatMap { t ->
             t.compilations.filter { c ->
                 detektTaskNames(t, c, this).any { tasks.findByName(it)?.enabled == true }
@@ -532,10 +536,11 @@ private fun Project.detekt2AnalysisTasks(): Provider<List<Detekt2>> = provider {
         // still runs its compilation.
         if (!task.enabled) return@filter false
         val sourceSet = task.name.removePrefix(DETEKT_TASK_NAME).removeSuffix(SOURCE_SET_SUFFIX)
+        // A source-set task runs only when no type-resolved task covers its source set
+        // (`analyseSkippedSourceSets`); single-target modules have no such cover.
         when {
             task.name == DETEKT_TASK_NAME -> false
             !task.name.endsWith(SOURCE_SET_SUFFIX) -> true
-            // Single-target: runs only when no type-resolved task covers it (`analyseSkippedSourceSets`).
             covered == null -> true
             else -> sourceSet !in covered
         }
@@ -628,13 +633,14 @@ private fun Project.capDetekt2KotlinVersions() {
  */
 internal fun Project.warnOnModuleDetektConfigThatNeverRuns(conf: FluxoConfigurationExtensionImpl) {
     val cause = when {
-        conf.ctx.testsDisabled -> return
+        conf.ctx.testsDisabled -> null
         !conf.enableDetekt -> "enableDetekt = false"
         !conf.setupVerification -> "setupVerification is off"
-        else -> return
+        else -> null
     }
     val config = layout.projectDirectory.file("detekt.yml").asFile
-    if (!config.isFile || (DETEKT1_IDS + DETEKT2_IDS).any(pluginManager::hasPlugin)) return
+    val appliesDetekt = (DETEKT1_IDS + DETEKT2_IDS).any(pluginManager::hasPlugin)
+    if (cause == null || !config.isFile || appliesDetekt) return
     logger.w(
         "Module '$path' has ${config.name}, but no Detekt runs here ($cause), so its rules are " +
             "never applied while the build passes. To run them, turn Detekt on for this module " +
@@ -674,13 +680,12 @@ private fun SourceTask.excludeGeneratedSources() {
  */
 private fun Project.useCompileClasspathInAndroidDetekt2() {
     fun compileClasspathOf(task: Task, prefix: String): FileCollection? {
-        if (extensions.findByName("android") == null) return null
         val variant = task.name.removePrefix(prefix)
-        if (variant.isEmpty() || variant.endsWith(SOURCE_SET_SUFFIX)) return null
         val javaName = "compile${variant}JavaWithJavac"
-        if (javaName !in tasks.names) return null
         val kotlinName = "compile${variant}Kotlin"
-        if (kotlinName !in tasks.names) return null
+        val isVariantTask = variant.isNotEmpty() && !variant.endsWith(SOURCE_SET_SUFFIX)
+        val hasCompilers = javaName in tasks.names && kotlinName in tasks.names
+        if (extensions.findByName("android") == null || !isVariantTask || !hasCompilers) return null
         val kotlin = tasks.named(kotlinName, KotlinJvmCompile::class.java)
         return files(
             kotlin.map { it.libraries },
@@ -698,10 +703,10 @@ private fun Project.useCompileClasspathInAndroidDetekt2() {
 
 /**
  * In a single-target module each source set a verified variant compiles is analysed with types by
- * that variant's task, so its plain `detekt<SourceSet>SourceSet` task would only repeat it. A source
- * set that only skipped variants compile (`noVerificationBuildTypes`/`noVerificationFlavors`, e.g.
- * `src/release` with `release` skipped) has no such task: its plain task runs, so that code is
- * analysed without types instead of silently not at all.
+ * that variant's task, so its plain `detekt<SourceSet>SourceSet` task would only repeat it. A
+ * source set that only skipped variants compile (`noVerificationBuildTypes`/
+ * `noVerificationFlavors`, e.g. `src/release` with `release` skipped) has no such task: its plain
+ * task runs, so that code is analysed without types instead of silently not at all.
  */
 private fun Project.analyseSkippedSourceSets() {
     val typed = files(
@@ -802,3 +807,5 @@ private val TEST_TASK_PREFIXES = arrayOf(CHECK_TASK_NAME, TEST_TASK_NAME)
 
 /** A lock only: registered with `maxParallelUsages = 1`, it holds no state. */
 internal interface Detekt2AnalysisLock : BuildService<BuildServiceParameters.None>
+
+private val JVM_PLATFORMS = setOf(KotlinPlatformType.jvm, KotlinPlatformType.androidJvm)

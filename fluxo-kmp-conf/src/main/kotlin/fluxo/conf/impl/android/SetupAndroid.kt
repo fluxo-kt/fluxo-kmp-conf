@@ -269,7 +269,6 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     project.setupFinalizeAndroidDsl(ctx)
 }
 
-/** The namespace fluxo filled in, on both AGP lines. */
 /**
  * Room's KSP options for a module using Room. The schema location goes only to modules without
  * the Room Gradle plugin (`androidx.room`): that plugin owns it (`room { schemaDirectory(…) }`)
@@ -317,6 +316,7 @@ private fun FluxoConfigurationExtensionImpl.canGenerateLocaleConfig(): Boolean {
     return generate
 }
 
+/** The namespace fluxo filled in, on both AGP lines. */
 internal fun FluxoConfigurationExtensionImpl.logNamespaceDecision(ns: String) = ctx.logDecision(
     project,
     setting = "Android namespace",

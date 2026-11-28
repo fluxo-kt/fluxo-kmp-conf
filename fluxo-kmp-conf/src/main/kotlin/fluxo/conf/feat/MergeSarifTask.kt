@@ -101,7 +101,8 @@ internal abstract class MergeSarifTask : DefaultTask() {
                 it["level"] != "note" && it["level"] != "none"
             }
             if (strict.isNotEmpty()) add(lintIssuesFailure(strict))
-            val play = findings(playPermissionInput.files.parse(), ruleId = null, skip = null) { true }
+            val playReports = playPermissionInput.files.parse()
+            val play = findings(playReports, ruleId = null, skip = null) { true }
             if (play.isNotEmpty()) add(playPermissionsFailure(play))
             val lintRules = lintBaselineRules.get()
             baselines.files.filter { it.isFile }.mapNotNullTo(this) {

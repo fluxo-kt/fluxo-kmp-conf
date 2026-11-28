@@ -38,24 +38,7 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
     }
     warnOnModuleDetektConfigThatNeverRuns(conf)
 
-    // The AGP-9 KMP+Android plugin (`com.android.kotlin.multiplatform.library`) does NOT
-    // register a top-level `android` Gradle extension — `setupAndroidLint` configures lint via
-    // that extension's `lint` block, so it's only valid for legacy `com.android.{library,
-    // application}`. For the KMP+Android case, lint is exposed via
-    // `KotlinMultiplatformAndroidLibraryExtension.lint` and routed through `setupKmpAndroidLint`.
-    withAnyPlugin(ANDROID_LIB_PLUGIN_ID, ANDROID_APP_PLUGIN_ID) {
-        setupAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
-        if (!testsDisabled) runAndroidTestSuitesFromCheck(ignoredBuildTypes + ignoredFlavors)
-    }
-    // Judges what ships to Play, so it needs only verification on, never a compile.
-    if (!testsDisabled && conf.verifyPlayPermissions) {
-        withAnyPlugin(ANDROID_APP_PLUGIN_ID) {
-            setupPlayPermissionsCheck(conf.playDeclaredPermissions, ctx.mergeLintTask)
-        }
-    }
-    withKmpAndroidLibPlugin(ctx) {
-        setupKmpAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
-    }
+    setupAndroidVerification(conf, testsDisabled)
 
     // Its own opt-in, so it must work without `setupVerification`: set alone, it'd do nothing.
     val isJvm = conf.mode == ConfigurationType.KOTLIN_JVM
@@ -92,5 +75,32 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
         else -> {
             // Do nothing
         }
+    }
+}
+
+private fun Project.setupAndroidVerification(
+    conf: FluxoConfigurationExtensionImpl,
+    testsDisabled: Boolean,
+) {
+    val ctx = conf.ctx
+    val ignoredBuildTypes = conf.noVerificationBuildTypes
+    val ignoredFlavors = conf.noVerificationFlavors
+    // The AGP-9 KMP+Android plugin (`com.android.kotlin.multiplatform.library`) does NOT
+    // register a top-level `android` Gradle extension — `setupAndroidLint` configures lint via
+    // that extension's `lint` block, so it's only valid for legacy `com.android.{library,
+    // application}`. For the KMP+Android case, lint is exposed via
+    // `KotlinMultiplatformAndroidLibraryExtension.lint` and routed through `setupKmpAndroidLint`.
+    withAnyPlugin(ANDROID_LIB_PLUGIN_ID, ANDROID_APP_PLUGIN_ID) {
+        setupAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
+        if (!testsDisabled) runAndroidTestSuitesFromCheck(ignoredBuildTypes + ignoredFlavors)
+    }
+    // Judges what ships to Play, so it needs only verification on, never a compile.
+    if (!testsDisabled && conf.verifyPlayPermissions) {
+        withAnyPlugin(ANDROID_APP_PLUGIN_ID) {
+            setupPlayPermissionsCheck(conf.playDeclaredPermissions, ctx.mergeLintTask)
+        }
+    }
+    withKmpAndroidLibPlugin(ctx) {
+        setupKmpAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
     }
 }
