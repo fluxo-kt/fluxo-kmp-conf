@@ -118,15 +118,19 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
             // failing test for one repair round, never one rerun per failure.
             if (this is Test) failFast = false
 
+            val timeLimited = isEverydayTestTask()
+
             // A test that waits forever (a coroutine never resumed, a lost latch) does not fail:
             // it parks, the build reports nothing, and only a thread dump shows why. This bound
-            // turns a hang into an ordinary failure. It sits far above any healthy suite so it
-            // never doubles as a speed gate; a `timeout` the consumer sets wins.
-            timeout.convention(TEST_TASK_HANG_LIMIT)
+            // turns a hang into an ordinary failure. Unit-test tasks only: it must sit far above
+            // any healthy run so it never doubles as a speed gate, and only unit suites have such
+            // a ceiling. A registered suite (TestKit, integration) is slow by design and grows
+            // with the project: a TestKit suite of ~20 min on a macOS CI runner was killed by
+            // this bound while passing. A `timeout` the consumer sets wins.
+            if (timeLimited) timeout.convention(TEST_TASK_HANG_LIMIT)
 
             val taskPath = path
             val rootLogger = rootProject.logger
-            val timeLimited = isEverydayTestTask()
             addTestListener(
                 object : TestListener {
                     override fun beforeSuite(suite: TestDescriptor) = Unit
@@ -166,10 +170,11 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
 /**
  * The unit-test tasks plugins create, which the everyday loop runs: JVM `test`, Android
  * `test<Variant>UnitTest`, and KMP's JVM, JS/Wasm and native target tests. Only these are held to
- * the per-case time limit. A `Test` task the build author registers (`integrationTest`, a TestKit
- * or `JvmTestSuite` suite, an AGP custom test suite's `…TestSuite`) is slow by design, and is the
- * separate task the limit's message points slow cases to, so judging it would make that advice
- * impossible to follow.
+ * the per-case time limit and get the hang timeout. A `Test` task the build author registers
+ * (`integrationTest`, a TestKit or `JvmTestSuite` suite, an AGP custom test suite's `…TestSuite`)
+ * is slow by design, and is the separate task the limit's message points slow cases to, so judging
+ * it would make that advice impossible to follow; its run time also has no ceiling a fixed hang
+ * bound could sit safely above.
  */
 private fun AbstractTestTask.isEverydayTestTask(): Boolean = when (this) {
     is KotlinJvmTest, is KotlinJsTest, is KotlinNativeTest -> true
