@@ -175,8 +175,9 @@ internal fun runAndroidPlayPermissionsCases(row: Map<String, String>, tempDir: P
 
 /**
  * AGP's custom host test suites (9.6+) are left out of `check` by AGP; fluxo wires them in. The
- * dry-run plan of `check` must list the suite's task, and the build must configure on the first
- * AGP that has the DSL (an alpha: the case moves to the row's AGP once a stable 9.6 ships).
+ * dry-run plan of `check` must list the suite's test task and a Detekt task for its sources, and
+ * the build must configure on the first AGP that has the DSL (an alpha: the case moves to the
+ * row's AGP once a stable 9.6 ships).
  */
 internal fun runAndroidTestSuiteCase(row: Map<String, String>, tempDir: Path) {
     val agpRow = row + ("agpVersion" to AGP_WITH_TEST_SUITES)
@@ -216,6 +217,10 @@ internal fun runAndroidTestSuiteCase(row: Map<String, String>, tempDir: Path) {
     }
     val suiteTask = ":testDebugJourneyDefaultTestSuite"
     check(suiteTask in result.output) { "`check` doesn't plan $suiteTask:\n${result.output}" }
+    // AGP exposes no suite as a variant component, so Detekt 2 has no typed task for it; its
+    // sources are still analysed, without types, by their source-set task.
+    val detektTask = ":detektDebugJourneySourceSet"
+    check(detektTask in result.output) { "`check` doesn't analyse the suite ($detektTask)" }
 }
 
 private const val DECLARED = "playDeclaredPermissions"
