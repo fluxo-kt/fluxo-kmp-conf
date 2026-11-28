@@ -67,21 +67,21 @@ internal class AppleSimulatorProbeTest {
 
     @Test
     fun `simulator targets map to their platform`() {
-        assertEquals("iOS", appleSimulatorPlatform("iosSimulatorArm64"))
-        assertEquals("iOS", appleSimulatorPlatform("iosX64"))
-        assertEquals("tvOS", appleSimulatorPlatform("tvosSimulatorArm64"))
-        assertEquals("tvOS", appleSimulatorPlatform("tvosX64"))
-        assertEquals("watchOS", appleSimulatorPlatform("watchosSimulatorArm64"))
-        assertEquals("watchOS", appleSimulatorPlatform("watchosX64"))
+        assertEquals("iOS", appleSimulatorPlatform("ios_simulator_arm64"))
+        assertEquals("iOS", appleSimulatorPlatform("ios_x64"))
+        assertEquals("tvOS", appleSimulatorPlatform("tvos_simulator_arm64"))
+        assertEquals("tvOS", appleSimulatorPlatform("tvos_x64"))
+        assertEquals("watchOS", appleSimulatorPlatform("watchos_simulator_arm64"))
+        assertEquals("watchOS", appleSimulatorPlatform("watchos_x64"))
     }
 
     @Test
     fun `host and device targets need no simulator probe`() {
         // Device target (real hardware), host targets — must skip the probe (null), not mis-map.
-        assertNull(appleSimulatorPlatform("iosArm64"))
-        assertNull(appleSimulatorPlatform("macosArm64"))
-        assertNull(appleSimulatorPlatform("linuxX64"))
-        assertNull(appleSimulatorPlatform("mingwX64"))
+        assertNull(appleSimulatorPlatform("ios_arm64"))
+        assertNull(appleSimulatorPlatform("macos_arm64"))
+        assertNull(appleSimulatorPlatform("linux_x64"))
+        assertNull(appleSimulatorPlatform("mingw_x64"))
     }
 
     @Test
@@ -104,24 +104,5 @@ internal class AppleSimulatorProbeTest {
         assertFalse(isSimulatorTestTask("compileKotlin$id", t, id))
         assertFalse(isSimulatorTestTask("${t}MainKlibrary", t, id))
         assertFalse(isSimulatorTestTask("jvmTest", t, id))
-    }
-
-    // A missed Apple family leaves its tests failing on a Command Line Tools-only Mac; a gated
-    // non-Apple target would skip tests that can run there.
-    @Test
-    fun appleTargetsAreEveryAppleFamilyAndNothingElse() {
-        val apple = listOf(
-            "macosArm64",
-            "macosX64",
-            "iosArm64",
-            "iosSimulatorArm64",
-            "iosX64",
-            "tvosSimulatorArm64",
-            "watchosDeviceArm64",
-            "watchosSimulatorArm64",
-        )
-        apple.forEach { assertTrue(isAppleTargetName(it), it) }
-        val other = listOf("linuxX64", "mingwX64", "androidNativeArm64", "js", "wasmJs", "jvm")
-        other.forEach { assertFalse(isAppleTargetName(it), it) }
     }
 }

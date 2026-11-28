@@ -15,25 +15,16 @@ internal fun isSimulatorTestTask(taskName: String, targetName: String, targetId:
         (taskName.startsWith("link") && taskName.endsWith("Test$targetId"))
 
 /**
- * True for any Apple KMP target (device, simulator or macOS host). Linking and running their
- * tests needs full Xcode: with only the Command Line Tools, `xcrun xcodebuild` fails inside the
- * K/N linker.
+ * The `simctl` runtime platform a Kotlin/Native target needs, by its `KonanTarget.name`
+ * (`ios_simulator_arm64`), or `null` when it runs on the host (Linux/macOS/mingw) or a physical
+ * device and so needs no simulator probe. The compiler's name, never the consumer's target name,
+ * which can be anything. `ios_x64`/`tvos_x64`/`watchos_x64` are the legacy x86_64 *simulator*
+ * targets, hence grouped with the `*_simulator_*` ones; `ios_arm64` & friends are devices.
  */
-internal fun isAppleTargetName(targetName: String): Boolean =
-    APPLE_TARGET_PREFIXES.any(targetName::startsWith)
-
-private val APPLE_TARGET_PREFIXES = arrayOf("ios", "tvos", "watchos", "macos")
-
-/**
- * The `simctl` runtime platform a KMP [targetName] needs, or `null` when it runs on the host
- * (Linux/macOS/mingw) or a physical device and so needs no simulator probe. `iosX64`/`tvosX64`/
- * `watchosX64` are the legacy x86_64 *simulator* targets, hence grouped with the `*Simulator*`
- * ones; `iosArm64` & friends are device targets and map to `null`.
- */
-internal fun appleSimulatorPlatform(targetName: String): String? = when {
-    targetName.startsWith("iosSimulator") || targetName == "iosX64" -> "iOS"
-    targetName.startsWith("tvosSimulator") || targetName == "tvosX64" -> "tvOS"
-    targetName.startsWith("watchosSimulator") || targetName == "watchosX64" -> "watchOS"
+internal fun appleSimulatorPlatform(konanName: String): String? = when {
+    konanName.startsWith("ios_simulator") || konanName == "ios_x64" -> "iOS"
+    konanName.startsWith("tvos_simulator") || konanName == "tvos_x64" -> "tvOS"
+    konanName.startsWith("watchos_simulator") || konanName == "watchos_x64" -> "watchOS"
     else -> null
 }
 

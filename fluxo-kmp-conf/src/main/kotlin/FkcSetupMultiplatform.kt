@@ -11,7 +11,6 @@ import fluxo.conf.dsl.container.impl.kotlinSupport
 import fluxo.conf.dsl.fluxoConfiguration
 import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION_STRING
 import fluxo.conf.impl.kotlin.appleSimulatorPlatform
-import fluxo.conf.impl.kotlin.isAppleTargetName
 import fluxo.conf.impl.kotlin.isSimulatorTestTask
 import fluxo.conf.impl.kotlin.simctlReportsRuntime
 import fluxo.conf.impl.withType
@@ -117,13 +116,16 @@ public fun KotlinMultiplatformExtension.setupBackgroundNativeTests() {
 internal fun KotlinMultiplatformExtension.skipAppleTestsHostCannotRun() {
     targets.withType<KotlinNativeTargetWithTests<*>> {
         val targetName = name
-        if (!isAppleTargetName(targetName)) return@withType
+        // By the compiler's own target, never the target's name: a consumer may name a target
+        // anything (`macosArm64("native")`), and a newer Kotlin's Apple family needs no change here.
+        val konan = konanTarget
+        if (!konan.family.isAppleFamily) return@withType
         val targetId = targetName.replaceFirstChar { it.uppercase() }
         project.tasks.configureEach {
             if (isSimulatorTestTask(name, targetName, targetId)) {
                 onlyIf("full Xcode (xcrun xcodebuild) for $targetName tests") { hasXcode() }
                 onlyIf("available simulator runtime for $targetName") {
-                    hasRunnableAppleSimulatorRuntime(targetName)
+                    hasRunnableAppleSimulatorRuntime(konan.name)
                 }
             }
         }
@@ -158,8 +160,8 @@ private fun hasXcode(): Boolean = xcodeAvailable
 // can't change mid-build. Pure task/platform/output logic lives in `AppleSimulatorProbe.kt`.
 private val appleSimulatorRuntimeCache = ConcurrentHashMap<String, Boolean>()
 
-private fun hasRunnableAppleSimulatorRuntime(targetName: String): Boolean {
-    val platform = appleSimulatorPlatform(targetName) ?: return true
+private fun hasRunnableAppleSimulatorRuntime(konanTargetName: String): Boolean {
+    val platform = appleSimulatorPlatform(konanTargetName) ?: return true
     // `computeIfAbsent`, not `getOrPut`: the latter is get-then-put and would fork `simctl` more than
     // once per platform under concurrent native-test configuration; this guarantees a single probe.
     return appleSimulatorRuntimeCache.computeIfAbsent(platform) {
