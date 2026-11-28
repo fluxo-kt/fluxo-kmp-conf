@@ -191,4 +191,16 @@ internal interface FluxoConfigurationExtensionAndroidImpl :
         get() = androidUnitTestsReturnDefaultValuesProp.orNull
             ?: parent?.androidUnitTestsReturnDefaultValues ?: false
         set(value) = androidUnitTestsReturnDefaultValuesProp.set(value)
+
+    @get:Input
+    val playDeclaredPermissionsProp: SetProperty<String>
+    override var playDeclaredPermissions: Set<String>
+        get() = playDeclaredPermissionsProp.orNull ?: parent?.playDeclaredPermissions.orEmpty()
+        set(value) = playDeclaredPermissionsProp.set(value)
+
+    @get:Input
+    val verifyPlayPermissionsProp: Property<Boolean>
+    override var verifyPlayPermissions: Boolean
+        get() = verifyPlayPermissionsProp.orNull ?: parent?.verifyPlayPermissions ?: true
+        set(value) = verifyPlayPermissionsProp.set(value)
 }

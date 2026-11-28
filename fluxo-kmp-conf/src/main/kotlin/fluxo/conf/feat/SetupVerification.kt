@@ -8,6 +8,7 @@ import fluxo.conf.dsl.impl.ConfigurationType
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.android.ANDROID_APP_PLUGIN_ID
 import fluxo.conf.impl.android.ANDROID_LIB_PLUGIN_ID
+import fluxo.conf.impl.android.setupPlayPermissionsCheck
 import fluxo.conf.impl.android.withKmpAndroidLibPlugin
 import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.namedCompat
@@ -44,6 +45,12 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
     // `KotlinMultiplatformAndroidLibraryExtension.lint` and routed through `setupKmpAndroidLint`.
     withAnyPlugin(ANDROID_LIB_PLUGIN_ID, ANDROID_APP_PLUGIN_ID) {
         setupAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
+    }
+    // Judges what ships to Play, so it needs only verification on, never a compile.
+    if (!testsDisabled && conf.verifyPlayPermissions) {
+        withAnyPlugin(ANDROID_APP_PLUGIN_ID) {
+            setupPlayPermissionsCheck(conf.playDeclaredPermissions, ctx.mergeLintTask)
+        }
     }
     withKmpAndroidLibPlugin(ctx) {
         setupKmpAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)

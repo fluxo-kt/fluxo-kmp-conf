@@ -60,6 +60,11 @@ internal abstract class MergeSarifTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val strictInput: ConfigurableFileCollection
 
+    /** [PlayDeclaredPermissionsTask] reports: each finding fails the build with its own fix. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val playPermissionInput: ConfigurableFileCollection
+
     /** Lint baselines of modules with `verifyLintBaseline` ([lintBaselineFailure]). */
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -92,6 +97,8 @@ internal abstract class MergeSarifTask : DefaultTask() {
                 it["level"] != "note" && it["level"] != "none"
             }
             if (strict.isNotEmpty()) add(lintIssuesFailure(strict))
+            val play = findings(playPermissionInput.files.parse(), ruleId = null, skip = null) { true }
+            if (play.isNotEmpty()) add(playPermissionsFailure(play))
             baselines.files.filter { it.isFile }.mapNotNullTo(this, ::lintBaselineFailure)
             for ((path, rules) in detektBaselineRules.get()) {
                 val file = File(path).takeIf { it.isFile } ?: continue
@@ -173,6 +180,12 @@ internal fun findings(
         "$rule$path:$line: ${result.obj("message")?.get("text")?.toString().orEmpty()}"
     }
     .distinct()
+
+private fun playPermissionsFailure(findings: List<String>): String = buildString {
+    appendLine("Google Play accepts these permissions only with a Play Console declaration:")
+    findings.forEach { appendLine("  $it") }
+    append("Each line names the policy page and the fix; the variant task in the path wrote it.")
+}
 
 private fun lintIssuesFailure(findings: List<String>): String = buildString {
     val issues = if (findings.size == 1) "1 issue" else "${findings.size} issues"

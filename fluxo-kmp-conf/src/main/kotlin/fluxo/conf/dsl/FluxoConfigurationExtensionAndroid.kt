@@ -195,4 +195,27 @@ public interface FluxoConfigurationExtensionAndroid {
      * Inherited from the parent project if not set.
      */
     public var androidUnitTestsReturnDefaultValues: Boolean
+
+    /**
+     * Permissions the app keeps although Google Play accepts them only with a Play Console
+     * declaration (background location, SMS and Call Log, All files access, accessibility,
+     * package installs, Health Connect, precise location from 2027-01-27), once that declaration
+     * is submitted. `check` fails, once at the end of the build, for each such permission in a
+     * verified app variant's merged manifest that isn't listed here, since Play rejects the
+     * release otherwise, and it may come from a dependency's manifest.
+     * Example: `setOf("android.permission.ACCESS_BACKGROUND_LOCATION")`.
+     *
+     * Inherited from the parent project if not set.
+     * @see verifyPlayPermissions
+     */
+    public var playDeclaredPermissions: Set<String>
+
+    /**
+     * Whether `check` judges app variants' merged manifests for the permissions in
+     * [playDeclaredPermissions]' description. `true` by default; `false` for an app not
+     * distributed on Google Play.
+     *
+     * Inherited from the parent project if not set.
+     */
+    public var verifyPlayPermissions: Boolean
 }
