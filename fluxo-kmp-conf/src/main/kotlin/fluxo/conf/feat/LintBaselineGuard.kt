@@ -61,7 +61,7 @@ internal fun lintBaselineIssueIds(file: File): List<String> {
  * them while re-baselining, so they never reach the file. A baseline left empty is deleted, as
  * Lint itself does when it finds nothing.
  */
-internal fun dropNeverBaselined(file: File) {
+internal fun dropNeverBaselined(file: File, extra: Set<String> = emptySet()) {
     if (!file.isFile) return
     val factory = DocumentBuilderFactory.newInstance().apply {
         setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
@@ -69,7 +69,7 @@ internal fun dropNeverBaselined(file: File) {
     val doc = factory.newDocumentBuilder().parse(file)
     val issues = doc.getElementsByTagName("issue")
     val dropped = (0 until issues.length).map { issues.item(it) }
-        .filter { it.attributes.getNamedItem("id").nodeValue in CRASH_CLASS + TRANSLATION_GAP }
+        .filter { it.attributes.getNamedItem("id").nodeValue in CRASH_CLASS + TRANSLATION_GAP + extra }
     dropped.forEach { it.parentNode.removeChild(it) }
     when {
         dropped.isEmpty() -> Unit
@@ -91,7 +91,12 @@ internal fun dropNeverBaselined(file: File) {
  * must stay one entry, but Lint can report one issue twice within a variant (two references on
  * one line), and a baseline one entry short fails `check` on code nobody touched.
  */
-internal fun mergeLintBaselines(parts: List<File>, output: File, dropNeverBaseline: Boolean) {
+internal fun mergeLintBaselines(
+    parts: List<File>,
+    output: File,
+    dropNeverBaseline: Boolean,
+    extra: Set<String> = emptySet(),
+) {
     val builder = DocumentBuilderFactory.newInstance().apply {
         setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
     }.newDocumentBuilder()
@@ -123,7 +128,7 @@ internal fun mergeLintBaselines(parts: List<File>, output: File, dropNeverBaseli
     TransformerFactory.newInstance().newTransformer().apply {
         setOutputProperty(OutputKeys.INDENT, "yes")
     }.transform(DOMSource(doc), StreamResult(output))
-    if (dropNeverBaseline) dropNeverBaselined(output)
+    if (dropNeverBaseline) dropNeverBaselined(output, extra)
 }
 
 /** Id, message and every location in order: two findings may differ only in a secondary one. */
@@ -140,12 +145,13 @@ private fun issueIdentity(issue: Element): String {
 }
 
 /** Why [file] must not be committed as it is, one fix per class of issue; `null` when it may. */
-internal fun lintBaselineFailure(file: File): String? {
+internal fun lintBaselineFailure(file: File, extra: Set<String> = emptySet()): String? {
     val ids = lintBaselineIssueIds(file).toSet()
+    val declared = ids.intersect(extra - CRASH_CLASS - UPSTREAM_VERSION - TRANSLATION_GAP).sorted()
     val crash = ids.intersect(CRASH_CLASS).sorted()
     val upstream = ids.intersect(UPSTREAM_VERSION).sorted()
     val gaps = ids.intersect(TRANSLATION_GAP).sorted()
-    if (crash.isEmpty() && upstream.isEmpty() && gaps.isEmpty()) return null
+    if (crash.isEmpty() && upstream.isEmpty() && gaps.isEmpty() && declared.isEmpty()) return null
     return buildString {
         append("Lint baseline ").append(file).append(" hides issues a baseline must not hold:\n")
         if (crash.isNotEmpty()) {
@@ -158,6 +164,10 @@ internal fun lintBaselineFailure(file: File): String? {
             append("version, so the entry stops matching when upstream releases. Delete the ")
             append("entries; set `<issue id=\"…\" severity=\"ignore\"/>` in lint.xml to silence ")
             append("them.\n")
+        }
+        if (declared.isNotEmpty()) {
+            append("  - ").append(declared).append(": the project declared these never ")
+            append("baselined (lintRulesNeverBaselined). Fix each finding, then delete the entries.\n")
         }
         if (gaps.isNotEmpty()) {
             append("  - ").append(gaps).append(": translate the string or mark it ")

@@ -70,6 +70,10 @@ internal abstract class MergeSarifTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val baselines: ConfigurableFileCollection
 
+    /** Each Lint baseline's path → its `lintRulesNeverBaselined` ([lintBaselineFailure]). */
+    @get:Input
+    abstract val lintBaselineRules: MapProperty<String, List<String>>
+
     /** Detekt baselines of modules declaring `detektRulesNeverBaselined`, tracked for changes. */
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -99,7 +103,10 @@ internal abstract class MergeSarifTask : DefaultTask() {
             if (strict.isNotEmpty()) add(lintIssuesFailure(strict))
             val play = findings(playPermissionInput.files.parse(), ruleId = null, skip = null) { true }
             if (play.isNotEmpty()) add(playPermissionsFailure(play))
-            baselines.files.filter { it.isFile }.mapNotNullTo(this, ::lintBaselineFailure)
+            val lintRules = lintBaselineRules.get()
+            baselines.files.filter { it.isFile }.mapNotNullTo(this) {
+                lintBaselineFailure(it, lintRules[it.path].orEmpty().toSet())
+            }
             for ((path, rules) in detektBaselineRules.get()) {
                 val file = File(path).takeIf { it.isFile } ?: continue
                 detektBaselineFailure(file, rules.toSet())?.let(::add)

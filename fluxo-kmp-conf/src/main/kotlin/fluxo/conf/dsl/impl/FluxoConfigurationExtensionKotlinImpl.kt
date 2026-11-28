@@ -438,6 +438,12 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         set(value) = detektRulesNeverBaselinedProp.set(value)
 
     @get:Input
+    val lintRulesNeverBaselinedProp: SetProperty<String>
+    override var lintRulesNeverBaselined: Set<String>
+        get() = lintRulesNeverBaselinedProp.orNull ?: parent?.lintRulesNeverBaselined.orEmpty()
+        set(value) = lintRulesNeverBaselinedProp.set(value)
+
+    @get:Input
     val verifyAndroidApiFloorProp: Property<Boolean>
     override var verifyAndroidApiFloor: Boolean
         get() = verifyAndroidApiFloorProp.orNull ?: parent?.verifyAndroidApiFloor ?: false

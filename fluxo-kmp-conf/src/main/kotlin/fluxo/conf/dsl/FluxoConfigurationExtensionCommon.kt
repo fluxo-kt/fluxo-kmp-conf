@@ -164,6 +164,19 @@ public interface FluxoConfigurationExtensionCommon {
     public var detektRulesNeverBaselined: Set<String>
 
     /**
+     * Android Lint issue ids (e.g. `MissingPermission`) whose findings must be fixed, never
+     * accepted into the module's `lint-baseline.xml`, on top of the runtime-failure and
+     * translation ids fluxo never baselines (see [verifyLintBaseline]). `updateLintBaseline`
+     * drops them from the regenerated baseline, and `check` (root `mergeLintSarif`) fails, listing
+     * them, when a committed baseline still holds one. Add an id once its findings are fixed, so
+     * the debt can only shrink.
+     *
+     * Inherited from the parent project if not set.
+     * Default value: empty.
+     */
+    public var lintRulesNeverBaselined: Set<String>
+
+    /**
      * Flag for a Kotlin/JVM module whose code ships inside Android apps: `check` then runs
      * Android Lint's `NewApi` on it at [androidMinSdk][FluxoConfigurationExtensionAndroid.androidMinSdk],
      * catching JDK methods Android added later (they compile, then crash on older devices). Leave

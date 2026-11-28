@@ -67,6 +67,9 @@ internal abstract class FluxoConfigurationExtensionImpl
         // A collection property reads as empty, never absent, until set, which would hide the
         // parent's value: without its empty-set convention, unset means absent.
         detektRulesNeverBaselinedProp.unsetConvention()
+        lintRulesNeverBaselinedProp.unsetConvention()
+        playDeclaredPermissionsProp.unsetConvention()
+        androidResourceConfsProp.unsetConvention()
     }
 
 

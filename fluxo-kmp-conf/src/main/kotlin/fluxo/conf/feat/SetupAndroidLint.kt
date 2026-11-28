@@ -133,10 +133,14 @@ internal fun Project.wireAndroidLintTaskGraph(
     if (conf.verifyLintBaseline) {
         // Judged by the root `mergeLintSarif` with every other Lint verdict, once, at the end.
         val baseline = layout.projectDirectory.file(BASELINE_FILE_NAME)
-        conf.ctx.mergeLintTask?.configure { baselines.from(baseline) }
+        val extra = conf.lintRulesNeverBaselined.sorted()
+        conf.ctx.mergeLintTask?.configure {
+            baselines.from(baseline)
+            lintBaselineRules.put(baseline.asFile.path, extra)
+        }
     }
     if (conf.ctx.hasStartTaskCalled(BASELINE_LINT_TASK_NAME)) {
-        wireLintBaselineMerge(dropNeverBaselined = conf.verifyLintBaseline)
+        wireLintBaselineMerge(conf.verifyLintBaseline, conf.lintRulesNeverBaselined)
     }
 
     val variants = (ignoredBuildTypes + ignoredFlavors)
@@ -176,14 +180,14 @@ internal fun Project.wireAndroidLintTaskGraph(
  * output, so the updates run one after another; each copies its result aside, and a finalizer
  * unions the copies into the committed baseline ([mergeLintBaselines]).
  */
-private fun Project.wireLintBaselineMerge(dropNeverBaselined: Boolean) {
+private fun Project.wireLintBaselineMerge(dropNeverBaselined: Boolean, extra: Set<String>) {
     val baselineFile = layout.projectDirectory.file(BASELINE_FILE_NAME).asFile
     val partsDir = layout.buildDirectory.dir("intermediates/fluxo/lint-baseline").get().asFile
     val merge = tasks.register("mergeLintBaselines") {
         description = "Unions the baselines of every variant's updateLintBaseline (Fluxo task)."
         doLast {
             val parts = partsDir.listFiles().orEmpty().filter { it.extension == "xml" }
-            mergeLintBaselines(parts.sorted(), baselineFile, dropNeverBaselined)
+            mergeLintBaselines(parts.sorted(), baselineFile, dropNeverBaselined, extra)
             parts.forEach { it.delete() }
         }
     }
