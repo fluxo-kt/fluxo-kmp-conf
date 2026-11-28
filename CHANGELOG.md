@@ -1,7 +1,7 @@
 # Changelog [^1]
 
 
-## [Unreleased]
+## [0.20.0] - 2026-11-28
 
 ### Added
 - New `detektRulesProject` (inherited): the path of the build's own Detekt rules module (e.g. `":detekt-rules"`). fluxo adds it to `detektPlugins` of every other module, so custom rules run in every Detekt task without a line per module.
@@ -697,6 +697,7 @@ _Stabilization release._
 
 ## Notes
 
+[0.20.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.20.0
 [0.19.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.19.0
 [0.18.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.18.0
 [0.17.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.17.0
