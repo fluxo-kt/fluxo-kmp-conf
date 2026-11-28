@@ -20,8 +20,8 @@ import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.the
 import fluxo.log.e
 import fluxo.log.l
-import fluxo.log.w
 import fluxo.log.logDecision
+import fluxo.log.w
 import fluxo.vc.onLibrary
 import fluxo.vc.onVersion
 import org.gradle.api.Project
