@@ -32,6 +32,16 @@ internal class MergeSarifTest {
         assertEquals(listOf("app/A.kt:7: msg", "lib/B.kt:7: msg"), found)
     }
 
+    @Test
+    fun `an upstream release never fails the gate, whatever severity it reached the report with`() {
+        // Error level, as when a Lint run reads no informational setting for it (a CI failure).
+        val found = strictLintFindings(
+            listOf(report("NewerVersionAvailable", "s.gradle.kts", "UnusedResources", "a.xml")()),
+            skip = null,
+        )
+        assertEquals(listOf("UnusedResources: a.xml:7: msg"), found)
+    }
+
     /** A Lint-shaped SARIF report with two results whose rules are numbered in this order. */
     @Suppress("UNCHECKED_CAST")
     private fun report(rule0: String, path0: String, rule1: String, path1: String) = {

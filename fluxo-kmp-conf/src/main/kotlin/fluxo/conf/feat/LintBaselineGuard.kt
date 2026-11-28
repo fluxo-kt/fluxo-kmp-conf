@@ -36,7 +36,7 @@ private val CRASH_CLASS = setOf(
  * so the entry stops matching on the day upstream releases and the build fails with no change in
  * the code. Fluxo already disables them while re-baselining; this catches older baselines.
  */
-private val UPSTREAM_VERSION = setOf(
+internal val LINT_UPSTREAM_VERSION_IDS = setOf(
     "GradleDependency",
     "NewerVersionAvailable",
     "AndroidGradlePluginVersion",
@@ -148,9 +148,10 @@ private fun issueIdentity(issue: Element): String {
 /** Why [file] must not be committed as it is, one fix per class of issue; `null` when it may. */
 internal fun lintBaselineFailure(file: File, extra: Set<String> = emptySet()): String? {
     val ids = lintBaselineIssueIds(file).toSet()
-    val declared = ids.intersect(extra - CRASH_CLASS - UPSTREAM_VERSION - TRANSLATION_GAP).sorted()
+    val builtIn = CRASH_CLASS + LINT_UPSTREAM_VERSION_IDS + TRANSLATION_GAP
+    val declared = ids.intersect(extra - builtIn).sorted()
     val crash = ids.intersect(CRASH_CLASS).sorted()
-    val upstream = ids.intersect(UPSTREAM_VERSION).sorted()
+    val upstream = ids.intersect(LINT_UPSTREAM_VERSION_IDS).sorted()
     val gaps = ids.intersect(TRANSLATION_GAP).sorted()
     if (listOf(crash, upstream, gaps, declared).all { it.isEmpty() }) return null
     return buildString {

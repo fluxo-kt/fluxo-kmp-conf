@@ -47,12 +47,6 @@ private val CONFIG_FILE_NAMES = arrayOf(
     LINT_XML_CONFIG_FILE_NAME, // "lint.xml"
 )
 
-private val VERSION_CHECKS = arrayOf(
-    "GradleDependency",
-    "NewerVersionAvailable",
-    "AndroidGradlePluginVersion",
-)
-
 internal fun FluxoKmpConfContext.registerLintMergeRootTask(): TaskProvider<MergeSarifTask>? {
     if (testsDisabled) return null
     return rootProject.tasks.registerCompat<MergeSarifTask>(MERGE_LINT_TASK_NAME) {
@@ -307,7 +301,7 @@ internal fun Lint.configureAndroidLintExtension(
     }
     if (!hasConfig) {
         if (!reBaseline) {
-            informational += VERSION_CHECKS
+            informational += LINT_UPSTREAM_VERSION_IDS
         }
         // fatal += "KotlincFE10"
         // disable += "UnknownIssueId"
@@ -324,7 +318,7 @@ internal fun Lint.configureAndroidLintExtension(
     // sources; here it only resolves every call's receiver, extra Kotlin analysis per module.
     disable += "UElementAsPsi"
     if (reBaseline) {
-        disable += VERSION_CHECKS
+        disable += LINT_UPSTREAM_VERSION_IDS
     }
 
     // Off, so every module's Lint runs and reports; the root `mergeLintSarif`, last in `check`,

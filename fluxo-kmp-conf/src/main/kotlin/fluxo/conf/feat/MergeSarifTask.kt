@@ -95,11 +95,7 @@ internal abstract class MergeSarifTask : DefaultTask() {
             val newApi = if (failOnNewApi.get()) findings(reports, NEW_API) else emptyList()
             if (newApi.isNotEmpty()) add(newApiFailure(newApi))
             val skip = if (failOnNewApi.get()) NEW_API else null
-            // Informational issues (SARIF `note`, e.g. the version-availability checks fluxo
-            // marks informational) are reports, never failures.
-            val strict = findings(strictInput.files.parse(), ruleId = null, skip = skip) {
-                it["level"] != "note" && it["level"] != "none"
-            }
+            val strict = strictLintFindings(strictInput.files.parse(), skip)
             if (strict.isNotEmpty()) add(lintIssuesFailure(strict))
             val playReports = playPermissionInput.files.parse()
             val play = findings(playReports, ruleId = null, skip = null) { true }
@@ -168,6 +164,18 @@ internal fun mergeSarif(reports: List<Json>): Json {
     merged["runs"] = listOf(run)
     return merged
 }
+
+/**
+ * The Lint findings that fail `check`. Informational issues (SARIF `note`/`none`) are reports.
+ * Upstream-version issues ([LINT_UPSTREAM_VERSION_IDS]) never fail it, whatever severity reaches
+ * the report: they turn red the day a dependency releases, with no change in the code, so a gate
+ * counting them fails builds nobody broke. A Lint run that misses fluxo's informational setting
+ * (a consumer `lint.xml`, a Lint path that reads none) still only reports them.
+ */
+internal fun strictLintFindings(reports: List<Json>, skip: String?): List<String> =
+    findings(reports, ruleId = null, skip = skip) {
+        it["level"] != "note" && it["level"] != "none" && it["ruleId"] !in LINT_UPSTREAM_VERSION_IDS
+    }
 
 /**
  * `path:line: message` of each [ruleId] result (every result when `null`), once: debug and
