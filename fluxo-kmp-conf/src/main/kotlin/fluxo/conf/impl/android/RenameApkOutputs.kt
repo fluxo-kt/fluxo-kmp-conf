@@ -18,7 +18,10 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 import org.gradle.workers.WorkAction
 import org.gradle.workers.WorkParameters
 import org.gradle.workers.WorkerExecutor
@@ -47,6 +50,9 @@ internal fun Project.renameApkOutputs() {
     }
 }
 
+// Caching would be unsound and no cheaper: the AGP transformation request that decides the output
+// names is not a tracked input, and restoring the cached APKs costs as much as copying them.
+@DisableCachingByDefault(because = "Copies APKs; a cache entry would cost as much as the copy")
 internal abstract class RenameApkOutputsTask @Inject constructor(
     private val workers: WorkerExecutor,
 ) : DefaultTask() {
@@ -58,7 +64,9 @@ internal abstract class RenameApkOutputsTask @Inject constructor(
     abstract val transformationRequest:
         Property<ArtifactTransformationRequest<RenameApkOutputsTask>>
 
+    // Relative: AGP finds each APK through output-metadata.json by its name inside this directory.
     @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val inputApkDirectory: DirectoryProperty
 
     @get:OutputDirectory
