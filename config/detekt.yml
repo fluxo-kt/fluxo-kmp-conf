@@ -29,6 +29,8 @@ complexity:
     ignoreDefaultParameters: true
   TooManyFunctions:
     ignoreDeprecated: true
+    # Test exemption by directory: see naming.FunctionNaming.excludes.
+    excludes: ['**/test/**', '**/*Test/**']
     ignoreOverridden: true
     ignoreAnnotatedFunctions: ['Preview']
 
@@ -45,6 +47,11 @@ naming:
     - '**/build/generated/**'
   FunctionNaming:
     ignoreAnnotated: ['Composable']
+    # Detekt exempts tests by directory, and its default list names only `test`, `androidTest`,
+    # `commonTest`, `jvmTest`…; a custom suite (`shrinkerTest`, `compatibilityTest`) would lose the
+    # exemption. `*Test` covers every test source set by the Gradle naming convention. Setting
+    # `excludes` replaces the default list, so `test` is repeated.
+    excludes: ['**/test/**', '**/*Test/**']
   NoNameShadowing:
     # False positives with SAM receiver usage
     active: false
