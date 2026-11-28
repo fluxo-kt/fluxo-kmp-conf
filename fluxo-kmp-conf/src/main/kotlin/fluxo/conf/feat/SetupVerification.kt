@@ -35,6 +35,7 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
     if (conf.enableDetekt) {
         setupDetekt(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
     }
+    warnOnModuleDetektConfigThatNeverRuns(conf)
 
     // The AGP-9 KMP+Android plugin (`com.android.kotlin.multiplatform.library`) does NOT
     // register a top-level `android` Gradle extension — `setupAndroidLint` configures lint via

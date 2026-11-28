@@ -23,6 +23,7 @@ import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.withType
 import fluxo.log.l
 import fluxo.log.logDecision
+import fluxo.log.w
 import fluxo.vc.onLibrary
 import io.github.detekt.gradle.DetektKotlinCompilerPlugin
 import io.gitlab.arturbosch.detekt.Detekt
@@ -615,6 +616,31 @@ private fun Project.capDetekt2KotlinVersions() {
                 }
         }
     }
+}
+
+/**
+ * Warns when a module's own `detekt.yml` can never apply: fluxo sets up no Detekt there
+ * (`enableDetekt = false`, or verification off), and the module applies no Detekt plugin itself,
+ * so its rules silently never run while the build stays green. Silent when the module applies
+ * Detekt (its rules then run) or when tests are off for the whole build, a deliberate switch.
+ * A root `config/detekt` file is not judged here: other modules may use it, and reading their
+ * settings is cross-project access.
+ */
+internal fun Project.warnOnModuleDetektConfigThatNeverRuns(conf: FluxoConfigurationExtensionImpl) {
+    val cause = when {
+        conf.ctx.testsDisabled -> return
+        !conf.enableDetekt -> "enableDetekt = false"
+        !conf.setupVerification -> "setupVerification is off"
+        else -> return
+    }
+    val config = layout.projectDirectory.file("detekt.yml").asFile
+    if (!config.isFile || (DETEKT1_IDS + DETEKT2_IDS).any(pluginManager::hasPlugin)) return
+    logger.w(
+        "Module '$path' has ${config.name}, but no Detekt runs here ($cause), so its rules are " +
+            "never applied while the build passes. To run them, turn Detekt on for this module " +
+            "(enableDetekt and setupVerification in fluxoConfiguration) or apply the Detekt " +
+            "plugin in its plugins block; if the module is not to be analysed, delete the file.",
+    )
 }
 
 /**
