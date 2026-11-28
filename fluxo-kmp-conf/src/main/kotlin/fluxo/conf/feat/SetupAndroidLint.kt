@@ -215,7 +215,9 @@ private fun Project.configureAndroidLintTasks(
 
     val taskName = name
     val mergeLintTask = conf.ctx.mergeLintTask
-    if (mergeLintTask != null && taskName.startsWith("lintReport")) {
+    // A skipped variant's task is disabled above, but depending on it would still compile that
+    // variant, so it stays out of the merge.
+    if (mergeLintTask != null && enabled && taskName.startsWith("lintReport")) {
         if (SHOW_DEBUG_LOGS) {
             logger.v("Setup merging of sarif Lint reports for task $taskName")
         }
