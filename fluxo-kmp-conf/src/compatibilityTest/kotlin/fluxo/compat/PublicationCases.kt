@@ -4,6 +4,7 @@ import java.nio.file.Path
 import kotlin.io.path.appendText
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
+import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.TaskOutcome
 
 /**
@@ -121,31 +122,56 @@ internal fun runDuplicateCoordinatesCase(row: Map<String, String>, tempDir: Path
 
 /**
  * Sigstore (`dev.sigstore.sign`) signs every publication in its publish chain and needs an OIDC
- * identity, so a release `publishToMavenLocal` must skip the sign task, under the configuration
- * cache, instead of asking for one. The GitHub OIDC variables point at a closed local port: a sign
- * task that runs fails at once instead of opening a browser.
+ * identity. A release publish to Maven Local or a `file:` repository must skip the sign tasks,
+ * under the configuration cache, instead of asking for one; an upload elsewhere must sign. The
+ * upload is requested by abbreviation (`pAPTRR`), which a gate reading requested task names
+ * would take for no upload and ship unsigned. The GitHub OIDC variables point at a closed local
+ * port, so a sign task that runs fails at once instead of opening a browser.
  */
 internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
-    val result = runConsumerCase(
+    fun case(tasks: List<String>, expectFailure: List<String>) = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-sigstore-gate",
         projectDir = tempDir.resolve(row.getValue("id") + "-sigstore-gate"),
-        tasks = listOf("publishToMavenLocal"),
+        tasks = tasks,
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
+        expectFailure = expectFailure,
         environment = mapOf(
             "ACTIONS_ID_TOKEN_REQUEST_URL" to "http://127.0.0.1:9/token",
             "ACTIONS_ID_TOKEN_REQUEST_TOKEN" to "compat",
         ),
     ) { projectDir ->
+        val repositories = """
+
+            publishing.repositories {
+                maven(layout.buildDirectory.dir("repo")) { name = "localDir" }
+                maven("http://127.0.0.1:9/repo") {
+                    name = "remote"
+                    isAllowInsecureProtocol = true
+                }
+            }
+        """.trimIndent()
         val script = publicationBuildScript(row)
             .replace("plugins {", "plugins {\n    id(\"dev.sigstore.sign\") version \"2.3.0\"")
             .replace("group = \"compat\"", "group = \"compat\"\nversion = \"1.0.0\"")
-        projectDir.resolve("build.gradle.kts").writeText(script)
+        projectDir.resolve("build.gradle.kts").writeText(script + "\n" + repositories)
         writeKotlinJvmSources(projectDir)
     }
-    val sign = result.tasks.filter { it.path.startsWith(":sigstoreSign") }
-    check(sign.isNotEmpty() && sign.all { it.outcome == TaskOutcome.SKIPPED }) {
-        "Sigstore sign tasks must be skipped on a local publish: $sign\n${result.output}"
+
+    fun signOutcomes(result: BuildResult) =
+        result.tasks.filter { it.path.startsWith(":sigstoreSign") }.map { it.outcome }
+
+    val local = case(
+        listOf("publishToMavenLocal", "publishAllPublicationsToLocalDirRepository"),
+        expectFailure = emptyList(),
+    )
+    check(signOutcomes(local).let { it.isNotEmpty() && it.all { o -> o == TaskOutcome.SKIPPED } }) {
+        "Sigstore sign tasks must be skipped on a local publish: ${signOutcomes(local)}\n" +
+            local.output
+    }
+    val remote = case(listOf("pAPTRR"), expectFailure = listOf(":sigstoreSign"))
+    check(TaskOutcome.FAILED in signOutcomes(remote)) {
+        "Sigstore must sign a release upload: ${signOutcomes(remote)}\n${remote.output}"
     }
 }
