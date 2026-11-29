@@ -35,7 +35,11 @@ internal fun Project.rejectDevVersionInRelease() {
         tasks.matching { it.name in guarded }.configureEach {
             doFirst {
                 val version = versionName.orNull.orEmpty()
-                if (DEV_VERSION.containsMatchIn(version)) {
+                // Any `-dev…` part counts (`-dev3`, `-develop`): a development build name is
+                // what matters, and no release names itself `-device`.
+                val dev = version.contains("-snapshot", ignoreCase = true) ||
+                    version.contains("-dev", ignoreCase = true)
+                if (dev) {
                     throw GradleException(
                         "'$name' is a store build, but its versionName \"$version\" names " +
                             "a development build, so its artifact must not ship. Set a release " +
@@ -46,6 +50,3 @@ internal fun Project.rejectDevVersionInRelease() {
         }
     }
 }
-
-/** `-SNAPSHOT` or `-dev` as a whole suffix part: `1.0-dev3` matches, `1.0-device` does not. */
-private val DEV_VERSION = Regex("-(snapshot|dev)(?![a-z])", RegexOption.IGNORE_CASE)
