@@ -21,8 +21,10 @@ import org.gradle.api.Project
  * consumer's script set it. The version is read when packaging runs, because a consumer or
  * another plugin may still set it from `onVariants`.
  */
-internal fun Project.guardReleasePackaging(rejectDevVersion: Boolean, blockers: List<String>) {
-    if (!rejectDevVersion && blockers.isEmpty()) return
+internal fun Project.guardReleasePackaging(
+    rejectDevVersion: () -> Boolean,
+    blockers: () -> List<String>,
+) {
     val components = extensions.findByType(ApplicationAndroidComponentsExtension::class.java)
         ?: return
     var shipping = false
@@ -31,19 +33,24 @@ internal fun Project.guardReleasePackaging(rejectDevVersion: Boolean, blockers: 
     }
     components.onVariants { variant ->
         if (!shipping || variant.buildType != RELEASE) return@onVariants
+        // Read here, after the script: a blocker declared after `fkcSetup*()` still counts.
+        // Plain values only, as the task action is serialised by the configuration cache.
+        val reject = rejectDevVersion()
+        val blockerList = blockers()
+        if (!reject && blockerList.isEmpty()) return@onVariants
         val versionName = variant.outputs.firstOrNull()?.versionName
         val name = variant.name
         val guarded = packagingTaskNames(name)
         tasks.matching { it.name in guarded }.configureEach {
             doFirst {
                 // Every problem in one failure: fixing one only to meet the next costs a build.
-                val problems = blockers.toMutableList()
+                val problems = blockerList.toMutableList()
                 val version = versionName?.orNull.orEmpty()
                 // Any `-dev…` part counts (`-dev3`, `-develop`): a development build name is
                 // what matters, and no release names itself `-device`.
                 val isDev = version.contains("-snapshot", ignoreCase = true) ||
                     version.contains("-dev", ignoreCase = true)
-                if (rejectDevVersion && isDev) {
+                if (reject && isDev) {
                     problems += "versionName \"$version\" names a development build " +
                         "(set a release versionName)"
                 }

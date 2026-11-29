@@ -170,8 +170,8 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
         )
         if (conf.androidApkNaming) project.renameApkOutputs()
         project.guardReleasePackaging(
-            rejectDevVersion = conf.androidRejectDevVersionInRelease,
-            blockers = conf.androidReleaseBlockers,
+            rejectDevVersion = { conf.androidRejectDevVersionInRelease },
+            blockers = { conf.androidReleaseBlockers },
         )
         project.uploadCrashlyticsNativeSymbolsWithPackaging()
     }

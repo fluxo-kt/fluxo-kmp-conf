@@ -133,9 +133,11 @@ internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path
                 else -> listOf()
             },
         ) { projectDir ->
-            val blockers = "androidReleaseBlockers = listOf(\"$BLOCKER\")"
+            // Declared after `fkcSetup*()`: a blocker must count wherever the script sets it.
+            val blockers = "extensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> " +
+                "{ androidReleaseBlockers = listOf(\"$BLOCKER\") }"
             projectDir.resolve("build.gradle.kts").writeText(
-                markerAndroidAppBuildScript(row, blockers) + "\n" + """
+                markerAndroidAppBuildScript(row) + "\n" + blockers + "\n" + """
                 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
                     defaultConfig.versionName = "1.0-SNAPSHOT"
                     buildTypes.getByName("release").signingConfig = signingConfigs.getByName("debug")
