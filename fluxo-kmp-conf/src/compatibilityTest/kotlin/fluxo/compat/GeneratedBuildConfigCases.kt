@@ -12,7 +12,8 @@ import kotlin.io.path.writeText
  * a literal (the quote would break the source), or if a lazy `Long` loses its type. BuildKonfig
  * also needs the `packageName` fluxo defaults from the namespace. Without a generator, the
  * build must warn that nothing generates them. A field declared after `fkcSetup*()` must
- * still reach gmazzo (fed lazily) and be reported under BuildKonfig (which merges first).
+ * still reach gmazzo (fed lazily) and be reported under BuildKonfig (which merges first). A
+ * field the root declares must reach the subproject's generated class.
  * BuildKonfig 0.24 pins KGP 2.4.20 and Gradle 8.14+, so it runs on the newest-Kotlin rows only.
  */
 internal fun runGeneratedBuildConfigCase(row: Map<String, String>, tempDir: Path) {
@@ -52,7 +53,9 @@ private fun writeGeneratorSubproject(row: Map<String, String>, root: Path, gener
     val fluxoPlugin = "id(\"${pluginId()}\") version \"${pluginVersion()}\""
     root.resolve("build.gradle.kts").writeText(
         "plugins {\n    $kotlinPlugin version \"${row.getValue("kgpVersion")}\" apply false\n" +
-            "    $fluxoPlugin\n}\n",
+            "    $fluxoPlugin\n}\n" +
+            // A parent's field reaches every module below it, BuildKonfig's early snapshot too.
+            "fluxoConfiguration { buildConfigField(\"ROOT\", true) }\n",
     )
     var script = markerKotlinJvmBuildScript(row)
         .replace("$kotlinPlugin version \"${row.getValue("kgpVersion")}\"", kotlinPlugin)
@@ -82,12 +85,13 @@ private enum class Generator(val plugin: String?, val use: String?) {
         // gmazzo's own package convention: `<group>.<project name>`.
         "import compat.lib.BuildConfig\n\n" +
             // LATE, declared after `fkcSetup*()`, still reaches gmazzo: its route is lazy.
-            "val fields = listOf(BuildConfig.QUOTED, BuildConfig.BIG, BuildConfig.LATE)",
+            "val fields = listOf(\n" +
+            "    BuildConfig.QUOTED, BuildConfig.BIG, BuildConfig.LATE, BuildConfig.ROOT,\n)",
     ),
     BUILDKONFIG(
         "id(\"com.codingfeline.buildkonfig\") version \"0.24.1\"",
         // fluxo's packageName convention: the namespace, here the group.
-        "val fields = listOf(BuildKonfig.QUOTED, BuildKonfig.BIG)",
+        "val fields = listOf(BuildKonfig.QUOTED, BuildKonfig.BIG, BuildKonfig.ROOT)",
     ),
     NONE(null, null),
 }
