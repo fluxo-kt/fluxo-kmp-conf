@@ -176,6 +176,7 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
         }
     }
     p.configureKotlinCheckSigningConfigurationTask()
+    p.setupDokkaSourceLinks(conf.githubProject, config.scmTag)
 
     // Reproducible builds setup, produce deterministic output.
     // https://docs.gradle.org/current/userguide/working_with_files.html#sec:reproducible_archives
