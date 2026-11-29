@@ -145,11 +145,23 @@ internal fun compatGradleUserHome(): Path {
  * task deletes before each run and after a green one (see the task's comment for why there and
  * not JUnit's `@TempDir`).
  */
-internal fun newCompatProjectsDir(): Path {
-    val root = Path.of(
-        checkNotNull(System.getProperty("fluxo.compat.projects.dir")) {
-            "fluxo.compat.projects.dir system property is missing"
-        },
-    )
-    return Files.createTempDirectory(Files.createDirectories(root), "case")
+internal fun newCompatProjectsDir(): Path =
+    Files.createTempDirectory(Files.createDirectories(compatProjectsRoot()), "case")
+
+/**
+ * The Android user home (`ANDROID_USER_HOME`: debug keystore, AGP analytics) every inner build
+ * gets, fresh per run because it lives under the projects root the task deletes. Inherited, it is
+ * the developer's `~/.android`, whose existing debug keystore made a fixture pass on every local
+ * run and fail on a fresh CI runner (AGP creates that keystore only for the `debug` config).
+ * Shared by the run's builds, not per build: an AGP daemon may cache the location after its first
+ * build, so per-build values would not hold anyway; what matters is that no host state leaks in.
+ */
+internal val compatAndroidUserHome: Path by lazy {
+    Files.createDirectories(compatProjectsRoot().resolve("android-user-home"))
 }
+
+private fun compatProjectsRoot(): Path = Path.of(
+    checkNotNull(System.getProperty("fluxo.compat.projects.dir")) {
+        "fluxo.compat.projects.dir system property is missing"
+    },
+)

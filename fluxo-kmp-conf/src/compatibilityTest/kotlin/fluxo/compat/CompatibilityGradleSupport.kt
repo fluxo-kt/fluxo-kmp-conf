@@ -82,7 +82,10 @@ internal fun compatRunner(
         .withProjectDir(projectDir.toFile())
         .withTestKitDir(gradleUserHome.toFile())
         .withGradleVersion(row.getValue("gradleVersion"))
-        .withEnvironment(sanitizedEnvironment() + TRIPWIRE_ENVIRONMENT + environment)
+        .withEnvironment(
+            sanitizedEnvironment() + TRIPWIRE_ENVIRONMENT +
+                ("ANDROID_USER_HOME" to compatAndroidUserHome.toString()) + environment,
+        )
         .withArguments(arguments + tripwireArguments(projectDir, row))
         .forwardOutput()
 }
