@@ -4,7 +4,7 @@
 ## [0.21.0] - 2026-11-28
 
 ### Changed
-- **breaking** `fkcSetupAndroidApp`, `fkcSetupAndroidLibrary`, `fkcSetupMultiplatform` and `fkcSetupIdeaPlugin` take `config` as their last parameter, as the other `fkcSetup*` functions already did, so a trailing lambda configures fluxo: `fkcSetupAndroidApp { androidApkNaming = true }` now works. Before, the trailing lambda went to the last block (`android`, `kotlin` or `extension`) and the call failed to compile. Calls with named arguments are unchanged; a call that passed one of those blocks as a trailing lambda must name it (`android = { … }`).
+- **breaking** `fkcSetupAndroidApp`, `fkcSetupAndroidLibrary`, `fkcSetupMultiplatform` and `fkcSetupIdeaPlugin` take `config` as their last parameter, as the other `fkcSetup*` functions already did, so a trailing lambda configures fluxo: `fkcSetupAndroidApp { androidApkNaming = true }` now works. Before, the trailing lambda configured the last block (`android`, `kotlin` or `extension`), so a fluxo setting written there failed to compile. Calls with named arguments are unchanged; a call that passed one of those blocks as a trailing lambda now fails to compile until it names it (`kotlin = { … }`).
 - **breaking** The version-catalog key `javaToolchain` no longer sets `javaLangTarget` (the bytecode target). Catalogs use that name for the JDK that compiles and runs tests, so a catalog with only `javaToolchain = "17"` silently got JVM target 17. Set `javaLangTarget` (or `jvmTarget`) to keep a target.
 
 ## [0.20.0] - 2026-11-28
