@@ -39,8 +39,55 @@ internal fun gradlePluginCases(row: Map<String, String>): List<Pair<String, (Pat
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
         cases += "publication" to { dir -> runPublicationWithoutVanniktechCase(row, dir) }
         cases += "snapshot" to { dir -> runSnapshotVersionCase(row, dir) }
+        cases += "portal-metadata" to { dir -> runPortalMetadataCase(row, dir) }
     }
     return cases
+}
+
+/**
+ * The Plugin Portal rejects a plugin without a namespaced id, display name, description,
+ * implementation class, tags, website or VCS URL, and plugin-publish checks that only inside
+ * `publishPlugins`, after the release tag. A published plugin module missing them must fail
+ * `checkPluginPortalMetadata` naming every field at once, and pass once all are set (fluxo
+ * derives the URLs from `githubProject`).
+ */
+private fun runPortalMetadataCase(row: Map<String, String>, tempDir: Path) {
+    fun run(complete: Boolean) = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-gradle-plugin-consumer",
+        projectDir = tempDir.resolve(row.getValue("id") + "-portal-" + complete),
+        tasks = listOf("checkPluginPortalMetadata"),
+        expectFailure = if (complete) emptyList() else listOf("Plugin Portal would reject"),
+        assertTasksSucceed = complete,
+    ) {
+        var script = gradlePluginBuildScript(row)
+            .replace("enablePublication = false", "publicationConfig()")
+        if (complete) {
+            script = script.replace(
+                "pluginClass = \"$PLUGIN_CLASS\")",
+                "pluginClass = \"$PLUGIN_CLASS\", displayName = \"Compat\", " +
+                    "tags = listOf(\"compat\"))",
+            ).replace(
+                "publicationConfig()",
+                "githubProject = \"$GITHUB_PROJECT\"\n    description = \"Compat plugin\"\n" +
+                    "    publicationConfig()",
+            )
+        }
+        it.resolve("build.gradle.kts").writeText(script)
+        writeCompatPluginSource(it)
+    }.output
+    run(complete = true)
+    val output = run(complete = false)
+    val expected = listOf(
+        "gradlePlugin.website is not set",
+        "gradlePlugin.vcsUrl is not set",
+        "plugin 'compat-plugin': displayName is not set",
+        "plugin 'compat-plugin': description is not set",
+        "plugin 'compat-plugin': tags are empty",
+    )
+    val missing = expected.filter { it !in output }
+    check(missing.isEmpty()) { "One failure must name every problem; missing $missing:\n$output" }
 }
 
 /**
