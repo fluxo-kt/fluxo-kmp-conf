@@ -223,12 +223,13 @@ internal fun writeAndroidKmpSources(projectDir: Path) {
     writeAndroidLintConfig(projectDir)
     val androidMainDir = projectDir.resolve("src/androidMain/kotlin/compat")
     Files.createDirectories(androidMainDir)
+    // Detekt runs fluxo's default rule packs here, ktlint formatting included, so the source
+    // follows ktlint style: a finding would fail the case for code it never meant to test.
     androidMainDir.resolve("AndroidSubject.kt").writeText(
         """
         package compat
 
-        fun androidTargetName(value: String): String =
-            value.trim().replaceFirstChar { it.uppercase() }
+        fun androidTargetName(value: String): String = value.trim().replaceFirstChar { it.uppercase() }
 
         """.trimIndent(),
     )
