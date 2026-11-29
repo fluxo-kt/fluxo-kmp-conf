@@ -69,6 +69,15 @@ internal abstract class FluxoKmpConfContext
     /** `true` only the first time [key] is seen in this build: for warnings due once per build. */
     fun firstInBuild(key: String): Boolean = reportedInBuild.add(key)
 
+    private val publishedCoordinates = ConcurrentHashMap<String, String>()
+
+    /**
+     * Records that [projectPath] publishes `group:artifactId` [coordinates]; returns the path of
+     * another project that already claimed them in this build, or `null`.
+     */
+    fun claimPublishedCoordinates(coordinates: String, projectPath: String): String? =
+        publishedCoordinates.putIfAbsent(coordinates, projectPath)?.takeIf { it != projectPath }
+
     internal val provisioner: Provisioner = GradleProvisioner.DedupingProvisioner(
         GradleProvisioner.forProject(rootProject),
     )
