@@ -9,7 +9,7 @@ set -euo pipefail
 #
 # It must NOT re-assert metadata literals (description, tags, source URL). Those
 # are the single source of truth on the `gradlePlugin` extension, validated BEFORE
-# publish by `:plugin:verifyPluginPortalMetadata`. The Portal then renders the page
+# publish by `checkPluginPortalMetadata`, which `publishPlugins` runs. The Portal then renders the page
 # on its own terms — it drops tags beyond its display limit (e.g. `compose`) and
 # links the repo's DEFAULT branch (`.../tree/main`), never the per-version `vcsUrl`
 # (`.../tree/v$version`). Hardcoding those here both duplicates the build (drifts)

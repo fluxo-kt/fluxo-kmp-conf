@@ -163,7 +163,7 @@ jobs:
       - name: Validate Plugin Portal publication
         if: needs.verify_release.outputs.portal_published != 'true'
         run: >
-          ./gradlew :plugin:verifyPluginPortalMetadata publishPlugins --validate-only
+          ./gradlew publishPlugins --validate-only
           --no-build-cache --no-configuration-cache --stacktrace
 
       # SEPARATE sequential invocations, never one `gradlew A B`: both are :plugin
