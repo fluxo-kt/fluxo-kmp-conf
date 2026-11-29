@@ -65,9 +65,9 @@ public interface FluxoConfigurationExtensionCommon {
      * (lazily, for every variant); Kotlin/JVM and KMP modules get it from the generator plugin
      * the module applies, `com.github.gmazzo.buildconfig` or `com.codingfeline.buildkonfig`
      * (BuildKonfig resolves values at configuration and gets the namespace as its default
-     * `packageName`; fluxo warns when no generator is applied). On those modules declare fields
-     * in the `fkcSetup*` config block: BuildKonfig merges them in its own `afterEvaluate`, which
-     * runs before any later block could add more; a later declaration gets a warning.
+     * `packageName`; fluxo warns when no generator is applied). With BuildKonfig, declare fields
+     * in the `fkcSetup*` config block: it merges them in its own `afterEvaluate`, which runs
+     * before any later block could add more, so a later declaration gets a warning instead.
      * Values differing per Android build type or flavour stay in AGP's own DSL.
      *
      * Fields declared in a parent project apply to every module below it; a module's own field

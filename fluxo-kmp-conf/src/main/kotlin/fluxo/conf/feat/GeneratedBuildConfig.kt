@@ -23,34 +23,34 @@ import org.gradle.api.provider.Provider
  */
 internal fun FluxoConfigurationExtensionImpl.setupGeneratedBuildConfig() {
     if (mode == ConfigurationType.ANDROID_APP || mode == ConfigurationType.ANDROID_LIB) return
-    // Read now, not lazily: BuildKonfig merges in its own `afterEvaluate`, registered before any
-    // of ours, so one contract for both generators is "declared by the end of `fkcSetup*()`".
-    val fields = buildConfigFields
+    // BuildKonfig merges in its own `afterEvaluate`, registered when its plugin was applied, so
+    // before any of ours: it can only get the fields declared by the end of `fkcSetup*()`.
+    val early = buildConfigFields
     val project = project
-    var routed = false
-    if (fields.isNotEmpty()) {
-        project.pluginManager.withPlugin(BUILD_CONFIG_PLUGIN_ID) {
-            routed = true
-            project.addGmazzoBuildConfigFields(fields)
-        }
+    if (early.isNotEmpty()) {
         project.pluginManager.withPlugin(BUILDKONFIG_PLUGIN_ID) {
-            routed = true
-            project.addBuildKonfigFields(fields, defaultPackage = androidNamespace)
+            project.addBuildKonfigFields(early, defaultPackage = androidNamespace)
         }
     }
-    // afterEvaluate only for warnings, deciding nothing: it sees a generator applied after
-    // `fkcSetup*()` and fields declared after it. Removable once Gradle reports either lazily.
+    // afterEvaluate, the first point after the whole script: gmazzo takes fields lazily until its
+    // task is realised, so it gets every declaration, a later `fluxoConfiguration {}` included.
+    // Removable once the DSL offers a lazy hook for "the consumer finished declaring fields".
     project.afterEvaluate {
-        val late = buildConfigFields.filter { (name, spec) -> fields[name] !== spec }.keys
-        if (late.isNotEmpty()) {
+        val fields = buildConfigFields
+        if (fields.isEmpty()) return@afterEvaluate
+        val gmazzo = pluginManager.hasPlugin(BUILD_CONFIG_PLUGIN_ID)
+        val buildKonfig = pluginManager.hasPlugin(BUILDKONFIG_PLUGIN_ID)
+        if (gmazzo) addGmazzoBuildConfigFields(fields)
+        val late = fields.filter { (name, spec) -> early[name] !== spec }.keys
+        if (buildKonfig && late.isNotEmpty()) {
             reportProblem(
                 FluxoProblem.SETUP_STEP_SKIPPED,
                 message = "'$path' declares buildConfigField $late after `fkcSetup*()` ran, " +
-                    "when the generator was already fed, so they are not generated.",
+                    "after BuildKonfig took its fields, so BuildKonfig does not generate them.",
                 fix = "Move them into the module's `fkcSetup*` config block or a parent project.",
             )
         }
-        if (fields.isNotEmpty() && !routed) {
+        if (!gmazzo && !buildKonfig) {
             reportProblem(
                 FluxoProblem.SETUP_STEP_SKIPPED,
                 message = "'$path' declares buildConfigField ${fields.keys}, but no " +

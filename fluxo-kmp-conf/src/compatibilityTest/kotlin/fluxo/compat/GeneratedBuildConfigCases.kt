@@ -10,9 +10,9 @@ import kotlin.io.path.writeText
  * longer matches the plugin's API, if a `String` reaches gmazzo as a code expression instead of
  * a literal (the quote would break the source), or if a lazy `Long` loses its type. BuildKonfig
  * also needs the `packageName` fluxo defaults from the namespace. Without a generator, the
- * build must warn that nothing generates them; a field declared after `fkcSetup*()` must be
- * reported too, since no generator receives it. BuildKonfig 0.24 pins KGP 2.4.20 and Gradle
- * 8.14+, so it runs on the newest-Kotlin rows only.
+ * build must warn that nothing generates them. A field declared after `fkcSetup*()` must
+ * still reach gmazzo (fed lazily) and be reported under BuildKonfig (which merges first).
+ * BuildKonfig 0.24 pins KGP 2.4.20 and Gradle 8.14+, so it runs on the newest-Kotlin rows only.
  */
 internal fun runGeneratedBuildConfigCase(row: Map<String, String>, tempDir: Path) {
     val generators = buildList {
@@ -40,7 +40,7 @@ internal fun runGeneratedBuildConfigCase(row: Map<String, String>, tempDir: Path
             generator.plugin?.let { plugin ->
                 script = script.replace("plugins {", "plugins {\n    $plugin")
             }
-            // After `fkcSetup*()`: generators were already fed, so it must be reported.
+            // After `fkcSetup*()`: gmazzo must still get it, BuildKonfig must report it.
             script += "\nextensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> " +
                 "{ buildConfigField(\"LATE\", 7) }\n"
             it.resolve("build.gradle.kts").writeText(script)
@@ -50,7 +50,9 @@ internal fun runGeneratedBuildConfigCase(row: Map<String, String>, tempDir: Path
                     .writeText("package compat\n\n$use\n")
             }
         }.output
-        check("[LATE] after" in output) { "Late declaration not reported:\n$output" }
+        if (generator == Generator.BUILDKONFIG) {
+            check("[LATE] after" in output) { "Late declaration not reported:\n$output" }
+        }
         if (generator == Generator.NONE) {
             check("nothing generates them" in output) { "No warning without a generator:\n$output" }
         }
@@ -63,7 +65,8 @@ private enum class Generator(val plugin: String?, val use: String?) {
         "id(\"com.github.gmazzo.buildconfig\") version \"6.1.2\"",
         // gmazzo's own package convention: `<group>.<project name>`.
         "import compat.compat_build_config_gmazzo.BuildConfig\n\n" +
-            "val fields = listOf(BuildConfig.QUOTED, BuildConfig.BIG)",
+            // LATE, declared after `fkcSetup*()`, still reaches gmazzo: its route is lazy.
+            "val fields = listOf(BuildConfig.QUOTED, BuildConfig.BIG, BuildConfig.LATE)",
     ),
     BUILDKONFIG(
         "id(\"com.codingfeline.buildkonfig\") version \"0.24.1\"",
