@@ -136,11 +136,11 @@ private fun runTaskInfoCase(row: Map<String, String>, tempDir: Path) {
 }
 
 /**
- * A `pinned` catalog bundle can't change the root build classpath: Gradle loads it before any
- * plugin runs. Pinning it anyway only made `buildEnvironment` show versions that never ran (a
- * security pin reported as applied while the old jar was in use). The build must instead name
- * each module in use at an older version with the constraint line that does apply. okio is on
- * the root classpath (3.6.0) through fluxo's bundled Spotless; the pin is newer.
+ * A `pinned` catalog bundle raises the root build classpath: the settings plugin adds it as
+ * constraints before Gradle resolves that classpath, so the newer jar is the one that runs. okio
+ * is on the root classpath (3.6.0) through fluxo's bundled Spotless; the pin is newer. Fails if
+ * the pin is not applied, and if the "in use" warning (for builds without the settings plugin)
+ * fires although it is.
  */
 private fun runRootClasspathPinCase(row: Map<String, String>, tempDir: Path) {
     val pin = "com.squareup.okio:okio:3.18.2"
@@ -168,7 +168,8 @@ private fun runRootClasspathPinCase(row: Map<String, String>, tempDir: Path) {
             """.trimIndent(),
         )
     }.output
-    check("classpath(\"$pin\") // in use: " in output) { "No root pin warning:\n$output" }
+    check("okio:3.6.0 -> 3.18.2" in output) { "Root pin not applied:\n$output" }
+    check("// in use: " !in output) { "Pin warning although the pin applied:\n$output" }
     check("-> 3.18.2" !in output) { "buildEnvironment shows a pin that never loaded:\n$output" }
 }
 
