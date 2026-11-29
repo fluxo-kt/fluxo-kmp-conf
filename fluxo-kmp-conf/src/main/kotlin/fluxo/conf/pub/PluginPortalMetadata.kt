@@ -9,6 +9,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.TaskAction
 import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 import org.gradle.language.base.plugins.LifecycleBasePlugin.VERIFICATION_GROUP
+import org.gradle.work.DisableCachingByDefault
 
 /**
  * The Plugin Portal rejects a plugin whose declaration lacks an id with a namespace, a display
@@ -49,6 +50,7 @@ internal fun Project.setupPluginPortalMetadataCheck(conf: FluxoConfigurationExte
     tasks.named { it == PUBLISH_PLUGINS_TASK_NAME }.configureEach { dependsOn(task) }
 }
 
+@DisableCachingByDefault(because = "Compares configuration-time strings only")
 internal abstract class CheckPluginPortalMetadataTask : DefaultTask() {
     @get:Input
     abstract val problems: ListProperty<String>
