@@ -204,8 +204,9 @@ public interface FluxoConfigurationExtensionAndroid {
      * of an Android app or library, so a debug build shows which source it came from. Only
      * debuggable variants get real values; others get `""` and `0`, so shared code compiles
      * and a store build carries no source identity. The commit, not the build clock, keeps
-     * builds cacheable between commits; one git call serves every variant, and its failure
-     * (no repository) leaves the placeholders.
+     * builds cacheable between commits, so uncommitted changes are not marked (that would change
+     * the field on every edit). One git call serves every variant; outside a repository the
+     * placeholders stay, while a missing `git` binary fails the build.
      *
      * Inherited from the parent project if not set.
      * Default value: `false`.
