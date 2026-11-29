@@ -26,6 +26,18 @@ internal class AndroidLibraryCompatibilityTestKitSmokeTest {
         }
 
     @TestFactory
+    fun generatedAndroidAppConsumers(): Iterable<DynamicTest> = selectedRows(
+        "android-lib-agp8",
+        "android-lib-agp8-exec",
+        "android-lib-agp9",
+        "android-lib-agp9-exec",
+    ).flatMap { row ->
+        androidAppCases(row).map { (name, run) ->
+            compatTest(row.getValue("id") + " " + name) { run(tempDir) }
+        }
+    }
+
+    @TestFactory
     fun generatedAndroidLibraryNewApiFailsCheckAtBuildEnd(): Iterable<DynamicTest> =
         selectedRows("android-lib-agp8-exec", "android-lib-agp9-exec").map { row ->
             compatTest(row.getValue("id")) {

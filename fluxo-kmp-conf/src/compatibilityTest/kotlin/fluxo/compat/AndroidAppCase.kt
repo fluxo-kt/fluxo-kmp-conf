@@ -5,20 +5,22 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
 /**
- * The app cases a library row also runs: routing-only rows check the app setup, execution rows
- * its gates.
+ * The app cases an Android library row also runs, by name: routing-only rows check the app
+ * setup, execution rows its gates. Each becomes its own dynamic test so the JUnit pool runs them
+ * side by side; run in sequence inside the library test, they made one row the suite's critical
+ * path.
  */
-internal fun runAndroidAppCases(row: Map<String, String>, tempDir: Path) {
-    if (!row.isExecutionFixture()) {
-        runAndroidAppCase(row, tempDir)
-        return
-    }
-    runAndroidAppSigningCases(row, tempDir)
-    runAndroidPlayPermissionsCases(row, tempDir)
+internal fun androidAppCases(row: Map<String, String>): List<Pair<String, (Path) -> Unit>> {
+    if (!row.isExecutionFixture()) return listOf("app" to { dir -> runAndroidAppCase(row, dir) })
+    val cases = mutableListOf<Pair<String, (Path) -> Unit>>(
+        "app-signing" to { dir -> runAndroidAppSigningCases(row, dir) },
+        "app-play-permissions" to { dir -> runAndroidPlayPermissionsCases(row, dir) },
+    )
     // Custom test suites exist from AGP 9.6; the case pins that AGP, so AGP 8 rows skip it.
     if (!row.getValue("fixture").startsWith("android-lib-agp8")) {
-        runAndroidTestSuiteCase(row, tempDir)
+        cases += "app-test-suites" to { dir -> runAndroidTestSuiteCase(row, dir) }
     }
+    return cases
 }
 
 /**
