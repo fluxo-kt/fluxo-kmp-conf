@@ -13,6 +13,30 @@ Implement now, high priority. A done item leaves this list; `CHANGELOG.md` descr
 Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ignores
 `META-INF/versions`, and proving it would need AGP/R8 tooling in this repo's tests.
 
+### Research (not scheduled)
+
+- [ ] **Duplicated code in what consumers ship: measure it per level, then decide what fluxo removes by
+  default.** Consumers (Reedy Android, the fluxo libraries, JVM apps) get whatever duplication survives
+  fluxo's pipeline (`fluxo/shrink/*`, `ArtifactProcessingChain`, dependency-guard), and nobody has
+  measured how much of a shipped jar, AAR, dex or APK that is. Levels that need separate instruments:
+  dependency graph (the same class from two jars or two versions; a shaded copy), bytecode (identical
+  method bodies, Kotlin `inline` bodies copied into every call site, lambdas javac/kotlinc emit per
+  site), and source (copied helpers across modules). Evidence (3 AI-generated research summaries Art
+  pasted on 2026-11-29; cited papers not opened, numbers unverified): clone studies report roughly
+  7–23% duplicated source in typical systems; a cited study found 51–60% of JDK classes archived across
+  dependency caches were duplicates; a Java Buffer study found 68% of the code redundant and generics
+  removed only 40% of it, because many variations are not type-parametric. On the JVM the summaries list
+  javac deduplicating identical lambda bodies within one compilation unit, and warn that such
+  deduplication can pollute JIT type profiles (two call sites share one compiled method) or improve them;
+  one summary calls full identical-method folding comparable to native ICF "limited" in R8 (not checked
+  against R8 source). The summaries rank removing duplicate dependencies above function merging for JVM
+  size. Candidates: (a) measure first: duplicate-class and duplicate-version report over each consumer's
+  runtime classpath, method-body hash census of the shrunk output; (b) a fluxo warning when a consumer's
+  classpath carries the same class twice (first principle: warn on what the plugin can see); (c) R8/ProGuard
+  options fluxo could default for library and app modules once (a) shows the share; (d) source-level fixes
+  stay with each consumer. Proves a variant: shrunk artifact size and method count before/after, consumer
+  tests green, startup unchanged. Closes when (a) has numbers for at least Reedy Android and one library.
+
 
 ### Research roadmap
 
