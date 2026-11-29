@@ -15,6 +15,7 @@ on:
       - '**.txt'
       - '**/actionlint**'
       - '**/pr-**.yml'
+      - '**/baselines.yml'
       - '**/release.yml'
       - '**dependabot.yml'
       # Release/CI helper scripts don't affect the Gradle build; they are
