@@ -2,8 +2,11 @@ package fluxo.conf.dsl.impl
 
 import fluxo.conf.dsl.BinaryCompatibilityValidatorConfig
 import fluxo.conf.dsl.FluxoConfigurationExtensionKotlin
+import fluxo.conf.feat.BuildConfigType
+import fluxo.conf.feat.buildConfigTypeOf
 import fluxo.conf.feat.isBenchmarkModule
 import fluxo.vc.v
+import kotlin.reflect.KClass
 import org.gradle.api.GradleException
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
@@ -372,31 +375,31 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         set(value) = enableBuildConfigProp.set(value)
 
     /**
-     * Each value wrapped in a holder, so reading the map (field names, for wiring) never
-     * resolves the values: a lazy value runs only when a generator asks for it. No `@Input`:
-     * the holder is not serializable, and generators take the resolved values as their inputs.
+     * Each value wrapped in a spec, so reading the map (field names and types, for wiring)
+     * never resolves the values: a lazy value runs only when a generator asks for it. No
+     * `@Input`: the spec is not serializable, and generators take the resolved values as theirs.
      */
-    val buildConfigFieldsProp: MapProperty<String, LazyBuildConfigValue>
+    val buildConfigFieldsProp: MapProperty<String, BuildConfigFieldSpec>
 
     /** Parent fields first, so the module's own field of the same name replaces them. */
-    val buildConfigFields: Map<String, Provider<out Any>>
+    val buildConfigFields: Map<String, BuildConfigFieldSpec>
         get() = (parent as? FluxoConfigurationExtensionKotlinImpl)?.buildConfigFields.orEmpty() +
-            buildConfigFieldsProp.get().mapValues { it.value.value }
+            buildConfigFieldsProp.get()
 
     override fun buildConfigField(name: String, value: String) =
-        buildConfigField(name, project.provider { value })
+        buildConfigField(name, String::class, project.provider { value })
 
     override fun buildConfigField(name: String, value: Boolean) =
-        buildConfigField(name, project.provider { value })
+        buildConfigField(name, Boolean::class, project.provider { value })
 
     override fun buildConfigField(name: String, value: Int) =
-        buildConfigField(name, project.provider { value })
+        buildConfigField(name, Int::class, project.provider { value })
 
     override fun buildConfigField(name: String, value: Long) =
-        buildConfigField(name, project.provider { value })
+        buildConfigField(name, Long::class, project.provider { value })
 
-    override fun buildConfigField(name: String, value: Provider<out Any>) =
-        buildConfigFieldsProp.put(name, LazyBuildConfigValue(value))
+    override fun <T : Any> buildConfigField(name: String, type: KClass<T>, value: Provider<out T>) =
+        buildConfigFieldsProp.put(name, BuildConfigFieldSpec(buildConfigTypeOf(name, type), value))
 
 
     @get:Input
@@ -524,5 +527,5 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         set(value) = enableGradleDoctorProp.set(value)
 }
 
-/** Holds a field value unresolved, so reading `buildConfigFieldsProp` never runs it. */
-internal class LazyBuildConfigValue(val value: Provider<out Any>)
+/** A declared field: its type, checked at declaration, and its value, resolved on demand. */
+internal class BuildConfigFieldSpec(val type: BuildConfigType, val value: Provider<out Any>)

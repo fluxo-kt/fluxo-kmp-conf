@@ -176,7 +176,7 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
             val fluxoFields = """
                 buildConfigField("QUOTED", "a\"b\\c")
                 buildConfigField("BIG", 4_000_000_000L)
-                buildConfigField("LAZY", providers.provider { true })
+                buildConfigField("LAZY", Boolean::class, providers.provider { true })
             """.trimIndent()
             val dslField = """
                 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {

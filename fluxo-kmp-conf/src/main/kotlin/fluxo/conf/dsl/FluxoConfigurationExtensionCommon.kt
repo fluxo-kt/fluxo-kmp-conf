@@ -1,5 +1,6 @@
 package fluxo.conf.dsl
 
+import kotlin.reflect.KClass
 import org.gradle.api.Incubating
 import org.gradle.api.provider.Provider
 
@@ -59,9 +60,11 @@ public interface FluxoConfigurationExtensionCommon {
     public var enableBuildConfig: Boolean
 
     /**
-     * Adds the constant [name] to this module's generated build config: Android app and library
-     * modules get it in Android's `BuildConfig` (lazily, for every variant). Values differing per
-     * Android build type or flavour stay in AGP's own `buildConfigField` DSL.
+     * Adds the constant [name] to this module's generated build config, one declaration for
+     * every module type: Android app and library modules get it in Android's `BuildConfig`
+     * (lazily, for every variant); Kotlin/JVM and KMP modules get it from the generator plugin
+     * the module applies, `com.github.gmazzo.buildconfig` (fluxo warns when none is applied).
+     * Values differing per Android build type or flavour stay in AGP's own DSL.
      *
      * Fields declared in a parent project apply to every module below it; a module's own field
      * of the same name wins.
@@ -80,10 +83,11 @@ public interface FluxoConfigurationExtensionCommon {
     /**
      * Lazy form of [buildConfigField]: [value] is resolved only when a generator needs it, so a
      * costly value (a `providers.exec` of git) costs nothing in builds that generate no config.
-     * It must resolve to a String, Boolean, Int or Long; any other type fails the build naming
-     * the field.
+     * [type] is `String::class`, `Boolean::class`, `Int::class` or `Long::class`; any other
+     * fails the build at configuration, naming the field. The type is declared, not read from
+     * the value, because the generators need it before the value exists.
      */
-    public fun buildConfigField(name: String, value: Provider<out Any>)
+    public fun <T : Any> buildConfigField(name: String, type: KClass<T>, value: Provider<out T>)
 
 
     // region Verification, Linting, and Formatting

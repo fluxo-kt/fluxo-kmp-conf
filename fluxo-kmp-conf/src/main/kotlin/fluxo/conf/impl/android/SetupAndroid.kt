@@ -11,6 +11,7 @@ import com.android.build.api.variant.ApplicationVariant
 import com.android.build.gradle.internal.lint.AndroidLintTask
 import com.android.build.gradle.internal.lint.AndroidLintTextOutputTask
 import fluxo.annotation.VersionGated
+import fluxo.conf.dsl.impl.ConfigurationType
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.addAndLog
 import fluxo.conf.impl.get
@@ -308,7 +309,11 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     )
 
     project.setupFinalizeAndroidDsl(ctx)
-    project.addAndroidBuildConfigFields(conf.buildConfigFields)
+    // A KMP module's shared code reads the fields from the generator plugin's class
+    // (`setupGeneratedBuildConfig`); a second, Android-only `BuildConfig` would only collide.
+    if (conf.mode != ConfigurationType.KOTLIN_MULTIPLATFORM) {
+        project.addAndroidBuildConfigFields(conf.buildConfigFields)
+    }
 }
 
 /**

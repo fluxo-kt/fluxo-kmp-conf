@@ -5,7 +5,7 @@
 
 ### Added
 - Android apps: `androidReleaseBlockers`, a list of plain-word problems the app computes itself (QA switches left on, a version rule of its own); packaging the non-debuggable `release` build type fails while the list is non-empty, so an app can drop its own release-check task. One failure names every problem, the development-version one included.
-- `buildConfigField(name, value)` in any `fkcSetup*` config: a typed constant (String, Boolean, Int, Long, or a lazy `Provider` of one) in the module's generated build config. Android app and library modules get it in `BuildConfig` for every variant, with the `buildConfig` feature turned on; a lazy value is resolved only when `generateBuildConfig` runs. Fields declared in a parent apply to every module below it.
+- `buildConfigField(name, value)` in any `fkcSetup*` config: a String, Boolean, Int or Long constant in the module's generated build config, one declaration for every module type; `buildConfigField(name, Long::class, provider)` keeps a costly value (a git call) lazy. Android app and library modules get it in `BuildConfig` for every variant, with the `buildConfig` feature turned on. Kotlin/JVM and KMP modules get it from `com.github.gmazzo.buildconfig` when the module applies that plugin, and a warning naming the plugin line when no generator is applied. Fields declared in a parent apply to every module below it.
 
 ### Changed
 - Android: flavours in `noVerificationFlavors` no longer get a unit-test component, so `test<Flavor>…UnitTest` tasks for them disappear and a plain `./gradlew test` no longer compiles or runs those tests; `check` already left them out. Build types in `noVerificationBuildTypes` keep theirs.

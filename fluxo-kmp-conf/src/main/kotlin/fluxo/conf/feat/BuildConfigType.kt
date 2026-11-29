@@ -1,34 +1,33 @@
 package fluxo.conf.feat
 
+import kotlin.reflect.KClass
+
 // No Gradle, AGP or KGP types here: the file class must load in plain unit tests.
 
 /**
  * The value types a `buildConfigField` may hold: the ones every generator fluxo routes to can
  * express (Android's `BuildConfig`, BuildKonfig, gmazzo's buildconfig). A wider set would compile
  * on one module type and fail on another, so the narrowest common one is the contract.
+ *
+ * Entry names equal BuildKonfig's `FieldSpec.Type` constants, which are looked up by name.
  */
-internal enum class BuildConfigType(val javaType: String) {
-    STRING("String"),
-    BOOLEAN("boolean"),
-    INT("int"),
-    LONG("long"),
+internal enum class BuildConfigType(val javaType: String, val kClass: KClass<*>) {
+    STRING("String", String::class),
+    BOOLEAN("boolean", Boolean::class),
+    INT("int", Int::class),
+    LONG("long", Long::class),
 }
 
 /**
- * Type of a resolved field [value]. Lazy values are typed only once resolved, so this is where a
- * wrong type surfaces; the message names the field and the types that work.
+ * Field type for a declared [type], checked when the field is declared, so a lazy value of a
+ * wrong type fails at configuration, naming the field and the types that work.
  */
-internal fun buildConfigTypeOf(name: String, value: Any): BuildConfigType = when (value) {
-    is String -> BuildConfigType.STRING
-    is Boolean -> BuildConfigType.BOOLEAN
-    is Int -> BuildConfigType.INT
-    is Long -> BuildConfigType.LONG
-    else -> throw IllegalArgumentException(unsupportedTypeMessage(name, value))
-}
-
-private fun unsupportedTypeMessage(name: String, value: Any) =
-    "buildConfigField(\"$name\") got a ${value.javaClass.name} value; " +
-        "use a String, Boolean, Int or Long (convert others with .toString())."
+internal fun buildConfigTypeOf(name: String, type: KClass<*>): BuildConfigType =
+    BuildConfigType.entries.firstOrNull { it.kClass == type }
+        ?: throw IllegalArgumentException(
+            "buildConfigField(\"$name\") declares type ${type.qualifiedName}; use String, " +
+                "Boolean, Int or Long (map other values to one of them first).",
+        )
 
 /** [value] as a Java source literal, the form Android's `BuildConfig` generator pastes verbatim. */
 internal fun javaLiteral(value: Any): String = when (value) {

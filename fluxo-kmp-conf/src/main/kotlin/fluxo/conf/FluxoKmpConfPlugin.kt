@@ -24,6 +24,7 @@ import fluxo.conf.feat.prepareModuleDependencyGraphPlugin
 import fluxo.conf.feat.prepareTaskInfoPlugin
 import fluxo.conf.feat.prepareTaskTreePlugin
 import fluxo.conf.feat.setupBinaryCompatibilityValidator
+import fluxo.conf.feat.setupGeneratedBuildConfig
 import fluxo.conf.feat.setupGradleDoctorPlugin
 import fluxo.conf.feat.setupSpotless
 import fluxo.conf.feat.setupTestsReport
@@ -128,6 +129,8 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
         if (!configured) {
             return
         }
+
+        conf.setupGeneratedBuildConfig()
 
         // Public API validation
         if (conf.enableApiValidation && !conf.isApplication) {

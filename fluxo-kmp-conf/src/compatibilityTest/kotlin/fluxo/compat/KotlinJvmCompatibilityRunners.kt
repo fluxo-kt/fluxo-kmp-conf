@@ -30,6 +30,7 @@ internal fun kotlinJvmConsumerCases(
     add("detekt-baseline-merge" to { runDetektBaselineMergeCase(row, tempDir) })
     add("detekt-config-never-runs" to { runDetektConfigNeverRunsCase(row, tempDir) })
     add("taskinfo" to { runTaskInfoCase(row, tempDir) })
+    add("build-config" to { runGeneratedBuildConfigCase(row, tempDir) })
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
         add("dokka" to { runDokkaCase(row, tempDir) })
         add("kotlin-defaults-switch" to { runKotlinDefaultsSwitchCase(row, tempDir) })

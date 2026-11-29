@@ -29,7 +29,9 @@ class BuildConfigTypeTest {
 
     @Test
     fun unsupportedTypeNamesTheFieldAndTheFix() {
-        val e = assertFailsWith<IllegalArgumentException> { buildConfigTypeOf("RATIO", 1.5) }
+        val e = assertFailsWith<IllegalArgumentException> {
+            buildConfigTypeOf("RATIO", Double::class)
+        }
         val message = e.message.orEmpty()
         assertTrue("RATIO" in message && "String, Boolean, Int or Long" in message, message)
     }
