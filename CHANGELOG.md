@@ -1,7 +1,7 @@
 # Changelog [^1]
 
 
-## [Unreleased]
+## [0.22.0] - 2026-11-29
 
 ### Added
 - Android apps: packaging a non-debuggable variant whose `versionName` contains `-SNAPSHOT` or `-dev` now fails before any APK or bundle is written, so a development build can't be uploaded to a store. Release candidates (`-rc`, `-beta`, `-alpha`) still package. Switch it off with `androidRejectDevVersionInRelease = false`.
@@ -711,6 +711,7 @@ _Stabilization release._
 
 ## Notes
 
+[0.22.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.22.0
 [0.21.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.21.0
 [0.20.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.20.0
 [0.19.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.19.0
