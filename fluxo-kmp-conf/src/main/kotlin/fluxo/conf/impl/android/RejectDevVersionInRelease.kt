@@ -5,25 +5,29 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 
 /**
- * Fails packaging of every non-debuggable application variant whose `versionName` names a
- * development build, so a `-SNAPSHOT` or `-dev` build can't be signed into an artifact a store
- * upload picks up. Release candidates pass: store testing tracks ship `-rc`/`-beta`/`-alpha`.
+ * Fails packaging of every shipping application variant whose `versionName` names a development
+ * build, so a `-SNAPSHOT` or `-dev` build can't be signed into an artifact a store accepts.
+ * Release candidates pass: store testing tracks ship `-rc`/`-beta`/`-alpha`.
+ *
+ * Shipping means AGP's `release` build type while it is not debuggable (stores reject
+ * debuggable builds). Neither non-debuggable nor release-key signing marks a store build: apps
+ * keep minified QA types signed with the debug key, and internal benchmark types signed with the
+ * release key, and both carry the development version between releases.
  *
  * Hooked on `package<V>` and `package<V>Bundle`, the tasks that exist on AGP 8 and 9 and run
- * before any APK or bundle is written (the empty-release-key guard in `SetupAndroidSigning.kt`
- * uses them for the same reason). Debuggable build types are read in `finalizeDsl`, after the
- * consumer's script set them. The version is read when packaging runs, because a consumer or
+ * before any APK or bundle is written. The build type is read in `finalizeDsl`, after the
+ * consumer's script set it. The version is read when packaging runs, because a consumer or
  * another plugin may still set it from `onVariants`.
  */
 internal fun Project.rejectDevVersionInRelease() {
     val components = extensions.findByType(ApplicationAndroidComponentsExtension::class.java)
         ?: return
-    val debuggable = mutableSetOf<String>()
+    var shipping = false
     components.finalizeDsl { android ->
-        android.buildTypes.filter { it.isDebuggable }.mapTo(debuggable) { it.name }
+        shipping = android.buildTypes.findByName(RELEASE)?.isDebuggable == false
     }
     components.onVariants { variant ->
-        if (variant.buildType in debuggable) return@onVariants
+        if (!shipping || variant.buildType != RELEASE) return@onVariants
         val versionName = variant.outputs.firstOrNull()?.versionName ?: return@onVariants
         val name = variant.name
         val v = name.replaceFirstChar(Char::titlecase)
@@ -33,9 +37,9 @@ internal fun Project.rejectDevVersionInRelease() {
                 val version = versionName.orNull.orEmpty()
                 if (DEV_VERSION.containsMatchIn(version)) {
                     throw GradleException(
-                        "'$name' is not debuggable but its versionName \"$version\" names a " +
-                            "development build, so its artifact must not ship. Set a release " +
-                            "versionName, or make the build type debuggable for local testing.",
+                        "'$name' is a store build, but its versionName \"$version\" names " +
+                            "a development build, so its artifact must not ship. Set a release " +
+                            "versionName.",
                     )
                 }
             }

@@ -192,10 +192,11 @@ public interface FluxoConfigurationExtensionAndroid {
     public var androidApkNaming: Boolean
 
     /**
-     * Flag to fail packaging of every non-debuggable application variant whose `versionName`
-     * names a development build (`-SNAPSHOT` or `-dev`, any case), before an APK or bundle is
-     * written, so such a build never reaches a store upload. Release candidates (`-rc`, `-beta`,
-     * `-alpha`) pass: store testing tracks ship them.
+     * Flag to fail packaging of every application variant of the non-debuggable `release` build
+     * type whose `versionName` names a development build (`-SNAPSHOT` or `-dev`, any case),
+     * before an APK or bundle is written, so such a build never reaches a store. Other build
+     * types (QA, benchmarks) and release candidates (`-rc`, `-beta`, `-alpha`, which store
+     * testing tracks ship) still package.
      *
      * Inherited from the parent project if not set.
      * Default value: `true`.

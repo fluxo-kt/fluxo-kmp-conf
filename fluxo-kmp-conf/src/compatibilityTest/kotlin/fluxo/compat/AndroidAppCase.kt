@@ -109,34 +109,44 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
 }
 
 /**
- * A non-debuggable variant with a `-SNAPSHOT` versionName must fail packaging with fluxo's
- * message on both AGP lines: the guard hangs on `package<V>`, whose existence and order before
- * the artifact is written is AGP's, not fluxo's. Release is signed with the debug key
- * (`SIGN_RELEASE_WITH_DEBUG`, no `RELEASE`), so only this guard can stop it.
+ * With a `-SNAPSHOT` versionName, the shipping `release` variant must fail packaging with
+ * fluxo's message on both AGP lines, while a minified non-debuggable `staging` signed with the
+ * release key (an internal benchmark or QA build) must still package: the guard hangs on
+ * `package<V>`, whose existence and order before the artifact is written is AGP's.
+ * Release is signed with the debug key (`SIGN_RELEASE_WITH_DEBUG`, no `RELEASE`), so only this
+ * guard can stop it.
  */
 internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path) {
-    runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-android-app-dev-version",
-        projectDir = tempDir.resolve(row.getValue("id") + "-dev-version"),
-        tasks = listOf("packageRelease"),
-        forbiddenOutput = ANDROID_NOISE,
-        expectFailure = listOf("names a development build, so its artifact must not ship"),
-        environment = mapOf("SIGN_RELEASE_WITH_DEBUG" to "true"),
-    ) { projectDir ->
-        projectDir.resolve("build.gradle.kts").writeText(
-            markerAndroidAppBuildScript(row) + "\n" + """
-            extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
-                defaultConfig.versionName = "1.0-SNAPSHOT"
-                buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
-            }
-            """.trimIndent(),
-        )
-        val main = projectDir.resolve("src/main").createDirectories()
-        main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
-        main.resolve("res").createDirectories().resolve("resources.properties")
-            .writeText("unqualifiedResLocale=en\n")
+    for (shipping in listOf(true, false)) {
+        runConsumerCase(
+            row,
+            tempDir,
+            rootProjectName = "compat-android-app-dev-version",
+            projectDir = tempDir.resolve(row.getValue("id") + "-dev-version-" + shipping),
+            tasks = listOf(if (shipping) "packageRelease" else "packageStaging"),
+            forbiddenOutput = ANDROID_NOISE,
+            expectFailure = listOfNotNull(
+                "names a development build, so its artifact must not ship".takeIf { shipping },
+            ),
+            environment = mapOf("SIGN_RELEASE_WITH_DEBUG" to "true"),
+        ) { projectDir ->
+            projectDir.resolve("build.gradle.kts").writeText(
+                markerAndroidAppBuildScript(row) + "\n" + """
+                extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+                    defaultConfig.versionName = "1.0-SNAPSHOT"
+                    buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+                    buildTypes.create("staging") {
+                        isMinifyEnabled = true
+                        signingConfig = signingConfigs.getByName("release")
+                    }
+                }
+                """.trimIndent(),
+            )
+            val main = projectDir.resolve("src/main").createDirectories()
+            main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
+            main.resolve("res").createDirectories().resolve("resources.properties")
+                .writeText("unqualifiedResLocale=en\n")
+        }
     }
 }
 
