@@ -14,6 +14,7 @@
 - Published modules with `githubProject` and Dokka link every documented declaration to its source at the published tag (`github.com/<githubProject>/blob/v<version>/…#L…`), so the API docs show a source button opening the code that shipped; before, Dokka pages had no source links unless the build wrote `sourceLink` by hand. A Dokka source set with its own `sourceLink` keeps only that.
 
 ### Changed
+- KMP: a Kotlin/Native test binary is no longer linked when Kotlin has disabled every test run that uses it on this host (x64 tests on an arm64 Mac, Linux and Windows tests on macOS), so `check` stops spending link time on binaries nothing runs; the test compilation still runs. On this Mac two such links took about 19 s per module. Builds that skipped them by task name (`linkDebugTest*X64`) can drop that.
 - Android unit tests run in up to 2 parallel forks (a quarter of `--max-workers`, at least 1), so test classes run in parallel while concurrent variants keep workers: two app variants of 7025 Robolectric tests on a 16-core host took 68 s with 2 forks, 94 s with 1, and no less with 4 or 8. `androidUnitTestForks` sets the count, `1` for tests that share state; fluxo replaces only Gradle's default `maxParallelForks` of 1, so any other value set there is kept.
 - Android: flavours in `noVerificationFlavors` no longer get a unit-test component, so `test<Flavor>…UnitTest` tasks for them disappear and a plain `./gradlew test` no longer compiles or runs those tests; `check` already left them out. Build types in `noVerificationBuildTypes` keep theirs.
 
