@@ -17,6 +17,7 @@ import org.gradle.api.plugins.UnknownPluginException
 internal fun Project.setupGradlePublishPlugin(conf: FluxoConfigurationExtensionImpl) {
     try {
         pluginManager.apply(GRADLE_PLUGIN_PUBLISH_PLUGIN_ID)
+        setupPluginPortalMetadataCheck(conf)
     } catch (_: UnknownPluginException) {
         if (conf.enablePublication == true) {
             reportMissingFromBuildClasspath(
