@@ -178,6 +178,7 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
     }
     p.configureKotlinCheckSigningConfigurationTask()
     p.setupDokkaSourceLinks(conf.githubProject, config.scmTag)
+    p.gateSigstoreSigning(config, startTaskNames)
 
     // Reproducible builds setup, produce deterministic output.
     // https://docs.gradle.org/current/userguide/working_with_files.html#sec:reproducible_archives
@@ -352,9 +353,24 @@ private fun FluxoKmpConfContext.setupPublicationKotlinJvm(
     val sourcePaths = p.kotlinExtension.sourceSets[MAIN_SOURCE_SET_NAME].kotlin
     val sourceJarTask = p.registerSourceJarTask(sourcePaths)
 
+    // The Kotlin/JVM plugin creates no publication (KGP does for KMP, fluxo below for Android),
+    // so without one `enablePublication` published nothing while `publishToMavenLocal` passed.
+    // In `afterEvaluate` so a publication the consumer creates anywhere in the script wins
+    // instead of publishing the same coordinates twice; drop it if fluxo setup moves there.
+    p.afterEvaluate {
+        if (publishing.publications.withType<MavenPublication>().isEmpty()) {
+            publishing.publications.create<MavenPublication>(JVM_PUBLICATION_NAME) {
+                from(p.components[JAVA_COMPONENT_NAME])
+            }
+        }
+    }
+
     setupPublicationExtension(p, publishing, config, useDokka = useDokka, sourceJarTask)
     setupPublicationRepositoryAndSigning(p, config, publishing)
 }
+
+private const val JVM_PUBLICATION_NAME = "maven"
+private const val JAVA_COMPONENT_NAME = "java"
 
 private fun FluxoKmpConfContext.setupPublicationJava(p: Project, config: FluxoPublicationConfig) {
     if (!isTargetEnabled(KmpTargetCode.JVM)) {
