@@ -19,18 +19,22 @@ import org.w3c.dom.Element
  * logs and baseline scripts show them; moving to the settings plugin would otherwise silently
  * drop that line, and scripts calling `koverLog` would fail on a missing task.
  *
- * fluxo has no Kover dependency: the task reads the XML Kover writes (JaCoCo format), from the
- * path its settings plugin uses (`build/reports/kover/report.xml`, `KoverPaths.xmlReportPath`).
- * A build that registers its own `koverLog` keeps it.
+ * fluxo has no Kover dependency: the task reads the XML Kover writes (JaCoCo format) from
+ * `koverXmlReport`'s declared output. A build that registers its own `koverLog` keeps it.
  */
+// afterEvaluate: a koverLog the consumer registers later in the root script must win, and only
+// the evaluated script shows it. Remove once Kover's aggregation plugin ships its own log task.
 internal fun Project.registerKoverLogForAggregatedKover() = afterEvaluate {
     val names = tasks.names
     if (KOVER_XML_REPORT !in names || KOVER_LOG in names) return@afterEvaluate
     tasks.register(KOVER_LOG, KoverLogTask::class.java) {
         group = "verification"
         description = "Prints the aggregated Kover line and branch coverage."
-        dependsOn(KOVER_XML_REPORT)
-        report.set(layout.buildDirectory.file("reports/kover/report.xml"))
+        // Read the file koverXmlReport declares as its output (its only one in Kover 0.9), so a
+        // configured report path or a changed Kover default is followed, never guessed.
+        val xml = tasks.named(KOVER_XML_REPORT)
+        dependsOn(xml)
+        report.fileProvider(xml.map { it.outputs.files.singleFile })
     }
 }
 
