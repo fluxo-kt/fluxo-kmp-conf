@@ -169,6 +169,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
         )
         if (conf.androidApkNaming) project.renameApkOutputs()
         if (conf.androidRejectDevVersionInRelease) project.rejectDevVersionInRelease()
+        project.uploadCrashlyticsNativeSymbolsWithPackaging()
     }
 
     // AGP 8 counts the generated Android-resources config as test sources, so on Gradle 9 a module
