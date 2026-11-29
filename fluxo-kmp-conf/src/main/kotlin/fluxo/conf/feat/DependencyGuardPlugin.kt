@@ -2,6 +2,7 @@
 
 package fluxo.conf.feat
 
+import com.android.build.api.variant.AndroidComponentsExtension
 import com.dropbox.gradle.plugins.dependencyguard.DependencyGuardConfiguration
 import com.dropbox.gradle.plugins.dependencyguard.DependencyGuardPlugin
 import com.dropbox.gradle.plugins.dependencyguard.DependencyGuardPluginExtension
@@ -10,6 +11,10 @@ import fluxo.conf.data.BuildConstants.DEPS_GUARD_PLUGIN_ALIAS
 import fluxo.conf.data.BuildConstants.DEPS_GUARD_PLUGIN_ID
 import fluxo.conf.data.BuildConstants.DEPS_GUARD_PLUGIN_VERSION
 import fluxo.conf.deps.loadAndApplyPluginIfNotApplied
+import fluxo.conf.impl.android.ANDROID_APP_PLUGIN_ID
+import fluxo.conf.impl.android.ANDROID_LIB_PLUGIN_ID
+import fluxo.conf.impl.android.RELEASE
+import fluxo.conf.impl.withAnyPlugin
 import fluxo.log.d
 import java.util.Locale
 import org.gradle.api.Action
@@ -53,6 +58,11 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
             }
 
             val project = this
+            var isAndroid = false
+            project.withAnyPlugin(ANDROID_APP_PLUGIN_ID, ANDROID_LIB_PLUGIN_ID) {
+                isAndroid = true
+                guardShippedAndroidVariants(project)
+            }
             // Deferred to afterEvaluate until configurations are populated (revisit if dropbox
             //  ever supports an empty config set): target-restricted variants (e.g.
             //  `-Dsplit_targets` on a CI runner) can leave *zero* configurations matching
@@ -60,6 +70,9 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
             //  creation ("No configurations provided to Dependency Guard Plugin"), so skip the
             //  apply on those projects instead — guarding an empty graph adds no signal anyway.
             project.afterEvaluate {
+                // AGP creates its variant configurations later than this callback, so an Android
+                // module always matched nothing here and went unguarded; it is guarded per variant.
+                if (isAndroid) return@afterEvaluate
                 if (isBenchmarkModule) {
                     logger.d("dependencyGuard skipped on $path: a benchmark module ships nothing")
                     return@afterEvaluate
@@ -83,6 +96,29 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
                 }
             }
         }
+    }
+}
+
+/**
+ * Guards what an Android module ships to a store: the runtime classpath of each `release`
+ * build-type variant, the same store-build rule as `rejectDevVersionInRelease`. Non-debuggable
+ * alone is not that rule: a minified QA build type (`initWith(debug)`, signed for testers)
+ * resolves libraries' debug variants on purpose, test helpers included, and would fail the
+ * release filter for being what it is. A module guards other paths (benchmarks, dev builds) by
+ * listing them itself. Compile classpaths add nothing: a compile-side change breaks the compile.
+ * `onVariants` runs once AGP has created the variant's configurations, which a project's
+ * `afterEvaluate` registered from the root does not wait for. A configuration the module lists
+ * itself is kept with its own settings: the guard's container ignores an added duplicate name.
+ */
+private fun FluxoKmpConfContext.guardShippedAndroidVariants(project: Project) {
+    if (project.isBenchmarkModule) return
+    val components = project.extensions.findByType(AndroidComponentsExtension::class.java) ?: return
+    components.onVariants { variant ->
+        if (variant.buildType != RELEASE) return@onVariants
+        val name = variant.runtimeConfiguration.name
+        loadAndApplyPluginIfNotApplied(project = project)
+        project.logger.d("Dependency guard the '$name' configuration")
+        project.dependencyGuard { configuration(name, RELEASE_CONFIGURATION) }
     }
 }
 
@@ -119,34 +155,8 @@ private val COMMON_CONFIGURATION = Action<DependencyGuardConfiguration> {
 
 private val RELEASE_CONFIGURATION = Action<DependencyGuardConfiguration> {
     COMMON_CONFIGURATION.execute(this)
-    allowedFilter = { dependency ->
-        dependency.lowercase(Locale.US).let { d ->
-            RELEASE_BLOCK_LIST.all {
-                it !in d || it == TEST && RELEASE_TEST_EXCLUDES.any { e -> e in d }
-            }
-        }
-    }
+    allowedFilter = { dependency -> !isTestLibrary(dependency) }
 }
-
-private const val TEST = "test"
-
-private val RELEASE_BLOCK_LIST = arrayOf(
-    "assert",
-    "junit",
-    "mock",
-    "robolectric",
-    "truth",
-    "turbine",
-    TEST,
-)
-
-private val RELEASE_TEST_EXCLUDES = arrayOf(
-    // Used in Detekt, explicitly allowed.
-    // `io.github.davidburstrom.contester:contester-breakpoint`.
-    "con$TEST",
-    // `org.jetbrains.kotlinx:kotlinx-io-bytestring`.
-    "by${TEST}ring",
-)
 
 private val TEST_MARKERS = arrayOf("test", "benchmark", "mock", "jmh")
 private val NON_GUARD_MARKERS = TEST_MARKERS + arrayOf(
