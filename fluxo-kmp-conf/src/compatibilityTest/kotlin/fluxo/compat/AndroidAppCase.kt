@@ -16,6 +16,7 @@ internal fun androidAppCases(row: Map<String, String>): List<Pair<String, (Path)
         "app-signing" to { dir -> runAndroidAppSigningCases(row, dir) },
         "app-play-permissions" to { dir -> runAndroidPlayPermissionsCases(row, dir) },
         "app-dev-version" to { dir -> runAndroidAppDevVersionCase(row, dir) },
+        "app-build-config" to { dir -> runAndroidAppBuildConfigCase(row, dir) },
     )
     // Custom test suites exist from AGP 9.6; the case pins that AGP, so AGP 8 rows skip it.
     if (!row.getValue("fixture").startsWith("android-lib-agp8")) {
@@ -154,6 +155,47 @@ internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path
 }
 
 private const val BLOCKER = "testPremium (premium without a verified purchase)"
+
+/**
+ * App code must compile against `BuildConfig` fields on both AGP lines, which hangs on AGP's
+ * ordering: fluxo turns the feature on in `finalizeDsl` and adds its fields from `onVariants`,
+ * where `Variant.buildConfigFields` is null while the feature is off. Run 1 declares fields
+ * through fluxo (a lazy value, a quote and a backslash, a `Long` above `Int.MAX_VALUE`); run 2
+ * declares one in AGP's `defaultConfig` without `buildConfig = true`, which fluxo must notice.
+ */
+internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Path) {
+    for (viaFluxo in listOf(true, false)) {
+        runConsumerCase(
+            row,
+            tempDir,
+            rootProjectName = "compat-android-app-build-config",
+            projectDir = tempDir.resolve(row.getValue("id") + "-build-config-" + viaFluxo),
+            tasks = listOf("compileDebugKotlin"),
+            forbiddenOutput = ANDROID_NOISE,
+        ) { projectDir ->
+            val fluxoFields = """
+                buildConfigField("QUOTED", "a\"b\\c")
+                buildConfigField("BIG", 4_000_000_000L)
+                buildConfigField("LAZY", providers.provider { true })
+            """.trimIndent()
+            val dslField = """
+                extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+                    defaultConfig.buildConfigField("String", "DSL", "\"x\"")
+                }
+            """.trimIndent()
+            val script = when {
+                viaFluxo -> markerAndroidAppBuildScript(row, fluxoFields)
+                else -> markerAndroidAppBuildScript(row) + "\n" + dslField
+            }
+            projectDir.resolve("build.gradle.kts").writeText(script)
+            val used = if (viaFluxo) "QUOTED, BuildConfig.BIG, BuildConfig.LAZY" else "DSL"
+            val main = projectDir.resolve("src/main").createDirectories()
+            main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
+            main.resolve("kotlin/compat/app").createDirectories().resolve("Use.kt")
+                .writeText("package compat.app\n\nval used = listOf(BuildConfig.$used)\n")
+        }
+    }
+}
 
 private fun markerAndroidAppBuildScript(row: Map<String, String>, config: String = ""): String {
     val isAgp8 = row.getValue("fixture").startsWith("android-lib-agp8")

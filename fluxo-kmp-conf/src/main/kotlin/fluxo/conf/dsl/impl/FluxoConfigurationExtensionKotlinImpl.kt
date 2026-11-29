@@ -6,7 +6,9 @@ import fluxo.conf.feat.isBenchmarkModule
 import fluxo.vc.v
 import org.gradle.api.GradleException
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
@@ -369,6 +371,33 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         get() = enableBuildConfigProp.orNull ?: parent?.enableBuildConfig ?: false
         set(value) = enableBuildConfigProp.set(value)
 
+    /**
+     * Each value wrapped in a holder, so reading the map (field names, for wiring) never
+     * resolves the values: a lazy value runs only when a generator asks for it. No `@Input`:
+     * the holder is not serializable, and generators take the resolved values as their inputs.
+     */
+    val buildConfigFieldsProp: MapProperty<String, LazyBuildConfigValue>
+
+    /** Parent fields first, so the module's own field of the same name replaces them. */
+    val buildConfigFields: Map<String, Provider<out Any>>
+        get() = (parent as? FluxoConfigurationExtensionKotlinImpl)?.buildConfigFields.orEmpty() +
+            buildConfigFieldsProp.get().mapValues { it.value.value }
+
+    override fun buildConfigField(name: String, value: String) =
+        buildConfigField(name, project.provider { value })
+
+    override fun buildConfigField(name: String, value: Boolean) =
+        buildConfigField(name, project.provider { value })
+
+    override fun buildConfigField(name: String, value: Int) =
+        buildConfigField(name, project.provider { value })
+
+    override fun buildConfigField(name: String, value: Long) =
+        buildConfigField(name, project.provider { value })
+
+    override fun buildConfigField(name: String, value: Provider<out Any>) =
+        buildConfigFieldsProp.put(name, LazyBuildConfigValue(value))
+
 
     @get:Input
     val enableApiValidationProp: Property<Boolean>
@@ -494,3 +523,6 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         get() = enableGradleDoctorProp.orNull ?: false
         set(value) = enableGradleDoctorProp.set(value)
 }
+
+/** Holds a field value unresolved, so reading `buildConfigFieldsProp` never runs it. */
+internal class LazyBuildConfigValue(val value: Provider<out Any>)

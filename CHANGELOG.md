@@ -5,12 +5,14 @@
 
 ### Added
 - Android apps: `androidReleaseBlockers`, a list of plain-word problems the app computes itself (QA switches left on, a version rule of its own); packaging the non-debuggable `release` build type fails while the list is non-empty, so an app can drop its own release-check task. One failure names every problem, the development-version one included.
+- `buildConfigField(name, value)` in any `fkcSetup*` config: a typed constant (String, Boolean, Int, Long, or a lazy `Provider` of one) in the module's generated build config. Android app and library modules get it in `BuildConfig` for every variant, with the `buildConfig` feature turned on; a lazy value is resolved only when `generateBuildConfig` runs. Fields declared in a parent apply to every module below it.
 
 ### Changed
 - Android: flavours in `noVerificationFlavors` no longer get a unit-test component, so `test<Flavor>…UnitTest` tasks for them disappear and a plain `./gradlew test` no longer compiles or runs those tests; `check` already left them out. Build types in `noVerificationBuildTypes` keep theirs.
 
 ### Fixed
 - Android modules in a multi-module build are now dependency-guarded: each `release` build-type variant's runtime classpath gets a baseline (`dependencies/<variant>RuntimeClasspath.txt`), created by `dependencyGuardBaseline`. Before, the automatic guard ran before AGP created the variant configurations and silently skipped every Android module. Configurations a module lists in its own `dependencyGuard {}` keep their settings. Run `./gradlew dependencyGuardBaseline` once after upgrading.
+- Android: a `buildConfigField` declared in `defaultConfig` or a product flavour now turns the `buildConfig` feature on, as one in a build type already did; before, such a module failed to compile against `BuildConfig` unless it also set `buildConfig = true`.
 - The release dependency filter no longer rejects production libraries whose names merely contain a test word (`com.yandex.div:assertion`): test libraries are matched by whole name tokens.
 
 ## [0.22.0] - 2026-11-29

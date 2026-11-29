@@ -1,6 +1,7 @@
 package fluxo.conf.dsl
 
 import org.gradle.api.Incubating
+import org.gradle.api.provider.Provider
 
 @FluxoKmpConfDsl
 public interface FluxoConfigurationExtensionCommon {
@@ -51,10 +52,38 @@ public interface FluxoConfigurationExtensionCommon {
      *
      * Set default with `android.defaults.buildfeatures.buildconfig` property, false if not set.
      *
+     * Declaring a [buildConfigField] turns it on for Android modules.
+     *
      * @see com.android.build.api.dsl.BuildFeatures.buildConfig
-     * @FIXME: implement support for gradle plugin (support defaults property?)
      */
     public var enableBuildConfig: Boolean
+
+    /**
+     * Adds the constant [name] to this module's generated build config: Android app and library
+     * modules get it in Android's `BuildConfig` (lazily, for every variant). Values differing per
+     * Android build type or flavour stay in AGP's own `buildConfigField` DSL.
+     *
+     * Fields declared in a parent project apply to every module below it; a module's own field
+     * of the same name wins.
+     */
+    public fun buildConfigField(name: String, value: String)
+
+    /** @see buildConfigField */
+    public fun buildConfigField(name: String, value: Boolean)
+
+    /** @see buildConfigField */
+    public fun buildConfigField(name: String, value: Int)
+
+    /** @see buildConfigField */
+    public fun buildConfigField(name: String, value: Long)
+
+    /**
+     * Lazy form of [buildConfigField]: [value] is resolved only when a generator needs it, so a
+     * costly value (a `providers.exec` of git) costs nothing in builds that generate no config.
+     * It must resolve to a String, Boolean, Int or Long; any other type fails the build naming
+     * the field.
+     */
+    public fun buildConfigField(name: String, value: Provider<out Any>)
 
 
     // region Verification, Linting, and Formatting

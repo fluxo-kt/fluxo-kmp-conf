@@ -29,10 +29,13 @@ internal fun Project.setupFinalizeAndroidDsl(ctx: FluxoKmpConfContext) {
 
     val enableMaxDebug = isMaxDebug.toString()
     the<AndroidComponentsExtension<CommonExtension, *, *>>().finalizeDsl { a ->
-        val buildConfigIsRequired = a.buildFeatures.buildConfig == true || a.buildTypes.any {
-            /** @see com.android.build.gradle.internal.dsl.BuildType */
-            (it as BaseConfig).buildConfigFields.isNotEmpty()
-        }
+        // Fields in `defaultConfig` and flavours count too: an app declaring its fields there
+        // otherwise also had to set `buildConfig = true` by hand or fail to compile.
+        /** @see com.android.build.gradle.internal.dsl.BuildType */
+        val buildConfigIsRequired = a.buildFeatures.buildConfig == true ||
+            (sequenceOf(a.defaultConfig) + a.buildTypes + a.productFlavors).any {
+                (it as? BaseConfig)?.buildConfigFields?.isNotEmpty() == true
+            }
         if (buildConfigIsRequired) {
             a.buildFeatures.buildConfig = true
         }

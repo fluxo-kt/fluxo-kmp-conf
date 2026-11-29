@@ -308,6 +308,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     )
 
     project.setupFinalizeAndroidDsl(ctx)
+    project.addAndroidBuildConfigFields(conf.buildConfigFields)
 }
 
 /**

@@ -237,6 +237,11 @@ public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionAndroi
 }
 
 public abstract interface class fluxo/conf/dsl/FluxoConfigurationExtensionCommon {
+	public abstract fun buildConfigField (Ljava/lang/String;I)V
+	public abstract fun buildConfigField (Ljava/lang/String;J)V
+	public abstract fun buildConfigField (Ljava/lang/String;Ljava/lang/String;)V
+	public abstract fun buildConfigField (Ljava/lang/String;Lorg/gradle/api/provider/Provider;)V
+	public abstract fun buildConfigField (Ljava/lang/String;Z)V
 	public abstract fun getDetektRulesNeverBaselined ()Ljava/util/Set;
 	public abstract fun getDetektRulesProject ()Ljava/lang/String;
 	public abstract fun getEnableBuildConfig ()Z
