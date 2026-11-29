@@ -23,6 +23,8 @@ import fluxo.conf.feat.prepareKotlinSetupDiagnosticTasks
 import fluxo.conf.feat.prepareModuleDependencyGraphPlugin
 import fluxo.conf.feat.prepareTaskInfoPlugin
 import fluxo.conf.feat.prepareTaskTreePlugin
+import fluxo.conf.feat.requireStrictVerificationOnCi
+import fluxo.conf.feat.resolveCrossHostToolchainsWhenWritingMetadata
 import fluxo.conf.feat.setupBinaryCompatibilityValidator
 import fluxo.conf.feat.setupGeneratedBuildConfig
 import fluxo.conf.feat.setupGradleDoctorPlugin
@@ -90,6 +92,8 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
         target.setupKmpYarnPlugin(ctx)
 
         FluxoCache.bindToProjectLifecycle(target)
+        ctx.requireStrictVerificationOnCi()
+        target.resolveCrossHostToolchainsWhenWritingMetadata(ctx)
         ctx.prepareDependencyPinningBundle()
         ctx.prepareBuildScanPlugin()
         if (ctx.testsDisabled) {

@@ -21,6 +21,7 @@ import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.dsl.impl.builderMethod
 import fluxo.conf.feat.checkTestJdkFits
 import fluxo.conf.feat.disableDetektTasks
+import fluxo.conf.feat.resolveCrossHostToolchainsWhenWritingMetadata
 import fluxo.conf.feat.setupBenchmarks
 import fluxo.conf.feat.setupTestJdk
 import fluxo.conf.feat.setupVerification
@@ -325,6 +326,7 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
     // Per module, not in the JS target defaults: a consumer's own `js { … }` block replaces those.
     project.pinBrowserTestMocha()
     project.setupBenchmarks(conf.ctx)
+    project.resolveCrossHostToolchainsWhenWritingMetadata(conf.ctx)
 
     if (!conf.setupKotlin) {
         project.logger.i("Kotlin extension not configured (setupKotlin = false)")
