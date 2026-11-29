@@ -181,6 +181,8 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     // tests") once resources are included. AGP 9 doesn't. A convention, so a consumer can still
     // set it back to true; Gradle 8 never had the check, so AGP 8 loses nothing it had.
     val noTestsIsFine = !AgpVersion.isAgp9OrLater(conf.project)
+    val workers = conf.project.gradle.startParameter.maxWorkerCount
+    val unitTestForks = (workers / (2 * UNIT_TEST_JVM_PROCESSORS)).coerceIn(1, MAX_UNIT_TEST_FORKS)
     testOptions.unitTests {
         // Required for Robolectric
         isIncludeAndroidResources = true
@@ -196,6 +198,11 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
             // Concurrent test JVMs (variants, forks) must not each size GC and framework thread
             // pools for the whole host. A consumer's own flag comes later and wins.
             it.jvmArgs("-XX:ActiveProcessorCount=$UNIT_TEST_JVM_PROCESSORS")
+            // Class-level parallelism, sized from the same per-JVM core count: one task's forks
+            // take half the worker budget, leaving the rest to concurrent variants, and stay at
+            // most 2 because every fork repeats Robolectric's startup. `maxParallelForks` is a
+            // plain Int defaulting to 1, so only that default is replaced.
+            if (it.maxParallelForks == 1) it.maxParallelForks = unitTestForks
         }
     }
 
@@ -495,3 +502,6 @@ private fun Project.configureMonkeyLauncherTasks() {
 
 /** Each Android unit-test JVM sizes GC and framework thread pools for this many cores. */
 private const val UNIT_TEST_JVM_PROCESSORS = 2
+
+/** Each fork repeats Robolectric startup, so more forks stop paying back. */
+private const val MAX_UNIT_TEST_FORKS = 2

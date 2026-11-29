@@ -9,6 +9,7 @@
 - Android: `androidDebugCommitFields = true` adds `BuildConfig.DEBUG_COMMIT_HASH` and `DEBUG_COMMIT_TIME` (epoch ms) from the current git commit to debuggable variants, and empty placeholders to the others, so a debug build names its source while store builds carry none. Without a git repository the placeholders are used.
 
 ### Changed
+- Android unit tests run in up to 2 parallel forks (a quarter of `--max-workers`, at least 1), sized from the per-JVM core count fluxo already sets, so test classes run in parallel while concurrent variants keep workers. A `maxParallelForks` the consumer sets wins.
 - Android: flavours in `noVerificationFlavors` no longer get a unit-test component, so `test<Flavor>…UnitTest` tasks for them disappear and a plain `./gradlew test` no longer compiles or runs those tests; `check` already left them out. Build types in `noVerificationBuildTypes` keep theirs.
 
 ### Fixed
