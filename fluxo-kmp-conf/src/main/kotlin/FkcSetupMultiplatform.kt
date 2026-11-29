@@ -18,7 +18,9 @@ import java.util.concurrent.ConcurrentHashMap
 import org.gradle.api.Project
 import org.gradle.api.logging.Logging
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.ExecutionTaskHolder
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTargetWithTests
+import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
 
 public typealias AndroidCommonExtension = CommonExtension
 
@@ -178,6 +180,31 @@ private fun hasRunnableAppleSimulatorRuntime(konanTargetName: String): Boolean {
     }
 }
 
+
+/**
+ * KGP disables each native test run this host can't execute (`KotlinNativeTestRunFactories`: a
+ * host run off its own OS and CPU, a simulator run off a Mac with the same CPU, so every x64 test
+ * on an arm64 Mac), yet `check` still links the run's test binary, which nothing then runs. Skip a
+ * test binary's link when no run using it is enabled. Read from KGP's own verdict, never a host
+ * table or a task-name pattern; the test compilation still runs, so test code keeps compiling.
+ * A run whose source or task can't be read counts as using its binary: linking is the safe side.
+ */
+internal fun KotlinMultiplatformExtension.skipTestLinksNoRunUses() {
+    targets.withType<KotlinNativeTargetWithTests<*>> {
+        val runs = testRuns
+        binaries.withType<TestExecutable>().configureEach {
+            val binary = this
+            linkTaskProvider.configure {
+                val used = runs.any { run ->
+                    val source = runCatching { run.executionSource.binary }.getOrNull()
+                    val task = (run as? ExecutionTaskHolder<*>)?.executionTask?.get()
+                    (source == null || source === binary) && task?.enabled != false
+                }
+                if (!used) onlyIf("a test run on this host uses this test binary") { false }
+            }
+        }
+    }
+}
 
 // region Old darwin compat helpers
 

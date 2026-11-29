@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinHierarchyTemplate
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 import skipAppleTestsHostCannotRun
+import skipTestLinksNoRunUses
 
 internal class KmpConfigurationContainerDslImpl(
     override val holder: ContainerHolder,
@@ -133,6 +134,7 @@ internal class KmpConfigurationContainerDslImpl(
             applyDefaultHierarchyTemplate(KotlinHierarchyTemplate.fluxoKmpConf)
 
             skipAppleTestsHostCannotRun()
+            skipTestLinksNoRunUses()
         }
     }
 }
