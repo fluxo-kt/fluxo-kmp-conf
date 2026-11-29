@@ -1,6 +1,8 @@
 package fluxo.compat
 
 import java.nio.file.Path
+import kotlin.io.path.appendText
+import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
 /**
@@ -61,3 +63,57 @@ private fun publicationBuildScript(row: Map<String, String>) =
         publicationConfig()
     }
     """.trimIndent()
+
+/**
+ * Subprojects inherit `projectName`, the artifactId, from the root, so `:a` and `:b` both
+ * publish `compat:lib` and the second upload overwrites the first; Gradle only logs that while
+ * uploading. A publishing build must fail before any upload, naming both modules; a build that
+ * publishes nothing warns. `:c` sets its own `projectName`, so it must not be reported. Each
+ * module sets its own `version` while the root sets none, so the case also needs the module's
+ * version to win over the root's `unspecified` (without that the build fails "has no version").
+ */
+internal fun runDuplicateCoordinatesCase(row: Map<String, String>, tempDir: Path) {
+    val message = "both publish compat:lib"
+    fun case(tasks: List<String>, expectFailure: List<String>) = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-duplicate-coordinates",
+        projectDir = tempDir.resolve(row.getValue("id") + "-duplicate-coordinates"),
+        tasks = tasks,
+        expectFailure = expectFailure,
+        forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
+        assertTasksSucceed = expectFailure.isEmpty(),
+    ) { root ->
+        root.resolve("settings.gradle.kts").appendText("\ninclude(\":a\", \":b\", \":c\")\n")
+        root.resolve("build.gradle.kts").writeText(
+            "plugins {\n" +
+                "    id(\"org.jetbrains.kotlin.jvm\") version \"${row.getValue("kgpVersion")}\"" +
+                " apply false\n" +
+                "    id(\"${pluginId()}\") version \"${pluginVersion()}\"\n}\n" +
+                "fluxoConfiguration { projectName = \"lib\" }\n",
+        )
+        for (module in listOf("a", "b", "c")) {
+            val dir = root.resolve(module).createDirectories()
+            val own = if (module == "c") "        projectName = \"c\"\n" else ""
+            dir.resolve("build.gradle.kts").writeText(
+                "plugins { id(\"org.jetbrains.kotlin.jvm\") }\n" +
+                    "group = \"compat\"\nversion = \"1.0.0\"\n" +
+                    "fkcSetupKotlin {\n" +
+                    "    setupVerification = false\n    enablePublication = true\n" +
+                    "    useVanniktechPublish = false\n    enableGradleDoctor = false\n" +
+                    "    setupCoroutines = false\n" + own + "}\n",
+            )
+            writeKotlinJvmSources(dir)
+        }
+    }.output
+
+    val failed = case(listOf("publishToMavenLocal"), expectFailure = listOf(message))
+    val whatWentWrong = failed.substringAfter("* What went wrong:").substringBefore("* Try:")
+    check(":a" in whatWentWrong && ":b" in whatWentWrong && ":c " !in whatWentWrong) {
+        "The build must fail naming :a and :b, never :c:\n$failed"
+    }
+    val help = case(listOf("help"), expectFailure = emptyList())
+    check(help.lines().count { it.startsWith("w: ") && message in it } == 1) {
+        "Expected one warning with '$message':\n$help"
+    }
+}

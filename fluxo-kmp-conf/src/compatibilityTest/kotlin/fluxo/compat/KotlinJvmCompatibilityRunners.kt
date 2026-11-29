@@ -35,6 +35,7 @@ internal fun kotlinJvmConsumerCases(
         add("dokka" to { runDokkaCase(row, tempDir) })
         add("kotlin-defaults-switch" to { runKotlinDefaultsSwitchCase(row, tempDir) })
         add("publication-setup-failure" to { runPublicationSetupFailureCase(row, tempDir) })
+        add("duplicate-coordinates" to { runDuplicateCoordinatesCase(row, tempDir) })
     }
 }
 
