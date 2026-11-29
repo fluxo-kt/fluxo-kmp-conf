@@ -141,7 +141,7 @@ fluxo uses these aliases if your `gradle/libs.versions.toml` defines them:
 | `androidx.compose.ui.tooling` | `[libraries]` | Excluded from `dependency-analysis` reports (debug-only dep). |
 | `square.leakcanary` | `[libraries]` | Excluded from `dependency-analysis` reports (debug-only dep). |
 | `square.plumber` | `[libraries]` | Excluded from `dependency-analysis` reports (debug-only dep). |
-| `pinned` | `[bundles]` | Minimum versions (e.g. security fixes) for every module's dependencies. Constraints only raise versions. The root build classpath loads before any plugin runs, so there fluxo can't apply them; when a pinned module runs older there, the build ends with the `buildscript { dependencies { constraints { … } } }` lines to add. |
+| `pinned` | `[bundles]` | Minimum versions (e.g. security fixes) for every module's dependencies. Constraints only raise versions. The root build classpath loads before any project plugin runs, so the settings plugin (`io.github.fluxo-kt.fluxo-kmp-conf.settings`) applies them there; without it, when a pinned module runs older there, the build ends with the `buildscript { dependencies { constraints { … } } }` lines to add. |
 
 
 ## Hierarchical KMP project structure
