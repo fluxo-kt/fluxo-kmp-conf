@@ -158,11 +158,18 @@ public interface FluxoConfigurationExtensionAndroid {
 
     /**
      * List of Android build types for which no verification setup needed.
+     *
+     * Set it in the `fkcSetup*` config block or a parent project: Lint, Detekt and test setup
+     * read it when `fkcSetup*()` runs, so a later `fluxoConfiguration {}` block is ignored.
+     * Combined with the parent's list.
      */
     public var noVerificationBuildTypes: List<String>
 
     /**
-     * List of Android build flavors for which no verification setup needed.
+     * List of Android build flavors for which no verification setup needed: no Lint, no Detekt,
+     * and no unit-test component (`test<Flavor>…UnitTest` tasks don't exist).
+     *
+     * Set it in the `fkcSetup*` config block or a parent project, as [noVerificationBuildTypes].
      */
     public var noVerificationFlavors: List<String>
 
