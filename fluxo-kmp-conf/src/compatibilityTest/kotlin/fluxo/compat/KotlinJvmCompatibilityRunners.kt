@@ -29,6 +29,7 @@ internal fun kotlinJvmConsumerCases(
     add("detekt-type-resolution" to { runDetektTypeResolutionCase(row, tempDir) })
     add("detekt-baseline-merge" to { runDetektBaselineMergeCase(row, tempDir) })
     add("detekt-config-never-runs" to { runDetektConfigNeverRunsCase(row, tempDir) })
+    add("detekt-bundled-packs" to { runDetektBundledPacksCase(row, tempDir) })
     add("taskinfo" to { runTaskInfoCase(row, tempDir) })
     add("build-config" to { runGeneratedBuildConfigCase(row, tempDir) })
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {

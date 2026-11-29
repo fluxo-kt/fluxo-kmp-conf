@@ -84,6 +84,40 @@ internal fun runDetektBaselineMergeCase(row: Map<String, String>, tempDir: Path)
 private const val STALE_BASELINE_ID = "CompatStaleFinding:Gone.kt:gone"
 
 /**
+ * Rule packs reach a consumer whose own catalog lists none of their keys: most builds have no such
+ * keys, and fluxo's own builds hid the gap because their catalog lists every key. This fixture
+ * has no catalog at all. The libraries pack guards a published API, so only a module with
+ * `enablePublication` gets it. Faire and the libraries pack exist on both Detekt lines under the
+ * same artifact names, so one pair of markers covers whichever line the row runs.
+ */
+internal fun runDetektBundledPacksCase(row: Map<String, String>, tempDir: Path) {
+    fun packs(published: Boolean) = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-detekt-bundled-packs",
+        projectDir = tempDir.resolve(row.getValue("id") + "-detekt-packs-$published"),
+        tasks = listOf("dependencies"),
+        arguments = listOf("--configuration", "detektPlugins"),
+    ) {
+        it.resolve("build.gradle.kts").writeText(
+            markerKotlinJvmBuildScript(row)
+                .replace("setupVerification = false", "setupVerification = true")
+                .replace("enablePublication = false", "enablePublication = $published"),
+        )
+    }.output
+    val unpublished = packs(published = false)
+    check("faire-detekt-rules" in unpublished) {
+        "no bundled rule pack reached a consumer without catalog keys"
+    }
+    check("detekt-rules-libraries" !in unpublished) {
+        "the libraries pack reached a module that publishes nothing"
+    }
+    check("detekt-rules-libraries" in packs(published = true)) {
+        "the libraries pack did not reach a publishing module"
+    }
+}
+
+/**
  * A module's own `detekt.yml` must never be silently dead. With fluxo's Detekt off in that module
  * and no Detekt plugin applied there, fluxo warns; with Detekt on, the file is used and the same
  * setup must stay silent, so a warning firing on the file alone fails here too.
