@@ -11,20 +11,19 @@ import kotlin.io.path.outputStream
 /**
  * JVM target and JDK API cases of the Kotlin/JVM consumer fixture ([kotlinJvmConsumerCases]).
  * One test per project directory: the builds in a group share and reuse their directory, so
- * they stay in order, while groups run concurrently. As one chain they set the whole lane's time.
+ * they stay in order, while groups run concurrently. As one chain they set the whole lane's time,
+ * so a build gets its own directory unless it reads an earlier build's output.
  */
 internal fun kotlinJvmTargetCases(
     row: Map<String, String>,
     tempDir: Path,
 ): List<Pair<String, () -> Unit>> = listOf(
     "jvm-target-26" to { runJvmTarget26Case(row, tempDir) },
-    "jdk-api-limit" to {
-        runDefaultJvmTargetCase(row, tempDir)
-        runJdkApiLimitCases(row, tempDir)
-    },
+    "default-jvm-target" to { runDefaultJvmTargetCase(row, tempDir) },
+    "jdk-classes-on-classpath" to { runJdkClassesOnClasspathCases(row, tempDir) },
     "toolchain-api-limit" to { runToolchainJdkApiLimitCases(row, tempDir) },
     "test-jdk" to { runTestJdkCase(row, tempDir) },
-)
+) + jdkApiLimitCases(row, tempDir)
 
 /**
  * The highest JVM target is whatever the consumer's Kotlin supports, never a table inside the
@@ -63,67 +62,78 @@ private fun runDefaultJvmTargetCase(row: Map<String, String>, tempDir: Path) {
  * Code compiled for JVM 17 must not call JDK API newer than 17: it compiles, then fails with
  * NoSuchMethodError on a Java 17 runtime. Both compile JDKs above the target must reject it: the
  * JDK running Gradle, and a Java toolchain the consumer sets with the build on JDK 17 - the case
- * an equality check against the build JDK missed.
+ * an equality check against the build JDK missed. Each build reads nothing another wrote, so each
+ * has its own directory and test, running concurrently.
  */
-private fun runJdkApiLimitCases(row: Map<String, String>, tempDir: Path) {
-    val expect = listOf(USES_JDK_21_API_ERROR)
-    runKotlinJvmVariant(
-        row,
-        tempDir,
-        "jdk21",
-        jdk = JDK_21,
-        javaSource = USES_JDK_21_API_JAVA,
-        tasks = COMPILE_JAVA,
-        expectFailure = listOf(USES_JDK_21_API_JAVA_ERROR),
-    )
+private fun jdkApiLimitCases(
+    row: Map<String, String>,
+    tempDir: Path,
+): List<Pair<String, () -> Unit>> = listOf(
+    "jdk-api-limit-java" to {
+        runKotlinJvmVariant(
+            row,
+            tempDir,
+            "jdk21-java",
+            jdk = JDK_21,
+            javaSource = USES_JDK_21_API_JAVA,
+            tasks = COMPILE_JAVA,
+            expectFailure = listOf(USES_JDK_21_API_JAVA_ERROR),
+        )
+    },
     // javac rejects --add-exports, --add-reads and --patch-module together with --release, so a
     // module passing them keeps compiling, unlimited. The consumer adds them after fkcSetup*().
-    runKotlinJvmVariant(
-        row,
-        tempDir,
-        "jdk21",
-        jdk = JDK_21,
-        script = "tasks.withType<JavaCompile>().configureEach { options.compilerArgs.addAll(" +
-            "listOf(\"--add-exports\", \"java.base/jdk.internal.misc=ALL-UNNAMED\")) }",
-        javaSource = USES_INTERNAL_JDK_API_JAVA,
-        tasks = COMPILE_JAVA,
-    )
-    runKotlinJvmVariant(
-        row,
-        tempDir,
-        "jdk21",
-        jdk = JDK_21,
-        source = USES_JDK_21_API,
-        // The module sets no target, so the failure must point at the new library default.
-        expectFailure = expect + DEFAULTED_TARGET_HINT,
-    )
+    "jdk-api-limit-add-exports" to {
+        runKotlinJvmVariant(
+            row,
+            tempDir,
+            "jdk21-add-exports",
+            jdk = JDK_21,
+            script = ADD_EXPORTS_SCRIPT,
+            javaSource = USES_INTERNAL_JDK_API_JAVA,
+            tasks = COMPILE_JAVA,
+        )
+    },
+    "jdk-api-limit-kotlin" to {
+        runKotlinJvmVariant(
+            row,
+            tempDir,
+            "jdk21-kotlin",
+            jdk = JDK_21,
+            source = USES_JDK_21_API,
+            // The module sets no target, so the failure must point at the new library default.
+            expectFailure = listOf(USES_JDK_21_API_ERROR, DEFAULTED_TARGET_HINT),
+        )
+    },
     // The switch-off lifts both limits: the same calls compile at target 17 on JDK 21.
-    runKotlinJvmVariant(
-        row,
-        tempDir,
-        "jdk21",
-        "jvmTarget = \"17\"",
-        "useJdkRelease = false",
-        jdk = JDK_21,
-        source = USES_JDK_21_API,
-        javaSource = USES_JDK_21_API_JAVA,
-        tasks = listOf("compileKotlin") + COMPILE_JAVA,
-    )
+    "jdk-api-limit-off" to {
+        runKotlinJvmVariant(
+            row,
+            tempDir,
+            "jdk21-off",
+            "jvmTarget = \"17\"",
+            "useJdkRelease = false",
+            jdk = JDK_21,
+            source = USES_JDK_21_API,
+            javaSource = USES_JDK_21_API_JAVA,
+            tasks = listOf("compileKotlin") + COMPILE_JAVA,
+        )
+    },
     // Test code keeps the full JDK API, so it can cover paths a runtime check enables on newer
     // JDKs; the limit stays on for main code in the same module.
-    runKotlinJvmVariant(
-        row,
-        tempDir,
-        "jdk21",
-        "jvmTarget = \"17\"",
-        jdk = JDK_21,
-        source = USES_JDK_21_API,
-        javaSource = USES_JDK_21_API_JAVA,
-        sourceSet = "test",
-        tasks = listOf("compileTestKotlin", "compileTestJava"),
-    )
-    runJdkClassesOnClasspathCases(row, tempDir)
-}
+    "jdk-api-limit-tests" to {
+        runKotlinJvmVariant(
+            row,
+            tempDir,
+            "jdk21-tests",
+            "jvmTarget = \"17\"",
+            jdk = JDK_21,
+            source = USES_JDK_21_API,
+            javaSource = USES_JDK_21_API_JAVA,
+            sourceSet = "test",
+            tasks = listOf("compileTestKotlin", "compileTestJava"),
+        )
+    },
+)
 
 /** `TEST_JDK=21` on a build running JDK 17: the tests themselves must run on 21. */
 private fun runTestJdkCase(row: Map<String, String>, tempDir: Path) {
@@ -162,7 +172,7 @@ private fun jdk21Installations() = listOf(
  * say so.
  */
 private fun runJdkClassesOnClasspathCases(row: Map<String, String>, tempDir: Path) {
-    val name = "jdk21"
+    val name = "jdk21-classpath"
     val projectDir = tempDir.resolve("${row.getValue("id")}-$name").createDirectories()
     ZipOutputStream(projectDir.resolve(JDK_STUB_JAR).outputStream()).use {
         // A real class: KGP's classpath snapshot parses every class file in the jar.
@@ -198,6 +208,9 @@ private fun runJdkClassesOnClasspathCases(row: Map<String, String>, tempDir: Pat
     )
 }
 
+private const val ADD_EXPORTS_SCRIPT = "tasks.withType<JavaCompile>().configureEach { " +
+    "options.compilerArgs.addAll(listOf(\"--add-exports\", " +
+    "\"java.base/jdk.internal.misc=ALL-UNNAMED\")) }"
 private const val JDK_STUB_JAR = "jdk-stub.jar"
 
 private const val JDK_CLASSES_WARNING = "$JDK_STUB_JAR on the classpath declares java.* classes"
