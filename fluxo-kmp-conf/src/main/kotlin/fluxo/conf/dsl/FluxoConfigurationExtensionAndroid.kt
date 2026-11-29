@@ -167,7 +167,9 @@ public interface FluxoConfigurationExtensionAndroid {
 
     /**
      * List of Android build flavors for which no verification setup needed: no Lint, no Detekt,
-     * and no unit-test component (`test<Flavor>…UnitTest` tasks don't exist).
+     * and no unit-test component (`test<Flavor>…UnitTest` tasks don't exist). Its `release`
+     * variants stay dependency-guarded: whether a variant ships, not whether its code is analysed,
+     * decides that guard.
      *
      * Set it in the `fkcSetup*` config block or a parent project, as [noVerificationBuildTypes].
      */
@@ -227,8 +229,10 @@ public interface FluxoConfigurationExtensionAndroid {
 
     /**
      * Conditions that must never reach a store build, each described in plain words: while any
-     * is listed, packaging a variant of the non-debuggable `release` build type fails before an
-     * APK or bundle is written, quoting every description. List only the active ones, e.g.
+     * is listed, packaging an application variant of the non-debuggable `release` build type
+     * fails before an APK or bundle is written, quoting every description. Application modules
+     * only: a library's `release` is no store build, so listing them there has no effect.
+     * List only the active ones, e.g.
      * `listOfNotNull("testPremium (premium without a verified purchase)".takeIf { testPremium })`
      * for a QA switch, or a release-candidate versionName an app never ships.
      *
