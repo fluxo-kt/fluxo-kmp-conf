@@ -105,7 +105,15 @@ internal fun runDetektBundledPacksCase(row: Map<String, String>, tempDir: Path) 
                 .replace("enablePublication = false", "enablePublication = $published"),
         )
     }.output
+
+    // The dependencies report prints an unresolvable entry as `… FAILED` and still exits 0, so a
+    // default pack hosted where the consumer has no repository (JitPack) passed this case while
+    // every `detekt*` task of such a consumer failed. The fixture declares no JitPack.
+    fun String.unresolved() = lines().filter { it.endsWith(" FAILED") }
     val unpublished = packs(published = false)
+    check(unpublished.unresolved().isEmpty()) {
+        "default rule packs a consumer can't resolve: ${unpublished.unresolved()}"
+    }
     check("faire-detekt-rules" in unpublished) {
         "no bundled rule pack reached a consumer without catalog keys"
     }
