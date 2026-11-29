@@ -53,7 +53,7 @@ internal interface FluxoConfigurationExtensionPublicationImpl :
         // passes none: Gradle's placeholder `unspecified` used to win over the module's own value,
         // and fluxo then wrote it back to the module's `project.version`. Gradle never inherits
         // `version`, so a set one is the module's own. The root keeps the catalog first.
-        get() = versionProp.orNull
+        get() = jitpackVersion ?: versionProp.orNull
             ?: parent?.let { parent ->
                 project.version.toString().takeIf(::isSetVersion)
                     ?: parent.version.takeIf(::isSetVersion)
@@ -65,11 +65,25 @@ internal interface FluxoConfigurationExtensionPublicationImpl :
     @get:Input
     val groupProp: Property<String>
     override var group: String
-        get() = groupProp.orNull
+        get() = jitpackGroup ?: groupProp.orNull
             ?: parent?.group?.takeIf { it.isNotBlank() }
             ?: ctx.libs.v("group", "package", allowFallback = false)
             ?: project.group.toString()
         set(value) = groupProp.set(value)
+
+    // JitPack builds a commit on request and serves what lands in ~/.m2 only under
+    // `<GROUP>.<ARTIFACT>:<module>:<VERSION>` (its env), and Gradle module metadata links each
+    // platform variant by group and version, so any other coordinates leave the root module
+    // pointing at variants JitPack never serves. Hence these win over every configured value.
+    // JitPack passes a commit-derived VERSION even for a `<branch>-SNAPSHOT` request.
+    private val jitpackGroup: String?
+        get() = jitpackEnv("GROUP")?.let { g -> jitpackEnv("ARTIFACT")?.let { "$g.$it" } }
+
+    private val jitpackVersion: String?
+        get() = jitpackEnv("VERSION")
+
+    private fun jitpackEnv(name: String): String? =
+        if (project.envOrPropValue("JITPACK") == "true") project.envOrPropValue(name) else null
 
     @get:Input
     val projectNameProp: Property<String>
