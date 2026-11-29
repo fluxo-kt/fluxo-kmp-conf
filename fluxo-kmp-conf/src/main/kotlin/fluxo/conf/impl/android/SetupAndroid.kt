@@ -168,6 +168,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
             removeKotlinMetadata = conf.removeKotlinMetadata,
         )
         if (conf.androidApkNaming) project.renameApkOutputs()
+        if (conf.androidRejectDevVersionInRelease) project.rejectDevVersionInRelease()
     }
 
     // AGP 8 counts the generated Android-resources config as test sources, so on Gradle 9 a module

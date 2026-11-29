@@ -15,6 +15,7 @@ internal fun androidAppCases(row: Map<String, String>): List<Pair<String, (Path)
     val cases = mutableListOf<Pair<String, (Path) -> Unit>>(
         "app-signing" to { dir -> runAndroidAppSigningCases(row, dir) },
         "app-play-permissions" to { dir -> runAndroidPlayPermissionsCases(row, dir) },
+        "app-dev-version" to { dir -> runAndroidAppDevVersionCase(row, dir) },
     )
     // Custom test suites exist from AGP 9.6; the case pins that AGP, so AGP 8 rows skip it.
     if (!row.getValue("fixture").startsWith("android-lib-agp8")) {
@@ -104,6 +105,38 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
         check(apks.isNotEmpty() && apks.all { it.startsWith("compat.app.free-") }) {
             "staging APKs $apks, want compat.app.free-…"
         }
+    }
+}
+
+/**
+ * A non-debuggable variant with a `-SNAPSHOT` versionName must fail packaging with fluxo's
+ * message on both AGP lines: the guard hangs on `package<V>`, whose existence and order before
+ * the artifact is written is AGP's, not fluxo's. Release is signed with the debug key
+ * (`SIGN_RELEASE_WITH_DEBUG`, no `RELEASE`), so only this guard can stop it.
+ */
+internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path) {
+    runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-android-app-dev-version",
+        projectDir = tempDir.resolve(row.getValue("id") + "-dev-version"),
+        tasks = listOf("packageRelease"),
+        forbiddenOutput = ANDROID_NOISE,
+        expectFailure = listOf("names a development build, so its artifact must not ship"),
+        environment = mapOf("SIGN_RELEASE_WITH_DEBUG" to "true"),
+    ) { projectDir ->
+        projectDir.resolve("build.gradle.kts").writeText(
+            markerAndroidAppBuildScript(row) + "\n" + """
+            extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+                defaultConfig.versionName = "1.0-SNAPSHOT"
+                buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+            }
+            """.trimIndent(),
+        )
+        val main = projectDir.resolve("src/main").createDirectories()
+        main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
+        main.resolve("res").createDirectories().resolve("resources.properties")
+            .writeText("unqualifiedResLocale=en\n")
     }
 }
 

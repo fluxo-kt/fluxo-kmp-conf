@@ -1,6 +1,11 @@
 # Changelog [^1]
 
 
+## [Unreleased]
+
+### Added
+- Android apps: packaging a non-debuggable variant whose `versionName` contains `-SNAPSHOT` or `-dev` now fails before any APK or bundle is written, so a development build can't be uploaded to a store. Release candidates (`-rc`, `-beta`, `-alpha`) still package. Switch it off with `androidRejectDevVersionInRelease = false`.
+
 ## [0.21.0] - 2026-11-28
 
 ### Changed

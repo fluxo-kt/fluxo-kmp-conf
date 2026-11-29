@@ -192,6 +192,17 @@ public interface FluxoConfigurationExtensionAndroid {
     public var androidApkNaming: Boolean
 
     /**
+     * Flag to fail packaging of every non-debuggable application variant whose `versionName`
+     * names a development build (`-SNAPSHOT` or `-dev`, any case), before an APK or bundle is
+     * written, so such a build never reaches a store upload. Release candidates (`-rc`, `-beta`,
+     * `-alpha`) pass: store testing tracks ship them.
+     *
+     * Inherited from the parent project if not set.
+     * Default value: `true`.
+     */
+    public var androidRejectDevVersionInRelease: Boolean
+
+    /**
      * Flag to sign debug builds with the release key when `signing.properties` provides one,
      * so services bound to the app's signing certificate (sign-in, billing, an API key
      * restricted by fingerprint) accept debug installs. Without a release key, debug keeps

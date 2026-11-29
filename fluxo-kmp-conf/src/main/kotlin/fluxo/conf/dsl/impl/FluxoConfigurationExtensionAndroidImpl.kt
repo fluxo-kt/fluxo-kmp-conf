@@ -192,6 +192,13 @@ internal interface FluxoConfigurationExtensionAndroidImpl :
         set(value) = androidApkNamingProp.set(value)
 
     @get:Input
+    val androidRejectDevVersionInReleaseProp: Property<Boolean>
+    override var androidRejectDevVersionInRelease: Boolean
+        get() = androidRejectDevVersionInReleaseProp.orNull
+            ?: parent?.androidRejectDevVersionInRelease ?: true
+        set(value) = androidRejectDevVersionInReleaseProp.set(value)
+
+    @get:Input
     val androidSignDebugWithReleaseKeyProp: Property<Boolean>
     override var androidSignDebugWithReleaseKey: Boolean
         get() = androidSignDebugWithReleaseKeyProp.orNull
