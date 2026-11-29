@@ -161,8 +161,23 @@ internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path
     }
 }
 
-private const val LATE_FIELD = "extensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> " +
-    "{ buildConfigField(\"LATE\", 7) }"
+// Declared after `fkcSetup*()`: both must still count. A unit-test stub returning its default
+// proves the late Boolean reached AGP; read at setup, it was dropped and the stub threw.
+private const val LATE_DECLARATIONS = """
+extensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> {
+    buildConfigField("LATE", 7)
+    androidUnitTestsReturnDefaultValues = true
+}
+dependencies { "testImplementation"("junit:junit:4.13.2") }
+"""
+
+private const val STUB_DEFAULT_TEST = """package compat.app
+
+class StubDefaultTest {
+    @org.junit.Test
+    fun stubReturnsDefault() = org.junit.Assert.assertEquals(0, android.graphics.Color.rgb(1, 2, 3))
+}
+"""
 
 private const val BLOCKER = "testPremium (premium without a verified purchase)"
 
@@ -172,6 +187,7 @@ private const val BLOCKER = "testPremium (premium without a verified purchase)"
  * where `Variant.buildConfigFields` is null while the feature is off. Run 1 declares fields
  * through fluxo (a lazy value, a quote and a backslash, a `Long` above `Int.MAX_VALUE`); run 2
  * declares one in AGP's `defaultConfig` without `buildConfig = true`, which fluxo must notice.
+ * Run 1 also sets `androidUnitTestsReturnDefaultValues` late and runs a unit test that needs it.
  */
 internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Path) {
     for (viaFluxo in listOf(true, false)) {
@@ -184,6 +200,7 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
             tasks = listOfNotNull(
                 "compileDebugKotlin",
                 "generateReleaseBuildConfig".takeIf { viaFluxo },
+                "testDebugUnitTest".takeIf { viaFluxo },
             ),
             forbiddenOutput = ANDROID_NOISE,
         ) { projectDir ->
@@ -200,7 +217,7 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
             """.trimIndent()
             // A field declared after `fkcSetup*()` must count too.
             val script = when {
-                viaFluxo -> markerAndroidAppBuildScript(row, fluxoFields) + "\n" + LATE_FIELD
+                viaFluxo -> markerAndroidAppBuildScript(row, fluxoFields) + "\n" + LATE_DECLARATIONS
                 else -> markerAndroidAppBuildScript(row) + "\n" + dslField
             }
             projectDir.resolve("build.gradle.kts").writeText(script)
@@ -211,6 +228,10 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
             main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
             main.resolve("kotlin/compat/app").createDirectories().resolve("Use.kt")
                 .writeText("package compat.app\n\nval used = listOf(BuildConfig.$used)\n")
+            if (viaFluxo) {
+                projectDir.resolve("src/test/kotlin/compat/app").createDirectories()
+                    .resolve("StubDefaultTest.kt").writeText(STUB_DEFAULT_TEST)
+            }
         }
         if (viaFluxo) assertDebugCommitFields(dir)
     }

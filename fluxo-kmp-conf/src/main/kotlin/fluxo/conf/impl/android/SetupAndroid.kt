@@ -185,7 +185,6 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     testOptions.unitTests {
         // Required for Robolectric
         isIncludeAndroidResources = true
-        isReturnDefaultValues = conf.androidUnitTestsReturnDefaultValues
 
         // JUnit4 should be used to discover and execute the tests
         // It's the most compatible for now.
@@ -199,10 +198,25 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
             it.jvmArgs("-XX:ActiveProcessorCount=$UNIT_TEST_JVM_PROCESSORS")
             // Class-level parallelism, sized from the same per-JVM core count: one task's forks
             // take half the worker budget, leaving the rest to concurrent variants, and stay at
-            // most 2 because every fork repeats Robolectric's startup. `maxParallelForks` is a
-            // plain Int defaulting to 1, so only that default is replaced.
-            if (it.maxParallelForks == 1) it.maxParallelForks = unitTestForks
+            // most 2 because every fork repeats Robolectric's startup. Measured on a 16-core host
+            // with two app variants' Robolectric suites (7025 tests) running concurrently, median
+            // of 3 interleaved rounds: 1 fork 94 s, 2 forks 68 s, 4 forks 72 s, 8 forks 80 s;
+            // 4 and 8 lost to 2 in 2 of 3 rounds. Read inside this callback, after the whole
+            // build script, so a later `androidUnitTestForks` still counts. `maxParallelForks` is
+            // a plain Int defaulting to 1, so without that setting only the default is replaced.
+            val forks = conf.androidUnitTestForks
+            check(forks >= 0) { "androidUnitTestForks is $forks: use 0 (derived) or a fork count" }
+            if (forks > 0) {
+                it.maxParallelForks = forks
+            } else if (it.maxParallelForks == 1) {
+                it.maxParallelForks = unitTestForks
+            }
         }
+    }
+    // Set in `finalizeDsl`, after the whole build script, so a `fluxoConfiguration` value set
+    // after `fkcSetup*()` still counts; AGP reads the DSL value only later, for its test tasks.
+    project.the<AndroidComponentsExtension<CommonExtension, *, *>>().finalizeDsl {
+        it.testOptions.unitTests.isReturnDefaultValues = conf.androidUnitTestsReturnDefaultValues
     }
 
     ignoreDevelopmentDocs(project)

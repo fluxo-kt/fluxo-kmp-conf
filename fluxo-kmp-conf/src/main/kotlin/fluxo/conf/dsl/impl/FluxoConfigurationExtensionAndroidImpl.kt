@@ -226,6 +226,12 @@ internal interface FluxoConfigurationExtensionAndroidImpl :
         set(value) = androidUnitTestsReturnDefaultValuesProp.set(value)
 
     @get:Input
+    val androidUnitTestForksProp: Property<Int>
+    override var androidUnitTestForks: Int
+        get() = androidUnitTestForksProp.orNull ?: parent?.androidUnitTestForks ?: 0
+        set(value) = androidUnitTestForksProp.set(value)
+
+    @get:Input
     val playDeclaredPermissionsProp: SetProperty<String>
     override var playDeclaredPermissions: Set<String>
         get() = playDeclaredPermissionsProp.orNull ?: parent?.playDeclaredPermissions.orEmpty()

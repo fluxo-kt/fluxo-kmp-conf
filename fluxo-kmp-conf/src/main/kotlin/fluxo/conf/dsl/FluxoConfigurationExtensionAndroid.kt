@@ -260,12 +260,24 @@ public interface FluxoConfigurationExtensionAndroid {
      * Set it to `false` when tests must fail on an unmocked framework call: with defaults on,
      * code reaching a stub silently takes the `0`/`null` path, so a test can pass or fail for a
      * reason it never meant to test. AGP's value is a plain Boolean that can't tell a consumer's
-     * setting from its own default, so fluxo's setup overwrites one set earlier (in a convention
-     * plugin, say); set it here instead.
+     * setting from its own default, so fluxo writes this one over it once the build script ran
+     * (`finalizeDsl`), wherever AGP's was set; set it here instead.
      *
      * Inherited from the parent project if not set.
      */
     public var androidUnitTestsReturnDefaultValues: Boolean
+
+    /**
+     * Test JVMs (Gradle's `maxParallelForks`) each Android unit-test task runs. `0`, the default,
+     * derives it: a quarter of `--max-workers`, between 1 and 2, since every fork repeats
+     * Robolectric's startup and concurrent variants need workers too. Set `1` when tests share
+     * state (a file, a port, a static singleton) and must not run in parallel. Gradle's own
+     * `maxParallelForks` defaults to `1`, so fluxo can't tell a consumer's `1` there from that
+     * default and replaces it; any other value set there is kept.
+     *
+     * Inherited from the parent project if not set.
+     */
+    public var androidUnitTestForks: Int
 
     /**
      * Permissions the app keeps although Google Play accepts them only with a Play Console

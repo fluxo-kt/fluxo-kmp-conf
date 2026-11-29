@@ -9,12 +9,13 @@
 - Android: `androidDebugCommitFields = true` adds `BuildConfig.DEBUG_COMMIT_HASH` and `DEBUG_COMMIT_TIME` (epoch ms) from the current git commit to debuggable variants, and empty placeholders to the others, so a debug build names its source while store builds carry none. Uncommitted changes are not marked, which keeps builds cacheable between commits; without a git repository the placeholders are used, and a missing `git` binary fails the build.
 
 ### Changed
-- Android unit tests run in up to 2 parallel forks (a quarter of `--max-workers`, at least 1), sized from the per-JVM core count fluxo already sets, so test classes run in parallel while concurrent variants keep workers. A `maxParallelForks` the consumer sets wins.
+- Android unit tests run in up to 2 parallel forks (a quarter of `--max-workers`, at least 1), so test classes run in parallel while concurrent variants keep workers: two app variants of 7025 Robolectric tests on a 16-core host took 68 s with 2 forks, 94 s with 1, and no less with 4 or 8. `androidUnitTestForks` sets the count, `1` for tests that share state; fluxo replaces only Gradle's default `maxParallelForks` of 1, so any other value set there is kept.
 - Android: flavours in `noVerificationFlavors` no longer get a unit-test component, so `test<Flavor>…UnitTest` tasks for them disappear and a plain `./gradlew test` no longer compiles or runs those tests; `check` already left them out. Build types in `noVerificationBuildTypes` keep theirs.
 
 ### Fixed
 - Android modules in a multi-module build are now dependency-guarded: each `release` build-type variant's runtime classpath gets a baseline (`dependencies/<variant>RuntimeClasspath.txt`), created by `dependencyGuardBaseline`. Before, the automatic guard ran before AGP created the variant configurations and silently skipped every Android module. Configurations a module lists in its own `dependencyGuard {}` keep their settings. Run `./gradlew dependencyGuardBaseline` once after upgrading.
 - Android: a `buildConfigField` declared in `defaultConfig` or a product flavour now turns the `buildConfig` feature on, as one in a build type already did; before, such a module failed to compile against `BuildConfig` unless it also set `buildConfig = true`.
+- Android: `androidUnitTestsReturnDefaultValues` set after `fkcSetup*()` (a later `fluxoConfiguration {}` block) now takes effect; before, only a value set by then counted, and unit tests still threw "Method … not mocked".
 - `enableBuildConfig`'s documentation no longer claims a Gradle plugin generates `BuildConfig` for non-Android modules: it switches Android's own generation only; Kotlin/JVM and KMP modules use `buildConfigField` with a generator plugin they apply.
 - The release dependency filter no longer rejects production libraries whose names merely contain a test word (`com.yandex.div:assertion`): test libraries are matched by whole name tokens.
 
