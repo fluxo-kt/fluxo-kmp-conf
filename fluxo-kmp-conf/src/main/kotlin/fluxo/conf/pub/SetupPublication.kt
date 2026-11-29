@@ -125,6 +125,7 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
     conf: FluxoConfigurationExtensionImpl,
 ) {
     val useDokka = conf.useDokka
+    checkUniqueCoordinates(p, config)
 
     // Use Vanniktech's maven-publish plugin for publication configuration and management.
     // It's much better than default publishing configuration of most plugins.
@@ -189,6 +190,23 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
             applyReproducibleArchivePermissions()
         }
     }
+}
+
+/**
+ * Two modules publishing one `group:artifactId` overwrite each other in the repository, and
+ * nothing fails: Gradle only logs a warning while the upload runs. It happens silently because
+ * a module inherits `projectName` (the artifactId) from its parent, so every published
+ * subproject without its own `projectName` gets the root's. A publishing build fails here,
+ * before anything is uploaded, naming both modules; any other build warns, since nothing ships.
+ */
+private fun FluxoKmpConfContext.checkUniqueCoordinates(p: Project, config: FluxoPublicationConfig) {
+    val coordinates = "${config.group}:${config.projectName}"
+    val other = claimPublishedCoordinates(coordinates, p.path) ?: return
+    val message = "$other and ${p.path} both publish $coordinates, so one overwrites the other " +
+        "in the repository. A module inherits `projectName` (the artifactId) from its parent: " +
+        "set `projectName` in the fkcSetup* config of each published module."
+    if (buildPublishes) throw GradleException(message)
+    if (firstInBuild("duplicate-coordinates-$coordinates")) p.logger.w(message)
 }
 
 private fun AbstractArchiveTask.applyReproducibleArchivePermissions() {
