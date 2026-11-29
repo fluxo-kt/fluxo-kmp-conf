@@ -1,0 +1,141 @@
+name: Baselines
+
+# Regenerates committed baselines on a PR and pushes them onto the PR head:
+# - Dependabot Gradle PRs, automatically: `./updateBaseline`, keeping only what a dependency change moves
+#   (dependency-guard snapshots, the checks/kmp yarn locks). API dumps and Detekt/Lint baselines are left out of the patch: an ABI
+#   or finding change caused by a dependency must stay visible for review (the checks fail on it).
+# - Any same-repo PR, when a maintainer adds the `baseline-regen` label (create the label once): full
+#   `./updateBaseline`, API dumps and Detekt/Lint baselines included; adding the label is the review consent.
+#
+# Security (the regen executes the PR's build logic and freshly bumped dependencies, with checksum verification off
+# because it is writing the checksums):
+# - `pull_request`, not `pull_request_target`: code run under `pull_request_target` gets the default branch's Actions
+#   cache scope, so a malicious bumped dependency could plant cache entries that `dev` builds then restore, before
+#   any human saw the PR. Under `pull_request` the cache scope is the PR's own. Dependabot-triggered runs start with
+#   a read-only token, but the `permissions` key may raise it (GitHub docs, "Troubleshooting Dependabot on GitHub
+#   Actions", read 2026-10-07), which `push` does.
+# - `regen` runs the PR code with a read-only token, no persisted git credentials and a read-only Gradle cache,
+#   and hands its result over only as a patch artefact.
+# - `push` runs no PR code. It accepts the patch only if every path is a baseline file, then commits, pushes with
+#   `--force-with-lease` (refused if the PR head moved after the trigger) and dispatches CI.
+# - Fork PRs never run (same-repo gate).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions: {}
+
+jobs:
+  regen:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && (
+        (github.event.action != 'labeled' &&
+          github.event.pull_request.user.login == 'dependabot[bot]' &&
+          startsWith(github.event.pull_request.head.ref, 'dependabot/gradle/')) ||
+        (github.event.action == 'labeled' && github.event.label.name == 'baseline-regen'))
+    # Job-level, so events whose job is skipped (e.g. Dependabot adding its own labels) never cancel a running regen.
+    concurrency:
+      group: baselines-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    name: Regenerate baselines
+    # Ubuntu, as the previous regen workflow ran: the plugin build is OS-independent (no verification metadata).
+    runs-on: ubuntu-24.04
+    # Bounds a hang only.
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          # The JDK the previous regen workflow used.
+          java-version: 23
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Unverified PR dependencies must not reach the cache that default-branch builds restore.
+          cache-read-only: true
+          validate-wrappers: true
+
+      - name: Regenerate baselines
+        run: ./updateBaseline
+
+      - name: Collect baseline patch
+        id: diff
+        env:
+          # Labeled runs carry API dumps and Detekt/Lint baselines too; Dependabot runs leave them for the checks.
+          MODE: ${{ github.event.action == 'labeled' && 'full' || 'deps' }}
+        run: |
+          git add -A
+          if [ "$MODE" = full ]; then
+            set -- ':(glob)**/api/**' ':(glob)**/detekt-baseline*.xml' ':(glob)**/lint-baseline.xml'
+          else
+            set --
+          fi
+          git diff --staged --binary -- ':(glob)**/dependencies/*.txt' ':(glob)**/yarn.lock' "$@" > baselines.patch
+          if [ -s baselines.patch ]; then echo changed=true >> "$GITHUB_OUTPUT"; else echo "::notice::Baselines unchanged."; fi
+
+      - name: Upload baseline patch
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines-patch
+          path: baselines.patch
+          retention-days: 1
+
+  push:
+    needs: regen
+    if: needs.regen.outputs.changed == 'true'
+    name: Push baselines and dispatch CI
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      # `gh workflow run`: a push made with GITHUB_TOKEN starts no workflow run of its own (only an
+      # approval-gated, job-less `pull_request` run), so CI is dispatched explicitly.
+      actions: write
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: true
+
+      - name: Download baseline patch
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: baselines-patch
+          path: ${{ runner.temp }}
+
+      - name: Commit, push and dispatch CI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PATCH: ${{ runner.temp }}/baselines.patch
+        run: |
+          # The patch comes from a job that ran untrusted code: refuse any path that is not a baseline file.
+          bad=$(git apply --numstat "$PATCH" | cut -f3 | grep -v -E \
+            '^(([^/]+/)*dependencies/[^/]+\.txt|([^/]+/)*\.?kotlin-js-store(/wasm)?/yarn\.lock|([^/]+/)*api/.+|([^/]+/)*(detekt-baseline[^/]*|lint-baseline)\.xml)$' || true)
+          if [ -n "$bad" ]; then echo "::error::Patch touches non-baseline paths:"; echo "$bad"; exit 1; fi
+          git apply --index "$PATCH"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The marker lets Dependabot keep rebasing its PR over this commit (it stops at any other extra commit), so a
+          # conflict with another merged update self-heals: the rebase drops this commit and re-triggers the regen.
+          git commit -m "build(deps): regenerate baselines" -m "[dependabot skip]"
+          git push --force-with-lease="refs/heads/${HEAD_REF}:${HEAD_SHA}" origin "HEAD:${HEAD_REF}"
+
+          # A GITHUB_TOKEN push starts no workflow, so Build is dispatched; its check runs attach to the new head.
+          gh workflow run build.yml --ref "${HEAD_REF}"
