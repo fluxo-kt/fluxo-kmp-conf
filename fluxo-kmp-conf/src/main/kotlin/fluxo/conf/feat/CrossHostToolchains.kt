@@ -1,0 +1,140 @@
+package fluxo.conf.feat
+
+import fluxo.annotation.VersionGated
+import fluxo.conf.FluxoKmpConfContext
+import fluxo.conf.impl.kotlin.KOTLIN_2_2
+import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION_STRING
+import fluxo.log.l
+import org.gradle.api.Project
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+
+/**
+ * While Gradle writes dependency verification metadata, also resolves the Kotlin/Native, Node.js
+ * and Binaryen archives of every OTHER host, so the metadata pins them too.
+ *
+ * Why: those toolchains are downloaded as host-specific archives, so a regeneration on one OS
+ * records only that host's archives, and strict verification then fails on every other OS a
+ * project's CI runs. Resolving the other hosts' archives through Gradle during the write records
+ * their real checksums, instead of hand-copied hashes from upstream SHASUMS files on every bump.
+ * Running only inside `--write-verification-metadata` builds costs ordinary builds nothing and
+ * needs no task the consumer must remember to pass in the same invocation.
+ *
+ * Each project reads only its own env specs (no cross-project access): with Kotlin 2.1 the
+ * Node.js spec lives on the root, from 2.2 on each project applying JS or Wasm targets; Kotlin/
+ * Native archives come from each project with native targets. Resolution happens after the
+ * project is evaluated, when the build script has set the toolchain versions.
+ */
+internal fun Project.resolveCrossHostToolchainsWhenWritingMetadata(ctx: FluxoKmpConfContext) {
+    if (gradle.startParameter.writeDependencyVerifications.isEmpty()) return
+    // Called from both the root and the Kotlin module setup; one resolution per project.
+    val marker = "fluxo.crossHostToolchains"
+    val extra = extensions.extraProperties
+    if (extra.has(marker)) return
+    extra.set(marker, true)
+    afterEvaluate { resolveCrossHostToolchains(ctx) }
+}
+
+private fun Project.resolveCrossHostToolchains(ctx: FluxoKmpConfContext) {
+    val wasm = ctx.kotlinPluginVersion >= KOTLIN_2_2
+    val nodeVersions = buildSet {
+        extensions.findByType(NodeJsEnvSpec::class.java)?.version?.orNull?.let(::add)
+        if (wasm) wasmNodeVersion()?.let(::add)
+    }
+    val binaryenVersions = if (wasm) setOfNotNull(binaryenVersion()) else emptySet()
+
+    fun resolve(coordinates: List<String>): Int {
+        val conf = configurations.detachedConfiguration().apply { isTransitive = false }
+        coordinates.mapTo(conf.dependencies) { dependencies.create(it) }
+        return conf.resolve().size
+    }
+
+    // Kotlin/Native prebuilt archives come from the build's own repositories (Maven Central).
+    // Resolved BEFORE the temporary repositories below: a project-level repository makes Gradle
+    // ignore the settings repositories for this project.
+    // Only a project with native targets: a JVM or Android build must not fetch four Kotlin/Native
+    // archives. Several such projects resolve the same coordinates, which Gradle serves cached.
+    val hasNative = extensions.findByType(KotlinMultiplatformExtension::class.java)
+        ?.targets?.any { it is KotlinNativeTarget } == true
+    val konan = if (!hasNative) {
+        0
+    } else {
+        val v = KOTLIN_PLUGIN_VERSION_STRING
+        resolve(KONAN_HOSTS.map { "org.jetbrains.kotlin:kotlin-native-prebuilt:$v:$it" })
+    }
+    if (nodeVersions.isEmpty() && binaryenVersions.isEmpty()) {
+        if (konan > 0) logger.l("Resolved $konan Kotlin/Native archives for verification metadata")
+        return
+    }
+
+    // The same repository layouts KGP uses for its own downloads, removed again afterwards.
+    val temporary = listOf(
+        repositories.ivy {
+            setUrl("https://nodejs.org/dist")
+            patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+            metadataSources { artifact() }
+            content { includeModule("org.nodejs", "node") }
+        },
+        repositories.ivy {
+            setUrl("https://github.com/WebAssembly/binaryen/releases/download")
+            patternLayout {
+                artifact("version_[revision]/binaryen-version_[revision]-[classifier].[ext]")
+            }
+            metadataSources { artifact() }
+            content { includeModule("com.github.webassembly", "binaryen") }
+        },
+    )
+    try {
+        // One configuration per version: within one configuration, conflict resolution keeps
+        // only the highest version of a module and skips the others (JS and Wasm can pin
+        // different Node versions).
+        val node = nodeVersions.sumOf { v ->
+            resolve(NODE_PLATFORMS.map { "org.nodejs:node:$v:$it" })
+        }
+        val binaryen = binaryenVersions.sumOf { v ->
+            resolve(BINARYEN_PLATFORMS.map { "com.github.webassembly:binaryen:$v:$it@tar.gz" })
+        }
+        logger.l(
+            "Resolved cross-host toolchain archives for verification metadata: Kotlin/Native " +
+                "$konan, Node.js $node $nodeVersions, Binaryen $binaryen $binaryenVersions",
+        )
+    } finally {
+        repositories.removeAll(temporary.toSet())
+    }
+}
+
+@VersionGated
+private fun Project.wasmNodeVersion(): String? =
+    extensions.findByType(WasmNodeJsEnvSpec::class.java)?.version?.orNull
+
+@VersionGated
+@OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+private fun Project.binaryenVersion(): String? =
+    extensions.findByType(BinaryenEnvSpec::class.java)?.version?.orNull
+
+private val KONAN_HOSTS = listOf(
+    "linux-x86_64@tar.gz",
+    "macos-aarch64@tar.gz",
+    "macos-x86_64@tar.gz",
+    "windows-x86_64@zip",
+)
+
+private val NODE_PLATFORMS = listOf(
+    "darwin-arm64@tar.gz",
+    "darwin-x64@tar.gz",
+    "linux-arm64@tar.gz",
+    "linux-x64@tar.gz",
+    "win-x64@zip",
+)
+
+private val BINARYEN_PLATFORMS = listOf(
+    "aarch64-linux",
+    "arm64-macos",
+    "arm64-windows",
+    "x86_64-linux",
+    "x86_64-macos",
+    "x86_64-windows",
+)
