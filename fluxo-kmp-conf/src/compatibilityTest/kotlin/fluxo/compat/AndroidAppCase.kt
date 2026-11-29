@@ -244,7 +244,9 @@ private fun assertDebugCommitFields(projectDir: Path) {
  *   silently guarded no Android module;
  * - a flavour in `noVerificationFlavors` loses its unit-test task while the other keeps it.
  *   The builder is reached through `as? HasUnitTestBuilder`, so an AGP line whose builder type
- *   differs would make the setting a silent no-op.
+ *   differs would make the setting a silent no-op;
+ * - a release configuration the module already guards keeps the module's settings, so upgrading
+ *   fluxo neither fails nor silently rewrites a consumer's existing guard.
  */
 internal fun runAndroidAppSubmoduleCase(row: Map<String, String>, tempDir: Path) {
     val dir = tempDir.resolve(row.getValue("id") + "-app-submodule")
@@ -262,6 +264,10 @@ internal fun runAndroidAppSubmoduleCase(row: Map<String, String>, tempDir: Path)
     for (variant in listOf("devRelease", "prodRelease")) {
         val baseline = dir.resolve("app/dependencies/${variant}RuntimeClasspath.txt")
         check(baseline.exists()) { "No dependency-guard baseline for $variant:\n${result.output}" }
+    }
+    // The module's own entry keeps its settings: fluxo's duplicate neither fails nor replaces it.
+    check(dir.resolve("app/dependencies/devReleaseRuntimeClasspath.tree.txt").exists()) {
+        "fluxo's guard replaced the module's own devRelease entry (no tree baseline)"
     }
     check("testProdDebugUnitTest" in result.output && "testDevDebugUnitTest" !in result.output) {
         "noVerificationFlavors kept the dev unit tests, or prod lost its own:\n${result.output}"
@@ -303,6 +309,13 @@ private fun writeAppSubmoduleProject(row: Map<String, String>, projectDir: Path)
                 noVerificationFlavors = listOf("dev")
             },
         )
+        // A module that already guards a release configuration itself, as before fluxo did:
+        // registered first (on apply, before fluxo adds its own), with a setting fluxo never uses.
+        pluginManager.withPlugin("com.dropbox.dependency-guard") {
+            extensions.configure<com.dropbox.gradle.plugins.dependencyguard.DependencyGuardPluginExtension> {
+                configuration("devReleaseRuntimeClasspath") { tree = true }
+            }
+        }
         extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
             flavorDimensions += "env"
             productFlavors {
