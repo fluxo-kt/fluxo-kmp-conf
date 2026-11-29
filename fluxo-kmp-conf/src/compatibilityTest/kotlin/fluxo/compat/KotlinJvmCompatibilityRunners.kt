@@ -34,6 +34,7 @@ internal fun kotlinJvmConsumerCases(
     add("release-assertions" to { runReleaseAssertionsCase(row, tempDir) })
     add("jitpack-coordinates" to { runJitpackCoordinatesCase(row, tempDir) })
     add("ci-strict-verification" to { runCiStrictVerificationCase(row, tempDir) })
+    add("settings-defaults" to { runSettingsDefaultsCase(row, tempDir) })
     add("build-config" to { runGeneratedBuildConfigCase(row, tempDir) })
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
         add("dokka" to { runDokkaCase(row, tempDir) })
