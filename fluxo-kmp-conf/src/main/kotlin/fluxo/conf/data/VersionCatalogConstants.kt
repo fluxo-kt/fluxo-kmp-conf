@@ -28,5 +28,6 @@ internal object VersionCatalogConstants {
      * downgrade. Consumers list dependencies in this bundle; the plugin
      * applies version constraints accordingly.
      */
-    const val VC_PINNED_BUNDLE_ALIAS = "pinned"
+    // The literal lives with the shared filter: the settings plugin compiles without this file.
+    const val VC_PINNED_BUNDLE_ALIAS = fluxo.settings.PINNED_BUNDLE
 }
