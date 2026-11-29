@@ -128,7 +128,12 @@ private fun Project.addBuildKonfigFields(
             String::class.java,
         )
         for ((name, spec) in fields) {
-            val type = typeClass.enumConstants.first { (it as Enum<*>).name == spec.type.name }
+            val type = typeClass.enumConstants
+                .firstOrNull { (it as Enum<*>).name == spec.type.name }
+                ?: error(
+                    "This BuildKonfig version has no field type ${spec.type.name}, so fluxo " +
+                        "can't add buildConfigField \"$name\" to '$path'.",
+                )
             add.invoke(this, type, name, spec.value.get().toString())
         }
     }
