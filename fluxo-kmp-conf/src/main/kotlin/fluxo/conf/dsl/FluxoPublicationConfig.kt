@@ -57,6 +57,13 @@ public data class FluxoPublicationConfig(
 
     public var licenseName: String? = "The Apache License, Version 2.0",
     public var licenseUrl: String? = "https://www.apache.org/licenses/LICENSE-2.0.txt",
+
+    /**
+     * Whether a Maven Central upload (Vanniktech) is released as soon as Central validates it.
+     * `false` stops at validation: the deployment waits in the Central Portal until someone
+     * presses "Publish" there, a last look before a release that can't be deleted.
+     */
+    public var automaticRelease: Boolean = true,
 ) {
     public val isSigningEnabled: Boolean
         get() = !signingKey.isNullOrEmpty()
