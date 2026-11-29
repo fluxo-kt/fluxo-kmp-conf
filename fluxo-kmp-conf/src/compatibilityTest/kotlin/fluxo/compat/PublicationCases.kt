@@ -4,6 +4,7 @@ import java.nio.file.Path
 import kotlin.io.path.appendText
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
+import org.gradle.testkit.runner.TaskOutcome
 
 /**
  * Publication enabled but fluxo's setup can't run because the project has no version. A
@@ -115,5 +116,36 @@ internal fun runDuplicateCoordinatesCase(row: Map<String, String>, tempDir: Path
     val help = case(listOf("help"), expectFailure = emptyList())
     check(help.lines().count { it.startsWith("w: ") && message in it } == 1) {
         "Expected one warning with '$message':\n$help"
+    }
+}
+
+/**
+ * Sigstore (`dev.sigstore.sign`) signs every publication in its publish chain and needs an OIDC
+ * identity, so a release `publishToMavenLocal` must skip the sign task, under the configuration
+ * cache, instead of asking for one. The GitHub OIDC variables point at a closed local port: a sign
+ * task that runs fails at once instead of opening a browser.
+ */
+internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
+    val result = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-sigstore-gate",
+        projectDir = tempDir.resolve(row.getValue("id") + "-sigstore-gate"),
+        tasks = listOf("publishToMavenLocal"),
+        forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
+        environment = mapOf(
+            "ACTIONS_ID_TOKEN_REQUEST_URL" to "http://127.0.0.1:9/token",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN" to "compat",
+        ),
+    ) { projectDir ->
+        val script = publicationBuildScript(row)
+            .replace("plugins {", "plugins {\n    id(\"dev.sigstore.sign\") version \"2.3.0\"")
+            .replace("group = \"compat\"", "group = \"compat\"\nversion = \"1.0.0\"")
+        projectDir.resolve("build.gradle.kts").writeText(script)
+        writeKotlinJvmSources(projectDir)
+    }
+    val sign = result.tasks.filter { it.path.startsWith(":sigstoreSign") }
+    check(sign.isNotEmpty() && sign.all { it.outcome == TaskOutcome.SKIPPED }) {
+        "Sigstore sign tasks must be skipped on a local publish: $sign\n${result.output}"
     }
 }
