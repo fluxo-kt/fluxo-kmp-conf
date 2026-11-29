@@ -17,15 +17,39 @@ import org.gradle.api.Project
  * fields are invisible to the DSL check in `setupFinalizeAndroidDsl`. A variant-API field
  * replaces a DSL field of the same name.
  */
-internal fun Project.addAndroidBuildConfigFields(fields: Map<String, BuildConfigFieldSpec>) {
-    if (fields.isEmpty()) return
+internal fun Project.addAndroidBuildConfigFields(
+    fields: Map<String, BuildConfigFieldSpec>,
+    debugCommit: Boolean,
+) {
+    if (fields.isEmpty() && !debugCommit) return
     val components = the<AndroidComponentsExtension<CommonExtension, *, *>>()
     components.finalizeDsl { it.buildFeatures.buildConfig = true }
+    // One lazy git call for every variant; a failure (no repository) yields no commit.
+    val commit = providers.exec {
+        commandLine("git", "show", "-s", "--format=%h %ct", "HEAD")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim().split(' ') }
     components.onVariants { variant ->
         val target = variant.buildConfigFields ?: return@onVariants
         for ((name, spec) in fields) {
             val type = spec.type.javaType
-            target.put(name, spec.value.map { BuildConfigField(type, javaLiteral(it), null) })
+            target.put(name, spec.value.map { field(type, it) })
+        }
+        if (debugCommit) {
+            // Store builds carry no source identity; only the debuggable ones resolve git.
+            val source = if (variant.debuggable) commit else provider { emptyList() }
+            val hash = source.map { c -> if (c.size == 2) c[0] else "" }
+            val millis = source.map { c ->
+                if (c.size == 2) c[1].toLong() * MILLIS_PER_SECOND else 0L
+            }
+            target.put(DEBUG_COMMIT_HASH, hash.map { field("String", it) })
+            target.put(DEBUG_COMMIT_TIME, millis.map { field("long", it) })
         }
     }
 }
+
+private const val DEBUG_COMMIT_HASH = "DEBUG_COMMIT_HASH"
+private const val DEBUG_COMMIT_TIME = "DEBUG_COMMIT_TIME"
+private const val MILLIS_PER_SECOND = 1000L
+
+private fun field(type: String, value: Any) = BuildConfigField(type, javaLiteral(value), null)

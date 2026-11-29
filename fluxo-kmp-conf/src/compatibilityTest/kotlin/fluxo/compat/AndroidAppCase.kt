@@ -177,6 +177,7 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
                 buildConfigField("QUOTED", "a\"b\\c")
                 buildConfigField("BIG", 4_000_000_000L)
                 buildConfigField("LAZY", Boolean::class, providers.provider { true })
+                androidDebugCommitFields = true
             """.trimIndent()
             val dslField = """
                 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
@@ -188,7 +189,9 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
                 else -> markerAndroidAppBuildScript(row) + "\n" + dslField
             }
             projectDir.resolve("build.gradle.kts").writeText(script)
-            val used = if (viaFluxo) "QUOTED, BuildConfig.BIG, BuildConfig.LAZY" else "DSL"
+            val fluxoUses = "QUOTED, BuildConfig.BIG, BuildConfig.LAZY, " +
+                "BuildConfig.DEBUG_COMMIT_HASH"
+            val used = if (viaFluxo) fluxoUses else "DSL"
             val main = projectDir.resolve("src/main").createDirectories()
             main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
             main.resolve("kotlin/compat/app").createDirectories().resolve("Use.kt")

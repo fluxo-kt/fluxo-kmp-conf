@@ -192,6 +192,12 @@ internal interface FluxoConfigurationExtensionAndroidImpl :
         set(value) = androidApkNamingProp.set(value)
 
     @get:Input
+    val androidDebugCommitFieldsProp: Property<Boolean>
+    override var androidDebugCommitFields: Boolean
+        get() = androidDebugCommitFieldsProp.orNull ?: parent?.androidDebugCommitFields ?: false
+        set(value) = androidDebugCommitFieldsProp.set(value)
+
+    @get:Input
     val androidRejectDevVersionInReleaseProp: Property<Boolean>
     override var androidRejectDevVersionInRelease: Boolean
         get() = androidRejectDevVersionInReleaseProp.orNull
