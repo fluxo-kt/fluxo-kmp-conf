@@ -1,6 +1,7 @@
 package fluxo.compat
 
 import java.nio.file.Path
+import kotlin.io.path.appendText
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
@@ -27,29 +28,9 @@ internal fun runGeneratedBuildConfigCase(row: Map<String, String>, tempDir: Path
             tempDir,
             rootProjectName = "compat-$name",
             projectDir = tempDir.resolve("${row.getValue("id")}-$name"),
-            tasks = listOf(if (generator == Generator.NONE) "help" else "compileKotlin"),
+            tasks = listOf(if (generator == Generator.NONE) "help" else "lib:compileKotlin"),
             forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
-        ) {
-            var script = markerKotlinJvmBuildScript(row).replace(
-                "enablePublication = false",
-                "enablePublication = false\n" +
-                    "    buildConfigField(\"QUOTED\", \"a\\\"b\")\n" +
-                    "    buildConfigField(\"BIG\", Long::class, " +
-                    "providers.provider { 4_000_000_000L })",
-            )
-            generator.plugin?.let { plugin ->
-                script = script.replace("plugins {", "plugins {\n    $plugin")
-            }
-            // After `fkcSetup*()`: gmazzo must still get it, BuildKonfig must report it.
-            script += "\nextensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> " +
-                "{ buildConfigField(\"LATE\", 7) }\n"
-            it.resolve("build.gradle.kts").writeText(script)
-            writeKotlinJvmSources(it)
-            generator.use?.let { use ->
-                it.resolve("src/main/kotlin/compat").createDirectories().resolve("Fields.kt")
-                    .writeText("package compat\n\n$use\n")
-            }
-        }.output
+        ) { root -> writeGeneratorSubproject(row, root, generator) }.output
         if (generator == Generator.BUILDKONFIG) {
             check("[LATE] after" in output) { "Late declaration not reported:\n$output" }
         }
@@ -59,12 +40,47 @@ internal fun runGeneratedBuildConfigCase(row: Map<String, String>, tempDir: Path
     }
 }
 
+/**
+ * The generator goes into a `:lib` subproject that applies it with its own version, as real
+ * builds do: such a plugin lives in that subproject's class loader, which fluxo's (the root's)
+ * cannot see, the reason fluxo calls generators by reflection. A generator on the root's
+ * loader would pass even with typed calls, so this layout is the case that can fail.
+ */
+private fun writeGeneratorSubproject(row: Map<String, String>, root: Path, generator: Generator) {
+    root.resolve("settings.gradle.kts").appendText("\ninclude(\":lib\")\n")
+    val kotlinPlugin = "id(\"org.jetbrains.kotlin.jvm\")"
+    val fluxoPlugin = "id(\"${pluginId()}\") version \"${pluginVersion()}\""
+    root.resolve("build.gradle.kts").writeText(
+        "plugins {\n    $kotlinPlugin version \"${row.getValue("kgpVersion")}\" apply false\n" +
+            "    $fluxoPlugin\n}\n",
+    )
+    var script = markerKotlinJvmBuildScript(row)
+        .replace("$kotlinPlugin version \"${row.getValue("kgpVersion")}\"", kotlinPlugin)
+        .replace(fluxoPlugin, generator.plugin.orEmpty())
+        .replace(
+            "enablePublication = false",
+            "enablePublication = false\n" +
+                "    buildConfigField(\"QUOTED\", \"a\\\"b\")\n" +
+                "    buildConfigField(\"BIG\", Long::class, providers.provider { 4_000_000_000L })",
+        )
+    // After `fkcSetup*()`: gmazzo must still get it, BuildKonfig must report it.
+    script += "\nextensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> " +
+        "{ buildConfigField(\"LATE\", 7) }\n"
+    val lib = root.resolve("lib").createDirectories()
+    lib.resolve("build.gradle.kts").writeText(script)
+    writeKotlinJvmSources(lib)
+    generator.use?.let { use ->
+        lib.resolve("src/main/kotlin/compat").createDirectories().resolve("Fields.kt")
+            .writeText("package compat\n\n$use\n")
+    }
+}
+
 /** Each generator's plugin line (the release fluxo's own build uses, or the latest) and use. */
 private enum class Generator(val plugin: String?, val use: String?) {
     GMAZZO(
         "id(\"com.github.gmazzo.buildconfig\") version \"6.1.2\"",
         // gmazzo's own package convention: `<group>.<project name>`.
-        "import compat.compat_build_config_gmazzo.BuildConfig\n\n" +
+        "import compat.lib.BuildConfig\n\n" +
             // LATE, declared after `fkcSetup*()`, still reaches gmazzo: its route is lazy.
             "val fields = listOf(BuildConfig.QUOTED, BuildConfig.BIG, BuildConfig.LATE)",
     ),
