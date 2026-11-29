@@ -35,7 +35,7 @@ Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ign
   classpath carries the same class twice (first principle: warn on what the plugin can see); (c) R8/ProGuard
   options fluxo could default for library and app modules once (a) shows the share; (d) source-level fixes
   stay with each consumer. Proves a variant: shrunk artifact size and method count before/after, consumer
-  tests green, startup unchanged. Closes when (a) has numbers for at least Reedy Android and one library.
+  tests green, startup unchanged. Closes when (a) has numbers for at least Reedy Android and one library. Levels, tools and their limits: Vault `06-topics/programming/Each build level removes only the duplicate code it can prove equivalent.md`.
 
 
 ### Research roadmap
