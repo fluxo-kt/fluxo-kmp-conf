@@ -7,7 +7,9 @@ import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.log.FluxoProblem
 import fluxo.log.reportProblem
 import java.lang.reflect.InvocationTargetException
+import org.gradle.api.Action
 import org.gradle.api.Project
+import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 
 /**
@@ -29,6 +31,10 @@ internal fun FluxoConfigurationExtensionImpl.setupGeneratedBuildConfig() {
         routed = true
         project.addGmazzoBuildConfigFields(fields)
     }
+    project.pluginManager.withPlugin(BUILDKONFIG_PLUGIN_ID) {
+        routed = true
+        project.addBuildKonfigFields(fields, defaultPackage = androidNamespace)
+    }
     // afterEvaluate only to see a generator applied after `fkcSetup*()`; it decides nothing but
     // the warning. Removable once Gradle can report "plugin never applied" lazily.
     project.afterEvaluate {
@@ -37,8 +43,9 @@ internal fun FluxoConfigurationExtensionImpl.setupGeneratedBuildConfig() {
                 FluxoProblem.SETUP_STEP_SKIPPED,
                 message = "'$path' declares buildConfigField ${fields.keys}, but no " +
                     "build-config generator is applied, so nothing generates them.",
-                fix = "Add `id(\"$BUILD_CONFIG_PLUGIN_ID\") version \"<version>\"` to the " +
-                    "module's `plugins {}` block.",
+                fix = "Add `id(\"$BUILD_CONFIG_PLUGIN_ID\") version \"<version>\"` or " +
+                    "`id(\"$BUILDKONFIG_PLUGIN_ID\") version \"<version>\"` to the module's " +
+                    "`plugins {}` block.",
             )
         }
     }
@@ -82,3 +89,41 @@ private fun Project.addGmazzoBuildConfigFields(fields: Map<String, BuildConfigFi
 
 /** @see com.github.gmazzo.buildconfig.BuildConfigPlugin */
 private const val GMAZZO_EXTENSION_NAME = "buildConfig"
+
+/**
+ * BuildKonfig's `defaultConfigs { buildConfigField(FieldSpec.Type, name, value) }`, by
+ * reflection for the class-loader reason above. BuildKonfig takes plain strings and merges them
+ * in its own `afterEvaluate`, so values resolve now, at configuration; this runs from
+ * `fkcSetup*()`, before that merge. `packageName` is required by BuildKonfig and gets the
+ * module's namespace as a convention (a `Property` from BuildKonfig 0.20; older versions keep
+ * the consumer's own setting).
+ */
+private fun Project.addBuildKonfigFields(
+    fields: Map<String, BuildConfigFieldSpec>,
+    defaultPackage: String,
+) {
+    val extension = extensions.getByName(BUILDKONFIG_EXTENSION_NAME)
+    val ext = extension.javaClass
+    @Suppress("UNCHECKED_CAST")
+    (ext.getMethod("getPackageName").invoke(extension) as? Property<String>)
+        ?.convention(defaultPackage)
+    val typeClass = ext.classLoader.loadClass(BUILDKONFIG_FIELD_TYPE_CLASS)
+    val action = Action<Any> {
+        val add = javaClass.getMethod(
+            "buildConfigField",
+            typeClass,
+            String::class.java,
+            String::class.java,
+        )
+        for ((name, spec) in fields) {
+            val type = typeClass.enumConstants.first { (it as Enum<*>).name == spec.type.name }
+            add.invoke(this, type, name, spec.value.get().toString())
+        }
+    }
+    ext.getMethod("defaultConfigs", Action::class.java).invoke(extension, action)
+}
+
+private const val BUILDKONFIG_PLUGIN_ID = "com.codingfeline.buildkonfig"
+private const val BUILDKONFIG_EXTENSION_NAME = "buildkonfig"
+private const val BUILDKONFIG_FIELD_TYPE_CLASS =
+    "com.codingfeline.buildkonfig.compiler.FieldSpec\$Type"

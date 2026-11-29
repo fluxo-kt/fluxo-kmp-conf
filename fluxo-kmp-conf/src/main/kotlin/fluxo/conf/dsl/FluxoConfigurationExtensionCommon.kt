@@ -63,7 +63,9 @@ public interface FluxoConfigurationExtensionCommon {
      * Adds the constant [name] to this module's generated build config, one declaration for
      * every module type: Android app and library modules get it in Android's `BuildConfig`
      * (lazily, for every variant); Kotlin/JVM and KMP modules get it from the generator plugin
-     * the module applies, `com.github.gmazzo.buildconfig` (fluxo warns when none is applied).
+     * the module applies, `com.github.gmazzo.buildconfig` or `com.codingfeline.buildkonfig`
+     * (BuildKonfig resolves values at configuration and gets the namespace as its default
+     * `packageName`; fluxo warns when no generator is applied).
      * Values differing per Android build type or flavour stay in AGP's own DSL.
      *
      * Fields declared in a parent project apply to every module below it; a module's own field
