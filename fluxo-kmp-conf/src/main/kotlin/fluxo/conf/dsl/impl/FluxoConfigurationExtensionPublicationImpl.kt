@@ -14,6 +14,7 @@ import fluxo.conf.feat.isBenchmarkModule
 import fluxo.conf.pub.buildPublishes
 import fluxo.shrink.AUTOGEN_KEEP_MODIFIERS
 import fluxo.vc.v
+import org.gradle.api.Project
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
@@ -48,8 +49,15 @@ internal interface FluxoConfigurationExtensionPublicationImpl :
     @get:Input
     val versionProp: Property<String>
     override var version: String
+        // A subproject's own `version = …` beats the parent's, and a parent without any version
+        // passes none: Gradle's placeholder `unspecified` used to win over the module's own value,
+        // and fluxo then wrote it back to the module's `project.version`. Gradle never inherits
+        // `version`, so a set one is the module's own. The root keeps the catalog first.
         get() = versionProp.orNull
-            ?: parent?.version?.takeIf { it.isNotBlank() }
+            ?: parent?.let { parent ->
+                project.version.toString().takeIf(::isSetVersion)
+                    ?: parent.version.takeIf(::isSetVersion)
+            }
             ?: ctx.libs.v("version", "versionName", "app", "appVersion", "v", allowFallback = false)
             ?: project.version.toString()
         set(value) = versionProp.set(value)
@@ -234,3 +242,7 @@ internal interface FluxoConfigurationExtensionPublicationImpl :
         )
     }
 }
+
+/** Gradle reports a version nobody set as [Project.DEFAULT_VERSION]. */
+private fun isSetVersion(version: String) =
+    version.isNotBlank() && version != Project.DEFAULT_VERSION
