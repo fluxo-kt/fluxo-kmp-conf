@@ -138,20 +138,14 @@ internal fun MavenPublishBaseExtension.setupVanniktechPublication(
                     ?.let { website.set(it) }
                 config.publicationUrl?.let { vcsUrl.set(it) }
             }
-            publishToMavenCentral(
-                automaticRelease = true,
-                validateDeployment = DeploymentValidation.PUBLISHED,
-            )
+            publishToCentral(config)
         }
 
         ConfigurationType.IDEA_PLUGIN -> {}
 
         // Vanniktech 0.34+ dropped the `host` parameter (OSSRH retired 2025-06-30);
         // Central Portal is the sole publish target.
-        else -> publishToMavenCentral(
-            automaticRelease = true,
-            validateDeployment = DeploymentValidation.PUBLISHED,
-        )
+        else -> publishToCentral(config)
     }
 }
 
@@ -218,4 +212,19 @@ private fun MavenPublishBaseExtension.setupVanniktechKotlinJvmPublication(
         applyDokka = true,
     )
     configure(KotlinJvm(javadocJar))
+}
+
+/**
+ * A manual release ([FluxoPublicationConfig.automaticRelease] `false`) can only wait for
+ * Central's validation: `PUBLISHED` would wait for a release nobody has pressed yet.
+ */
+private fun MavenPublishBaseExtension.publishToCentral(config: FluxoPublicationConfig) {
+    val automatic = config.automaticRelease
+    publishToMavenCentral(
+        automaticRelease = automatic,
+        validateDeployment = when {
+            automatic -> DeploymentValidation.PUBLISHED
+            else -> DeploymentValidation.VALIDATED
+        },
+    )
 }
