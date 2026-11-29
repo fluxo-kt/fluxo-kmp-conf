@@ -36,12 +36,17 @@ internal fun Project.addAndroidBuildConfigFields(
         isIgnoreExitValue = true
     }.standardOutput.asText.map { it.trim().split(' ') }
     components.onVariants { variant ->
+        val declared = fields()
+        val withCommit = debugCommit()
+        // Checked first: merely reading `buildConfigFields` while the feature is off makes AGP
+        // print a warning per variant, in every module that declares nothing.
+        if (declared.isEmpty() && !withCommit) return@onVariants
         val target = variant.buildConfigFields ?: return@onVariants
-        for ((name, spec) in fields()) {
+        for ((name, spec) in declared) {
             val type = spec.type.javaType
             target.put(name, spec.value.map { field(type, it) })
         }
-        if (debugCommit()) {
+        if (withCommit) {
             // Store builds carry no source identity; only the debuggable ones resolve git.
             val source = if (variant.debuggable) commit else provider { emptyList() }
             val hash = source.map { c -> if (c.size == 2) c[0] else "" }
