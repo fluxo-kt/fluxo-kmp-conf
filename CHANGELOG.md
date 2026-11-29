@@ -15,6 +15,7 @@
 ### Fixed
 - Android modules in a multi-module build are now dependency-guarded: each `release` build-type variant's runtime classpath gets a baseline (`dependencies/<variant>RuntimeClasspath.txt`), created by `dependencyGuardBaseline`. Before, the automatic guard ran before AGP created the variant configurations and silently skipped every Android module. Configurations a module lists in its own `dependencyGuard {}` keep their settings. Run `./gradlew dependencyGuardBaseline` once after upgrading.
 - Android: a `buildConfigField` declared in `defaultConfig` or a product flavour now turns the `buildConfig` feature on, as one in a build type already did; before, such a module failed to compile against `BuildConfig` unless it also set `buildConfig = true`.
+- `enableBuildConfig`'s documentation no longer claims a Gradle plugin generates `BuildConfig` for non-Android modules: it switches Android's own generation only; Kotlin/JVM and KMP modules use `buildConfigField` with a generator plugin they apply.
 - The release dependency filter no longer rejects production libraries whose names merely contain a test word (`com.yandex.div:assertion`): test libraries are matched by whole name tokens.
 
 ## [0.22.0] - 2026-11-29

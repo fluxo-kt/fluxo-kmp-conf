@@ -48,8 +48,10 @@ public interface FluxoConfigurationExtensionCommon {
 
 
     /**
-     * Flag to enable generation of the `BuildConfig` class for this module.
-     * Uses native capability for Android-only modules, gradle plugin otherwise.
+     * Flag to enable Android's `BuildConfig` generation (AGP's `buildFeatures.buildConfig`) for
+     * this module. Android modules only: a Kotlin/JVM or KMP module gets a build config by
+     * applying a generator plugin and declaring a [buildConfigField], since fluxo never applies or
+     * versions a generator for the module.
      *
      * Set default with `android.defaults.buildfeatures.buildconfig` property, false if not set.
      *
