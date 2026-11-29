@@ -12,8 +12,11 @@ import org.gradle.api.services.BuildServiceParameters
 /**
  * The settings part of fluxo-kmp-conf: puts the plugins fluxo applies by id (KSP, fluxo-bcv-js,
  * plugin-publish, dependency analysis) on each project's own build classpath before it is evaluated
- * ([addFluxoTools]). A separate artifact because settings plugins load into the settings class
- * loader, where the main plugin's classes couldn't see the Kotlin plugin.
+ * ([addFluxoTools]); applies the catalog's `pinned` bundles to the root build classpath, which
+ * loads before the main plugin can act ([pinRootClasspathFromCatalogs]); and fills the settings
+ * a consumer left undeclared ([applyFluxoSettingsDefaults]). A separate artifact because settings
+ * plugins load into the settings class loader, where the main plugin's classes couldn't see the
+ * Kotlin plugin.
  *
  * `gradle.lifecycle.beforeProject` is the Isolated-Projects-safe hook, so a project never reads
  * another project's state: each records its own class loader after evaluation, and its children
@@ -24,6 +27,7 @@ import org.gradle.api.services.BuildServiceParameters
 public class FluxoKmpConfSettingsPlugin : Plugin<Settings> {
     override fun apply(settings: Settings) {
         val gradle = settings.gradle
+        settings.applyFluxoSettingsDefaults()
         // Tells the root plugin not to register its own fallback hook.
         gradle.extensions.extraProperties.set(SETTINGS_PLUGIN_MARKER, BuildConstants.PLUGIN_VERSION)
 
