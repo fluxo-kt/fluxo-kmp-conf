@@ -8,12 +8,23 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.inputStream
 import kotlin.io.path.outputStream
 
-/** JVM target and JDK API cases of the Kotlin/JVM consumer fixture ([kotlinJvmConsumerCases]). */
-internal fun runKotlinJvmTargetCases(row: Map<String, String>, tempDir: Path) {
-    runJvmTarget26Case(row, tempDir)
-    runDefaultJvmTargetCase(row, tempDir)
-    runJdkApiLimitCases(row, tempDir)
-}
+/**
+ * JVM target and JDK API cases of the Kotlin/JVM consumer fixture ([kotlinJvmConsumerCases]).
+ * One test per project directory: the builds in a group share and reuse their directory, so
+ * they stay in order, while groups run concurrently. As one chain they set the whole lane's time.
+ */
+internal fun kotlinJvmTargetCases(
+    row: Map<String, String>,
+    tempDir: Path,
+): List<Pair<String, () -> Unit>> = listOf(
+    "jvm-target-26" to { runJvmTarget26Case(row, tempDir) },
+    "jdk-api-limit" to {
+        runDefaultJvmTargetCase(row, tempDir)
+        runJdkApiLimitCases(row, tempDir)
+    },
+    "toolchain-api-limit" to { runToolchainJdkApiLimitCases(row, tempDir) },
+    "test-jdk" to { runTestJdkCase(row, tempDir) },
+)
 
 /**
  * The highest JVM target is whatever the consumer's Kotlin supports, never a table inside the
@@ -86,7 +97,6 @@ private fun runJdkApiLimitCases(row: Map<String, String>, tempDir: Path) {
         // The module sets no target, so the failure must point at the new library default.
         expectFailure = expect + DEFAULTED_TARGET_HINT,
     )
-    runToolchainJdkApiLimitCases(row, tempDir)
     // The switch-off lifts both limits: the same calls compile at target 17 on JDK 21.
     runKotlinJvmVariant(
         row,
@@ -113,7 +123,6 @@ private fun runJdkApiLimitCases(row: Map<String, String>, tempDir: Path) {
         tasks = listOf("compileTestKotlin", "compileTestJava"),
     )
     runJdkClassesOnClasspathCases(row, tempDir)
-    runTestJdkCase(row, tempDir)
 }
 
 /** `TEST_JDK=21` on a build running JDK 17: the tests themselves must run on 21. */

@@ -21,7 +21,7 @@ internal fun kotlinJvmConsumerCases(
     add("lifecycle" to { runKotlinJvmLifecycle(row, tempDir) })
     add("deprecated-language-version" to { runDeprecatedLanguageVersionCase(row, tempDir) })
     add("consumer-settings-win" to { runConsumerSettingsWinCase(row, tempDir) })
-    add("jvm-target" to { runKotlinJvmTargetCases(row, tempDir) })
+    addAll(kotlinJvmTargetCases(row, tempDir))
     add("root-classpath-pin" to { runRootClasspathPinCase(row, tempDir) })
     add("fetched-tool" to { runFetchedToolCase(row, tempDir) })
     add("tool-injection" to { runToolInjectionCase(row, tempDir) })
