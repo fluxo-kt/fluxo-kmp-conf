@@ -21,6 +21,10 @@ internal class ReleaseClasspathFilterTest {
             "androidx.fragment:fragment-testing:1.9.1" to true,
             "com.google.truth:truth:1.4.4" to true,
             "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2" to true,
+            // Test libraries v0.22.0's substring rule caught by `test`/`assert` prefixes.
+            "org.testng:testng:7.10.2" to true,
+            "org.testcontainers:postgresql:1.20.4" to true,
+            "org.assertj:assertj-core:3.27.3" to true,
         )
         assertEquals(verdicts, verdicts.mapValues { (coordinate, _) -> isTestLibrary(coordinate) })
     }
