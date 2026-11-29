@@ -109,8 +109,9 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
 }
 
 /**
- * With a `-SNAPSHOT` versionName, the shipping `release` variant must fail packaging with
- * fluxo's message on both AGP lines, while a minified non-debuggable `staging` (an internal
+ * With a `-SNAPSHOT` versionName and an active release blocker, the shipping `release` variant
+ * must fail packaging on both AGP lines with one message naming both problems, while a minified
+ * non-debuggable `staging` with the same blocker and version (an internal
  * benchmark or QA build) must still package: the guard hangs on `package<V>`, whose existence
  * and order before the artifact is written is AGP's.
  * Both sign with the `debug` config itself: AGP creates the debug keystore only for that config,
@@ -125,12 +126,15 @@ internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path
             projectDir = tempDir.resolve(row.getValue("id") + "-dev-version-" + shipping),
             tasks = listOf(if (shipping) "packageRelease" else "packageStaging"),
             forbiddenOutput = ANDROID_NOISE,
-            expectFailure = listOfNotNull(
-                "names a development build, so its artifact must not ship".takeIf { shipping },
-            ),
+            // One failure lists both problems; the blocker leaves `staging` alone.
+            expectFailure = when {
+                shipping -> listOf(BLOCKER, "names a development build")
+                else -> listOf()
+            },
         ) { projectDir ->
+            val blockers = "androidReleaseBlockers = listOf(\"$BLOCKER\")"
             projectDir.resolve("build.gradle.kts").writeText(
-                markerAndroidAppBuildScript(row) + "\n" + """
+                markerAndroidAppBuildScript(row, blockers) + "\n" + """
                 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
                     defaultConfig.versionName = "1.0-SNAPSHOT"
                     buildTypes.getByName("release").signingConfig = signingConfigs.getByName("debug")
@@ -149,7 +153,9 @@ internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path
     }
 }
 
-private fun markerAndroidAppBuildScript(row: Map<String, String>): String {
+private const val BLOCKER = "testPremium (premium without a verified purchase)"
+
+private fun markerAndroidAppBuildScript(row: Map<String, String>, config: String = ""): String {
     val isAgp8 = row.getValue("fixture").startsWith("android-lib-agp8")
     val kgp = row.getValue("kgpVersion")
     val kotlinAndroidPlugin = "id(\"org.jetbrains.kotlin.android\") version \"$kgp\"" +
@@ -173,6 +179,7 @@ private fun markerAndroidAppBuildScript(row: Map<String, String>): String {
             setupCoroutines = false
             androidResourceConfigurations = setOf("en")
             androidApkNaming = true
+            $config
         },
     )
 

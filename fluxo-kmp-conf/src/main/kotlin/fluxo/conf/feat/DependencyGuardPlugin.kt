@@ -101,7 +101,7 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
 
 /**
  * Guards what an Android module ships to a store: the runtime classpath of each `release`
- * build-type variant, the same store-build rule as `rejectDevVersionInRelease`. Non-debuggable
+ * build-type variant, the same store-build rule as `guardReleasePackaging`. Non-debuggable
  * alone is not that rule: a minified QA build type (`initWith(debug)`, signed for testers)
  * resolves libraries' debug variants on purpose, test helpers included, and would fail the
  * release filter for being what it is. A module guards other paths (benchmarks, dev builds) by

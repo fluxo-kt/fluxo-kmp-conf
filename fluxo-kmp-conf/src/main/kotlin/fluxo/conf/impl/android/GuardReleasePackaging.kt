@@ -5,9 +5,11 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 
 /**
- * Fails packaging of every shipping application variant whose `versionName` names a development
- * build, so a `-SNAPSHOT` or `-dev` build can't be signed into an artifact a store accepts.
- * Release candidates pass: store testing tracks ship `-rc`/`-beta`/`-alpha`.
+ * Fails packaging of every shipping application variant while it would ship something it must
+ * not: a `versionName` that names a development build (`-SNAPSHOT`, `-dev`; when
+ * [rejectDevVersion]), or any of the consumer's active [blockers] (QA switches, a version rule of
+ * its own). Release candidates pass the version check: store testing tracks ship
+ * `-rc`/`-beta`/`-alpha`.
  *
  * Shipping means AGP's `release` build type while it is not debuggable (stores reject
  * debuggable builds). Neither non-debuggable nor release-key signing marks a store build: apps
@@ -19,7 +21,8 @@ import org.gradle.api.Project
  * consumer's script set it. The version is read when packaging runs, because a consumer or
  * another plugin may still set it from `onVariants`.
  */
-internal fun Project.rejectDevVersionInRelease() {
+internal fun Project.guardReleasePackaging(rejectDevVersion: Boolean, blockers: List<String>) {
+    if (!rejectDevVersion && blockers.isEmpty()) return
     val components = extensions.findByType(ApplicationAndroidComponentsExtension::class.java)
         ?: return
     var shipping = false
@@ -28,21 +31,26 @@ internal fun Project.rejectDevVersionInRelease() {
     }
     components.onVariants { variant ->
         if (!shipping || variant.buildType != RELEASE) return@onVariants
-        val versionName = variant.outputs.firstOrNull()?.versionName ?: return@onVariants
+        val versionName = variant.outputs.firstOrNull()?.versionName
         val name = variant.name
         val guarded = packagingTaskNames(name)
         tasks.matching { it.name in guarded }.configureEach {
             doFirst {
-                val version = versionName.orNull.orEmpty()
+                // Every problem in one failure: fixing one only to meet the next costs a build.
+                val problems = blockers.toMutableList()
+                val version = versionName?.orNull.orEmpty()
                 // Any `-dev…` part counts (`-dev3`, `-develop`): a development build name is
                 // what matters, and no release names itself `-device`.
-                val dev = version.contains("-snapshot", ignoreCase = true) ||
+                val isDev = version.contains("-snapshot", ignoreCase = true) ||
                     version.contains("-dev", ignoreCase = true)
-                if (dev) {
+                if (rejectDevVersion && isDev) {
+                    problems += "versionName \"$version\" names a development build " +
+                        "(set a release versionName)"
+                }
+                if (problems.isNotEmpty()) {
                     throw GradleException(
-                        "'$name' is a store build, but its versionName \"$version\" names " +
-                            "a development build, so its artifact must not ship. Set a release " +
-                            "versionName.",
+                        "'$name' is a store build, so its artifact must not ship with: " +
+                            problems.joinToString("; ") + ". Fix each before building it.",
                     )
                 }
             }

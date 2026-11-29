@@ -204,6 +204,18 @@ public interface FluxoConfigurationExtensionAndroid {
     public var androidRejectDevVersionInRelease: Boolean
 
     /**
+     * Conditions that must never reach a store build, each described in plain words: while any
+     * is listed, packaging a variant of the non-debuggable `release` build type fails before an
+     * APK or bundle is written, quoting every description. List only the active ones, e.g.
+     * `listOfNotNull("testPremium (premium without a verified purchase)".takeIf { testPremium })`
+     * for a QA switch, or a release-candidate versionName an app never ships.
+     *
+     * Combined with the parent project's list.
+     * Default value: empty.
+     */
+    public var androidReleaseBlockers: List<String>
+
+    /**
      * Flag to sign debug builds with the release key when `signing.properties` provides one,
      * so services bound to the app's signing certificate (sign-in, billing, an API key
      * restricted by fingerprint) accept debug installs. Without a release key, debug keeps

@@ -199,6 +199,13 @@ internal interface FluxoConfigurationExtensionAndroidImpl :
         set(value) = androidRejectDevVersionInReleaseProp.set(value)
 
     @get:Input
+    val androidReleaseBlockersProp: ListProperty<String>
+    override var androidReleaseBlockers: List<String>
+        get() = androidReleaseBlockersProp.orNull.orEmpty() +
+            parent?.androidReleaseBlockers.orEmpty()
+        set(value) = androidReleaseBlockersProp.set(value)
+
+    @get:Input
     val androidSignDebugWithReleaseKeyProp: Property<Boolean>
     override var androidSignDebugWithReleaseKey: Boolean
         get() = androidSignDebugWithReleaseKeyProp.orNull

@@ -3,6 +3,9 @@
 
 ## [Unreleased]
 
+### Added
+- Android apps: `androidReleaseBlockers`, a list of plain-word problems the app computes itself (QA switches left on, a version rule of its own); packaging the non-debuggable `release` build type fails while the list is non-empty, so an app can drop its own release-check task. One failure names every problem, the development-version one included.
+
 ### Changed
 - Android: flavours in `noVerificationFlavors` no longer get a unit-test component, so `test<Flavor>…UnitTest` tasks for them disappear and a plain `./gradlew test` no longer compiles or runs those tests; `check` already left them out. Build types in `noVerificationBuildTypes` keep theirs.
 

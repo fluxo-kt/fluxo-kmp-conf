@@ -168,7 +168,10 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
             removeKotlinMetadata = conf.removeKotlinMetadata,
         )
         if (conf.androidApkNaming) project.renameApkOutputs()
-        if (conf.androidRejectDevVersionInRelease) project.rejectDevVersionInRelease()
+        project.guardReleasePackaging(
+            rejectDevVersion = conf.androidRejectDevVersionInRelease,
+            blockers = conf.androidReleaseBlockers,
+        )
         project.uploadCrashlyticsNativeSymbolsWithPackaging()
     }
 
