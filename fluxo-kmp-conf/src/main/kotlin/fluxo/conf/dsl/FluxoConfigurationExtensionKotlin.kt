@@ -174,5 +174,8 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
     public var useDokka: Boolean
 
 
-    // FIXME: koverReport settings
+    // Coverage settings live in Kover's own settings plugin
+    // (`org.jetbrains.kotlinx.kover.aggregation`,
+    // a `kover {}` block in settings.gradle.kts), not here: it applies Kover to every project,
+    // aggregates at the root and enables coverage only with `-Pkover`; fluxo adds its `koverLog`.
 }
