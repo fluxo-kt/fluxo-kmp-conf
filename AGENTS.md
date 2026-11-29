@@ -68,7 +68,7 @@ When reasoning about API drift, "dead-under-our-floor" code, ProGuard keep rules
 | Build & full check (root plugin) | `./gradlew build assemble check` |
 | Run an integration check | `cd checks/<kmp\|gradle-plugin\|compose-desktop\|android> && ./gradlew build check` |
 | Run IntelliJ Platform check (local only, needs ~800 MB IDEA download) | `cd checks/intellij-platform && ./gradlew check` |
-| Fast lint with the gate's verdict | `./gradlew :plugin:detektAll` (every source set's typed Detekt task, as `check` runs them). NEVER list Detekt tasks by name: a new source set's task is silently skipped and CI goes red on findings no local run showed; plain `detekt` skips type-resolution rules |
+| Fast lint with the gate's verdict | `./gradlew :plugin:detektAll :plugin:verifyCompatibilityStatic` (every source set's typed Detekt task, as `check` runs them, plus the unsafe-API guard: its pattern list in `fluxo-kmp-conf/build.gradle.kts` grows, so a new hit is found only by running it). NEVER list Detekt tasks by name: a new source set's task is silently skipped and CI goes red on findings no local run showed; plain `detekt` skips type-resolution rules |
 | Update **all** baselines (api, detekt, lint, depGuard) | `./updateBaseline` — runs root + every CI `checks/*`; for the local-only `checks/intellij-platform` run `./gradlew dependencyGuardBaseline check` there after any dependency or pin change, or its baseline drifts unseen |
 | Per-area baselines | `./gradlew apiDump dependencyGuardBaseline detektBaselineMerge updateLintBaseline --continue` |
 | Run one compat case | `./gradlew :plugin:compatibilityTest --tests '<class>' -PcompatCase=<part of the case name>` (other cases are skipped; `--tests` alone can't select a dynamic case) |
