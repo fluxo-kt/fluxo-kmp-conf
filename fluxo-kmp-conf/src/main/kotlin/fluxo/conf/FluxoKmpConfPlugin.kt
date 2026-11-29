@@ -23,6 +23,7 @@ import fluxo.conf.feat.prepareKotlinSetupDiagnosticTasks
 import fluxo.conf.feat.prepareModuleDependencyGraphPlugin
 import fluxo.conf.feat.prepareTaskInfoPlugin
 import fluxo.conf.feat.prepareTaskTreePlugin
+import fluxo.conf.feat.registerKoverLogForAggregatedKover
 import fluxo.conf.feat.requireStrictVerificationOnCi
 import fluxo.conf.feat.resolveCrossHostToolchainsWhenWritingMetadata
 import fluxo.conf.feat.setupBinaryCompatibilityValidator
@@ -110,6 +111,7 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
         ctx.prepareKotlinSetupDiagnosticTasks()
         ctx.prepareModuleDependencyGraphPlugin()
         ctx.setupTestsReport()
+        target.registerKoverLogForAggregatedKover()
         ctx.setupVerificationRoot()
     }
 
