@@ -3,8 +3,8 @@
 
 ## [0.22.0] - 2026-11-29
 
-### Added
-- Android apps: packaging a variant of the non-debuggable `release` build type whose `versionName` contains `-SNAPSHOT` or `-dev` now fails before any APK or bundle is written, so a development build can't be uploaded to a store. Other build types (QA, benchmarks) and release candidates (`-rc`, `-beta`, `-alpha`) still package. Switch it off with `androidRejectDevVersionInRelease = false`.
+### Changed
+- **breaking** Android apps: packaging a variant of the non-debuggable `release` build type whose `versionName` contains `-SNAPSHOT` or `-dev` now fails before any APK or bundle is written, so a development build can't be uploaded to a store. Other build types (QA, benchmarks) and release candidates (`-rc`, `-beta`, `-alpha`) still package. Switch it off with `androidRejectDevVersionInRelease = false`.
 
 ### Fixed
 - Android apps with Crashlytics native symbol upload on (`nativeSymbolUploadEnabled`): packaging the variant now also runs `uploadCrashlyticsSymbolFile<Variant>`. The Crashlytics plugin wires only its mapping upload into the build, so a plain `bundleRelease` shipped an app whose native crashes arrived unsymbolicated unless the upload task was named by hand.
