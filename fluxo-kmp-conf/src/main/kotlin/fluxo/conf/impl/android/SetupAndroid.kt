@@ -319,7 +319,10 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     // A KMP module's shared code reads the fields from the generator plugin's class
     // (`setupGeneratedBuildConfig`); a second, Android-only `BuildConfig` would only collide.
     if (conf.mode != ConfigurationType.KOTLIN_MULTIPLATFORM) {
-        project.addAndroidBuildConfigFields(conf.buildConfigFields, conf.androidDebugCommitFields)
+        project.addAndroidBuildConfigFields(
+            fields = { conf.buildConfigFields },
+            debugCommit = { conf.androidDebugCommitFields },
+        )
     }
 }
 

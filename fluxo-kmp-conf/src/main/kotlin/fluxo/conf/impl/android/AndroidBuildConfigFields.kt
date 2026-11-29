@@ -16,26 +16,32 @@ import org.gradle.api.Project
  * variants: `Variant.buildConfigFields` is null while the feature is off, and the variant API
  * fields are invisible to the DSL check in `setupFinalizeAndroidDsl`. A variant-API field
  * replaces a DSL field of the same name.
+ *
+ * Both settings are read in AGP's callbacks, after the build script ran, so a declaration made
+ * after `fkcSetup*()` (a later `fluxoConfiguration {}` block) still counts; read at setup time,
+ * it was silently dropped.
  */
 internal fun Project.addAndroidBuildConfigFields(
-    fields: Map<String, BuildConfigFieldSpec>,
-    debugCommit: Boolean,
+    fields: () -> Map<String, BuildConfigFieldSpec>,
+    debugCommit: () -> Boolean,
 ) {
-    if (fields.isEmpty() && !debugCommit) return
     val components = the<AndroidComponentsExtension<CommonExtension, *, *>>()
-    components.finalizeDsl { it.buildFeatures.buildConfig = true }
-    // One lazy git call for every variant; a failure (no repository) yields no commit.
+    components.finalizeDsl {
+        if (fields().isNotEmpty() || debugCommit()) it.buildFeatures.buildConfig = true
+    }
+    // One lazy git call for every variant; a non-zero exit (no repository) yields no commit.
+    // A missing `git` binary still fails the build: Gradle's exec offers no recoverable result.
     val commit = providers.exec {
         commandLine("git", "show", "-s", "--format=%h %ct", "HEAD")
         isIgnoreExitValue = true
     }.standardOutput.asText.map { it.trim().split(' ') }
     components.onVariants { variant ->
         val target = variant.buildConfigFields ?: return@onVariants
-        for ((name, spec) in fields) {
+        for ((name, spec) in fields()) {
             val type = spec.type.javaType
             target.put(name, spec.value.map { field(type, it) })
         }
-        if (debugCommit) {
+        if (debugCommit()) {
             // Store builds carry no source identity; only the debuggable ones resolve git.
             val source = if (variant.debuggable) commit else provider { emptyList() }
             val hash = source.map { c -> if (c.size == 2) c[0] else "" }

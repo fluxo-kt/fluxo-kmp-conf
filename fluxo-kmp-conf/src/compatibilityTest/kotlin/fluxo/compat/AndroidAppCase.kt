@@ -154,6 +154,9 @@ internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path
     }
 }
 
+private const val LATE_FIELD = "extensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> " +
+    "{ buildConfigField(\"LATE\", 7) }"
+
 private const val BLOCKER = "testPremium (premium without a verified purchase)"
 
 /**
@@ -184,12 +187,13 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
                     defaultConfig.buildConfigField("String", "DSL", "\"x\"")
                 }
             """.trimIndent()
+            // A field declared after `fkcSetup*()` must count too.
             val script = when {
-                viaFluxo -> markerAndroidAppBuildScript(row, fluxoFields)
+                viaFluxo -> markerAndroidAppBuildScript(row, fluxoFields) + "\n" + LATE_FIELD
                 else -> markerAndroidAppBuildScript(row) + "\n" + dslField
             }
             projectDir.resolve("build.gradle.kts").writeText(script)
-            val fluxoUses = "QUOTED, BuildConfig.BIG, BuildConfig.LAZY, " +
+            val fluxoUses = "QUOTED, BuildConfig.BIG, BuildConfig.LAZY, BuildConfig.LATE, " +
                 "BuildConfig.DEBUG_COMMIT_HASH"
             val used = if (viaFluxo) fluxoUses else "DSL"
             val main = projectDir.resolve("src/main").createDirectories()
