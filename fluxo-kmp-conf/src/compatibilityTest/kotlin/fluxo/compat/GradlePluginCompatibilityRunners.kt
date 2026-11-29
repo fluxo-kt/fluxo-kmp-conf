@@ -15,21 +15,32 @@ private const val PLUGIN_CLASS = "compat.CompatPlugin"
  * A Gradle-plugin module set up with `fkcSetupGradlePlugin`. The jar's plugin descriptor is what
  * Gradle reads to apply a plugin by ID, so it must carry the requested ID, not the bare
  * declaration name (Gradle 9.4+ pre-fills a declaration's ID with its name).
+ *
+ * Returns the cases a Gradle-plugin row runs, by name. Each becomes its own dynamic test with
+ * its own project directory, so the JUnit pool runs them side by side; run in sequence, the
+ * newest row's five builds made it the suite's slowest test by far.
  */
-internal fun runGradlePluginConsumer(row: Map<String, String>, tempDir: Path) {
-    buildAndCheckGradlePlugin(row, tempDir.resolve(row.getValue("id")))
+internal fun gradlePluginCases(row: Map<String, String>): List<Pair<String, (Path) -> Unit>> {
+    val cases = mutableListOf<Pair<String, (Path) -> Unit>>(
+        "" to { dir -> buildAndCheckGradlePlugin(row, dir.resolve(row.getValue("id"))) },
+    )
     // A Kotlin newer than the running Gradle's embedded one is the case that breaks loading: the
     // newest row's Gradle embeds a Kotlin as new as its KGP, so it runs once more on the oldest
     // supported Gradle. A row that pins the language version has nothing to derive.
     if (row.getValue("kotlinLangVersion") == "-") {
         val oldGradle = row + ("gradleVersion" to OLDEST_SUPPORTED_GRADLE)
-        buildAndCheckGradlePlugin(oldGradle, tempDir.resolve(row.getValue("id") + "-gradle-floor"))
+        cases += "gradle-floor" to { dir ->
+            buildAndCheckGradlePlugin(oldGradle, dir.resolve(row.getValue("id") + "-gradle-floor"))
+        }
     }
-    if (row.kgpMinor() >= KGP_ABI_VALIDATION) runKgpAbiCase(row, tempDir)
+    if (row.kgpMinor() >= KGP_ABI_VALIDATION) {
+        cases += "kgp-abi" to { dir -> runKgpAbiCase(row, dir) }
+    }
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
-        runPublicationWithoutVanniktechCase(row, tempDir)
-        runSnapshotVersionCase(row, tempDir)
+        cases += "publication" to { dir -> runPublicationWithoutVanniktechCase(row, dir) }
+        cases += "snapshot" to { dir -> runSnapshotVersionCase(row, dir) }
     }
+    return cases
 }
 
 /**

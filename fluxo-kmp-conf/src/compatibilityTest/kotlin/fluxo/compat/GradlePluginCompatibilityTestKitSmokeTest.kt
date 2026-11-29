@@ -10,9 +10,9 @@ internal class GradlePluginCompatibilityTestKitSmokeTest {
 
     @TestFactory
     fun generatedGradlePluginConsumersPublishTheRequestedPluginId(): Iterable<DynamicTest> =
-        selectedRows("gradle-plugin").map { row ->
-            compatTest(row.getValue("id")) {
-                runGradlePluginConsumer(row, tempDir)
+        selectedRows("gradle-plugin").flatMap { row ->
+            gradlePluginCases(row).map { (name, run) ->
+                compatTest("${row.getValue("id")} $name".trimEnd()) { run(tempDir) }
             }
         }
 }
