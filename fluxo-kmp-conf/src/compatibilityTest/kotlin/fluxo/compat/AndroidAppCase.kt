@@ -1,7 +1,11 @@
 package fluxo.compat
 
+import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.appendText
 import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
@@ -17,6 +21,7 @@ internal fun androidAppCases(row: Map<String, String>): List<Pair<String, (Path)
         "app-play-permissions" to { dir -> runAndroidPlayPermissionsCases(row, dir) },
         "app-dev-version" to { dir -> runAndroidAppDevVersionCase(row, dir) },
         "app-build-config" to { dir -> runAndroidAppBuildConfigCase(row, dir) },
+        "app-submodule" to { dir -> runAndroidAppSubmoduleCase(row, dir) },
     )
     // Custom test suites exist from AGP 9.6; the case pins that AGP, so AGP 8 rows skip it.
     if (!row.getValue("fixture").startsWith("android-lib-agp8")) {
@@ -170,12 +175,16 @@ private const val BLOCKER = "testPremium (premium without a verified purchase)"
  */
 internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Path) {
     for (viaFluxo in listOf(true, false)) {
+        val dir = tempDir.resolve(row.getValue("id") + "-build-config-" + viaFluxo)
         runConsumerCase(
             row,
             tempDir,
             rootProjectName = "compat-android-app-build-config",
-            projectDir = tempDir.resolve(row.getValue("id") + "-build-config-" + viaFluxo),
-            tasks = listOf("compileDebugKotlin"),
+            projectDir = dir,
+            tasks = listOfNotNull(
+                "compileDebugKotlin",
+                "generateReleaseBuildConfig".takeIf { viaFluxo },
+            ),
             forbiddenOutput = ANDROID_NOISE,
         ) { projectDir ->
             val fluxoFields = """
@@ -203,7 +212,108 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
             main.resolve("kotlin/compat/app").createDirectories().resolve("Use.kt")
                 .writeText("package compat.app\n\nval used = listOf(BuildConfig.$used)\n")
         }
+        if (viaFluxo) assertDebugCommitFields(dir)
     }
+}
+
+/**
+ * The debuggable variant names its commit and the store build carries none. Compiling against
+ * the field proves neither: a leak into `release`, or a debug build that never resolves git,
+ * compiles the same. Fixture dirs sit inside this repository's checkout, so `HEAD` resolves.
+ */
+private fun assertDebugCommitFields(projectDir: Path) {
+    fun hash(variant: String): String {
+        val root = projectDir.resolve("build/generated/source/buildConfig/$variant")
+        val file = Files.walk(root).use { paths ->
+            paths.filter { it.fileName.toString() == "BuildConfig.java" }.findFirst()
+                .orElseThrow { IllegalStateException("No BuildConfig.java under $root") }
+        }
+        return Regex("DEBUG_COMMIT_HASH = \"([^\"]*)\"").find(file.readText())
+            ?.groupValues?.get(1) ?: error("No DEBUG_COMMIT_HASH in $file")
+    }
+    check(hash("debug").isNotEmpty()) { "Debug BuildConfig has no commit hash" }
+    check(hash("release").isEmpty()) { "Release BuildConfig carries the commit hash" }
+}
+
+/**
+ * An app in a subproject, the layout real apps use and every single-project case misses: the
+ * root guards only its build classpath, so a subproject is where fluxo's per-module setup runs.
+ * Two independent falsifiers in one build, on both AGP lines:
+ * - each `release` variant's runtime classpath gets a dependency-guard baseline. Hooked on
+ *   `afterEvaluate` from the root, the guard ran before AGP created those configurations and
+ *   silently guarded no Android module;
+ * - a flavour in `noVerificationFlavors` loses its unit-test task while the other keeps it.
+ *   The builder is reached through `as? HasUnitTestBuilder`, so an AGP line whose builder type
+ *   differs would make the setting a silent no-op.
+ */
+internal fun runAndroidAppSubmoduleCase(row: Map<String, String>, tempDir: Path) {
+    val dir = tempDir.resolve(row.getValue("id") + "-app-submodule")
+    val result = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-android-app-submodule",
+        projectDir = dir,
+        tasks = listOf(":app:$DEPENDENCY_GUARD_BASELINE_TASK", ":app:tasks"),
+        arguments = listOf("--all"),
+        forbiddenOutput = ANDROID_NOISE,
+        assertTasksSucceed = false,
+        createsBaseline = true,
+    ) { writeAppSubmoduleProject(row, it) }
+    for (variant in listOf("devRelease", "prodRelease")) {
+        val baseline = dir.resolve("app/dependencies/${variant}RuntimeClasspath.txt")
+        check(baseline.exists()) { "No dependency-guard baseline for $variant:\n${result.output}" }
+    }
+    check("testProdDebugUnitTest" in result.output && "testDevDebugUnitTest" !in result.output) {
+        "noVerificationFlavors kept the dev unit tests, or prod lost its own:\n${result.output}"
+    }
+}
+
+/** Root with the plugins, `:app` with fluxo's app setup, two flavours and `dev` unverified. */
+private fun writeAppSubmoduleProject(row: Map<String, String>, projectDir: Path) {
+    projectDir.resolve("settings.gradle.kts").appendText("\ninclude(\":app\")\n")
+    val agp = row.getValue("agpVersion")
+    val kgp = row.getValue("kgpVersion")
+    projectDir.resolve("build.gradle.kts").writeText(
+        """
+        plugins {
+            id("com.android.application") version "$agp" apply false
+            id("org.jetbrains.kotlin.android") version "$kgp" apply false
+            id("${pluginId()}") version "${pluginVersion()}"
+        }
+        """.trimIndent(),
+    )
+    val app = projectDir.resolve("app").createDirectories()
+    val isAgp8 = row.getValue("fixture").startsWith("android-lib-agp8")
+    val kotlinPlugin = if (isAgp8) "id(\"org.jetbrains.kotlin.android\")" else ""
+    app.resolve("build.gradle.kts").writeText(
+        """
+        plugins {
+            id("com.android.application")
+            $kotlinPlugin
+        }
+        group = "compat"
+        version = "1.0.0"
+        fkcSetupAndroidApp(
+            applicationId = "compat.app",
+            config = {
+                setupVerification = true
+                enablePublication = false
+                enableGradleDoctor = false
+                setupCoroutines = false
+                noVerificationFlavors = listOf("dev")
+            },
+        )
+        extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+            flavorDimensions += "env"
+            productFlavors {
+                create("dev") { dimension = "env" }
+                create("prod") { dimension = "env" }
+            }
+        }
+        """.trimIndent(),
+    )
+    app.resolve("src/main").createDirectories().resolve("AndroidManifest.xml")
+        .writeText("<manifest />\n")
 }
 
 private fun markerAndroidAppBuildScript(row: Map<String, String>, config: String = ""): String {

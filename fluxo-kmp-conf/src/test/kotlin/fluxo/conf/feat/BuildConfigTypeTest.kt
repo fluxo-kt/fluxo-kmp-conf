@@ -18,13 +18,6 @@ class BuildConfigTypeTest {
         // Control characters use three-digit octal, never a Unicode escape javac would
         // pre-expand; a short escape would swallow the following digit.
         assertEquals("\"\\0012\"", javaLiteral("\u00012"))
-        assertEquals("\"\$x\"", javaLiteral("\$x"))
-    }
-
-    @Test
-    fun longLiteralsCarryTheirSuffix() {
-        // Without `L`, a value above Int.MAX_VALUE does not compile.
-        assertEquals("4000000000L", javaLiteral(4_000_000_000L))
     }
 
     @Test

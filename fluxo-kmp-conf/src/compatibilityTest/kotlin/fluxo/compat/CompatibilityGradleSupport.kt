@@ -104,6 +104,8 @@ internal fun compatRunner(
  * must fail and print every [expectFailure] text. Returns the result for case-specific checks.
  * Several cases may share one [projectDir] to reuse its configuration-cache entry.
  * [environment] is laid over the host's, e.g. to hide a tool the host has.
+ * [createsBaseline] allows "baseline created", which otherwise means a guard ran unseeded, for
+ * a case whose subject is that the guard writes a baseline.
  */
 @Suppress("LongParameterList")
 internal fun runConsumerCase(
@@ -118,6 +120,7 @@ internal fun runConsumerCase(
     assertTasksSucceed: Boolean = true,
     seedBaseline: Boolean = true,
     environment: Map<String, String> = emptyMap(),
+    createsBaseline: Boolean = false,
     writeProject: (Path) -> Unit,
 ): BuildResult {
     // `status` is the row's claim; the runner's expectation is what actually gets checked.
@@ -160,7 +163,8 @@ internal fun runConsumerCase(
         }
         return result
     }
-    val noise = forbiddenOutput + PUBLICATION_NOISE_SIGNATURES + DEPENDENCY_GUARD_BASELINE_NOISE +
+    val baselineNoise = if (createsBaseline) emptyList() else DEPENDENCY_GUARD_BASELINE_NOISE
+    val noise = forbiddenOutput + PUBLICATION_NOISE_SIGNATURES + baselineNoise +
         UNSUPPORTED_COMPILER_FLAG + OPT_IN_MARKER_DIAGNOSTIC
     assertFalse(result.output.containsAny(noise), result.output)
     if (assertTasksSucceed) {
@@ -244,6 +248,9 @@ internal val FORBIDDEN_OUTPUT_SIGNATURES = listOf(
     "ClassCastException",
     "NoClassDefFoundError",
     "Could not initialize class",
+    // AGP prints it per variant whenever a variant API value of a disabled feature is read, so
+    // fluxo touching `buildConfigFields` in a module with nothing to add spams every build.
+    "has no effect as the feature",
     // AGP's obsolete API/DSL/configuration warnings ("API 'X' is obsolete…", "DSL element 'X' is
     // obsolete…", `DeprecationReporterImpl`) only print, so this check is what makes them fatal.
     "' is obsolete",
