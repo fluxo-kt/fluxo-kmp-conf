@@ -125,7 +125,11 @@ internal fun FluxoConfigurationExtensionImpl.KotlinConfig(
         javaParameters = javaParameters,
         fastJarFs = useExperimentalFastJarFs ?: true,
         useIndyLambdas = useIndyLambdas ?: true,
-        removeAssertionsInRelease = removeAssertionsInRelease ?: true,
+        // Applications only by default: the null checks are the runtime half of a library's
+        // Kotlin nullability contract, failing a Java caller's null at the API boundary with the
+        // parameter's name instead of deep inside. Removing them saves bytes and hides names in
+        // obfuscated app code, which a published, unobfuscated library gains nothing from.
+        removeAssertionsInRelease = removeAssertionsInRelease ?: isApplication,
         addStdlibDependency = addStdlibDependency,
         setupKnownBoms = setupKnownBoms,
 
