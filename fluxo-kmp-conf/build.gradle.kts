@@ -218,6 +218,19 @@ testing {
                 testTask.configure {
                     dependsOn(publishPluginToLocalDevTasks)
                     dependsOn(":fluxo-kmp-conf-settings:publishAllPublicationsToLocalDevRepository")
+                    // Fixtures load the settings plugin from the local repository, not from this
+                    // suite's classpath, so its jar must be an input: without it, a settings-plugin
+                    // change left the suite UP-TO-DATE and replayed the previous verdict. The jar,
+                    // not the repository: its maven-metadata timestamps change on every publish.
+                    // By path: that project is evaluated after this one, so its tasks do not exist
+                    // yet; the publish dependency above builds the jars before this task runs.
+                    inputs.files(
+                        rootProject.fileTree("fluxo-kmp-conf-settings/build/libs") {
+                            include("*.jar")
+                        },
+                    )
+                        .withPropertyName("settingsPluginJar")
+                        .withNormalizer(ClasspathNormalizer::class.java)
                     shouldRunAfter(tasks.test)
                     systemProperty("fluxo.repo.root", rootDir.absolutePath)
                     // Read by the tests at run time, so an edit to it alone must rerun the suite.
