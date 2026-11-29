@@ -106,12 +106,11 @@ internal fun BuildResult.assertNoOwnDeprecations() {
 }
 
 /** First stack frame after line [index] that is outside Gradle and the language runtimes. */
-private fun List<String>.callerAfter(index: Int): String? =
-    asSequence().drop(index + 1)
-        .takeWhile { it.trimStart().startsWith("at ") }
-        // `at app//fluxo.X.y(F.kt:1)` → `fluxo.X.y`: the loader prefix ends at the last slash.
-        .map { it.trimStart().removePrefix("at ").substringBefore('(').substringAfterLast('/') }
-        .firstOrNull { frame -> RUNTIME_FRAME_PREFIXES.none(frame::startsWith) }
+private fun List<String>.callerAfter(index: Int): String? = asSequence().drop(index + 1)
+    .takeWhile { it.trimStart().startsWith("at ") }
+    // `at app//fluxo.X.y(F.kt:1)` → `fluxo.X.y`: the loader prefix ends at the last slash.
+    .map { it.trimStart().removePrefix("at ").substringBefore('(').substringAfterLast('/') }
+    .firstOrNull { frame -> RUNTIME_FRAME_PREFIXES.none(frame::startsWith) }
 
 private fun String.isGradleDeprecation(): Boolean =
     "has been deprecated" in this || "This is scheduled to be removed in Gradle" in this ||

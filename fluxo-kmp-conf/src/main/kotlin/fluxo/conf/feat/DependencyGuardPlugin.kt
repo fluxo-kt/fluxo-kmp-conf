@@ -85,7 +85,7 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
                 loadAndApplyPluginIfNotApplied(project = project)
 
                 // Guard all non-test, non-benchmark, non-meta configurations
-                /** @see com.dropbox.gradle.plugins.dependencyguard.internal.ConfigurationValidators.validatePluginConfiguration */
+                // (rules: dependency-guard's `ConfigurationValidators.validatePluginConfiguration`).
                 dependencyGuard {
                     // TODO: Allow to customize configurations auto-filtration
                     //  (custom list, `allowedFilter`, callback)
@@ -131,10 +131,8 @@ private fun Configuration.isShouldBeGuarded(): Boolean {
 }
 
 /** @see com.dropbox.gradle.plugins.dependencyguard.internal.ConfigurationValidators.isClasspathConfig */
-private fun isClasspathConfig(configName: String): Boolean {
-    return configName.endsWith("compileclasspath") ||
-        configName.endsWith("runtimeclasspath")
-}
+private fun isClasspathConfig(configName: String): Boolean =
+    configName.endsWith("compileclasspath") || configName.endsWith("runtimeclasspath")
 
 private fun FluxoKmpConfContext.loadAndApplyPluginIfNotApplied(project: Project) =
     loadAndApplyPluginIfNotApplied(
@@ -159,9 +157,7 @@ private val RELEASE_CONFIGURATION = Action<DependencyGuardConfiguration> {
 }
 
 private val TEST_MARKERS = arrayOf("test", "benchmark", "mock", "jmh")
-private val NON_GUARD_MARKERS = TEST_MARKERS + arrayOf(
-    "metadata", "scriptdef", "compilerplugin",
-)
+private val NON_GUARD_MARKERS = TEST_MARKERS + arrayOf("metadata", "scriptdef", "compilerplugin")
 
 /** @see DependencyGuardPlugin.DEPENDENCY_GUARD_EXTENSION_NAME */
 private const val DEPS_GUARD_EXTENSION_NAME = "dependencyGuard"

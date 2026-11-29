@@ -151,8 +151,8 @@ internal interface FluxoConfigurationExtensionAndroidImpl :
     @get:Input
     val filterVariantsProp: Property<(Any) -> Boolean>
     val filterVariants: ((Any) -> Boolean)?
-        get() = filterVariantsProp.orNull
         // TODO: Avoid casting
+        get() = filterVariantsProp.orNull
             ?: (parent as? FluxoConfigurationExtensionAndroidImpl)?.filterVariants
 
     override fun filterVariants(predicate: (VariantBuilder) -> Boolean) {

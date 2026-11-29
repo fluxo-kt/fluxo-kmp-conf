@@ -15,6 +15,7 @@ internal fun markerSettingsScript(rootProjectName: String, settingsPlugin: Boole
     val plugins = when {
         settingsPlugin ->
             "plugins { id(\"${pluginId()}.settings\") version \"${pluginVersion()}\" }"
+
         else -> ""
     }
     return """
@@ -234,8 +235,7 @@ private val FIXTURE_ENV_PREFIXES = listOf("LC_", "XDG_", "JAVA_HOME_", "ANDROID_
 internal fun Map<String, String>.isExecutionFixture(): Boolean =
     getValue("fixture").endsWith("-exec")
 
-internal fun String.containsAny(needles: Iterable<String>): Boolean =
-    needles.any { it in this }
+internal fun String.containsAny(needles: Iterable<String>): Boolean = needles.any { it in this }
 
 internal fun BuildResult.assertTaskSuccess(path: String) {
     require(task(path)?.outcome == TaskOutcome.SUCCESS) {

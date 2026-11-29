@@ -24,7 +24,6 @@ import fluxo.log.l
 import fluxo.log.logDecision
 import fluxo.log.w
 import fluxo.vc.onLibrary
-import fluxo.vc.onVersion
 import org.gradle.api.Project
 import org.gradle.api.tasks.Exec
 
@@ -221,13 +220,10 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     // `NamedDomainObjectContainer<ApplicationBuildType>`. Dispatch by the runtime subtype.
     when (this) {
         is LibraryExtension -> buildTypes {
-            maybeCreate(DEBUG).apply {
-                matchingFallbacks.addAll(listOf("test", DEBUG, "qa"))
-            }
-            maybeCreate(RELEASE).apply {
-                matchingFallbacks.addAll(listOf(RELEASE, "prod", "production"))
-            }
+            maybeCreate(DEBUG).matchingFallbacks.addAll(listOf("test", DEBUG, "qa"))
+            maybeCreate(RELEASE).matchingFallbacks.addAll(listOf(RELEASE, "prod", "production"))
         }
+
         is ApplicationExtension -> buildTypes {
             maybeCreate(DEBUG).apply {
                 matchingFallbacks.addAll(listOf("test", DEBUG, "qa"))
@@ -241,9 +237,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
                     isPseudoLocalesEnabled = true
                 }
             }
-            maybeCreate(RELEASE).apply {
-                matchingFallbacks.addAll(listOf(RELEASE, "prod", "production"))
-            }
+            maybeCreate(RELEASE).matchingFallbacks.addAll(listOf(RELEASE, "prod", "production"))
         }
     }
 
@@ -262,7 +256,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
 
         // Custom desugaring dependency.
         val fromCatalog = ctx.libs.onLibrary(ALIAS_DESUGAR_LIBS) {
-            project.addAndLog(project.dependencies,"coreLibraryDesugaring", it)
+            project.addAndLog(project.dependencies, "coreLibraryDesugaring", it)
         }
         // AGP's own failure ("coreLibraryDesugaring configuration contains no dependencies")
         // names neither fluxo's switch nor the catalog key. Checked when the configuration
@@ -389,16 +383,15 @@ internal fun FluxoConfigurationExtensionImpl.logNamespaceDecision(ns: String) = 
  * AGP 9.x. Forward-compat for runtime drift across consumer-applied AGP versions is
  * delegated to [applyAgpSdkProperty]'s narrow `NoSuchMethodError` catch.
  */
-private fun ApplicationExtension.applyApplicationTargetSdk(
-    conf: FluxoConfigurationExtensionImpl,
-) = appDefaultConfig.let { dc ->
-    applyAgpSdkProperty(
-        conf.androidTargetSdk,
-        isSet = { dc.targetSdk != null || !dc.targetSdkPreview.isNullOrBlank() },
-        asInt = { dc.targetSdk = it },
-        asPreview = { dc.targetSdkPreview = it },
-    )
-}
+private fun ApplicationExtension.applyApplicationTargetSdk(conf: FluxoConfigurationExtensionImpl) =
+    appDefaultConfig.let { dc ->
+        applyAgpSdkProperty(
+            conf.androidTargetSdk,
+            isSet = { dc.targetSdk != null || !dc.targetSdkPreview.isNullOrBlank() },
+            asInt = { dc.targetSdk = it },
+            asPreview = { dc.targetSdkPreview = it },
+        )
+    }
 
 /**
  * Keeps only [languages] in the app. AGP 8.8+ uses `androidResources.localeFilters`; older AGP
@@ -492,9 +485,12 @@ private fun Project.configureMonkeyLauncherTasks() {
             // Resolved at execution time via Provider — CC-safe.
             argumentProviders.add {
                 listOf(
-                    "shell", "monkey",
-                    "-p", appIdProvider.get(),
-                    "-c", "android.intent.category.LAUNCHER",
+                    "shell",
+                    "monkey",
+                    "-p",
+                    appIdProvider.get(),
+                    "-c",
+                    "android.intent.category.LAUNCHER",
                     "1",
                 )
             }

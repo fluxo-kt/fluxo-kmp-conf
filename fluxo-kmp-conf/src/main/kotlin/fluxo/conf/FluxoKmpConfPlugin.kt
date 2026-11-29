@@ -251,12 +251,11 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
     }
 }
 
-private fun ClassLoader.hasClass(className: String): Boolean =
-    try {
-        Class.forName(className, false, this)
-        true
-    } catch (_: ClassNotFoundException) {
-        false
-    } catch (_: NoClassDefFoundError) {
-        false
-    }
+private fun ClassLoader.hasClass(className: String): Boolean = try {
+    Class.forName(className, false, this)
+    true
+} catch (_: ClassNotFoundException) {
+    false
+} catch (_: NoClassDefFoundError) {
+    false
+}

@@ -255,10 +255,7 @@ private val HELP = listOf("help")
 private const val EXPLAIN_HEADER = "fluxo-kmp-conf derived settings (FLUXO_EXPLAIN):"
 
 /** [setup] lines go inside `fkcSetupKotlin {}`, after the fixture's own settings. */
-private fun kotlinJvmConsumerBuildScript(
-    row: Map<String, String>,
-    vararg setup: String,
-): String =
+private fun kotlinJvmConsumerBuildScript(row: Map<String, String>, vararg setup: String): String =
     """
     buildscript {
         repositories {
@@ -317,9 +314,7 @@ internal fun runKotlinJvmTestsDisabledConsumer(row: Map<String, String>, tempDir
         result.output
     }
     row.getValue("requiredTasks").split(' ').forEach {
-        check(result.task(":$it") != null) {
-            result.output
-        }
+        checkNotNull(result.task(":$it")) { result.output }
     }
 }
 

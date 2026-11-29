@@ -14,9 +14,6 @@
     <ID>AbstractClassCanBeConcreteClass:TargetWasmContainer.kt:TargetWasmContainer$TargetWasmContainer</ID>
     <ID>AbstractClassCanBeInterface:JvmFilesProvider.kt:JvmFilesProvider$JvmFilesProvider</ID>
     <ID>ArgumentListWrapping:AbstractShrinkerTask.kt:AbstractShrinkerTask$( rootConfigFile, outJars, reportsDir, javaHome, external = false, )</ID>
-    <ID>ArgumentListWrapping:DependencyGuardPlugin.kt:( "metadata", "scriptdef", "compilerplugin", )</ID>
-    <ID>ArgumentListWrapping:SetupAndroid.kt:( "shell", "monkey", "-p", appIdProvider.get(), "-c", "android.intent.category.LAUNCHER", "1", )</ID>
-    <ID>BlankLineBetweenWhenConditions:CompatibilityGradleSupport.kt:when { settingsPlugin -&gt; "plugins { id(\"${pluginId()}.settings\") version \"${pluginVersion()}\" }" else -&gt; "" }</ID>
     <ID>BlankLineBetweenWhenConditions:FluxoKmpConfContext.kt:FluxoKmpConfContext$when { isIncludedBuild -&gt; "INCLUDED BUILD" project.disableTests().get() -&gt; "DISABLE_TESTS flag" start.excludedTaskNames.let { CHECK_TASK_NAME in it || TEST_TASK_NAME in it } -&gt; { "EXCLUDED_TASKS${start.excludedTaskNames}" } else -&gt; null }</ID>
     <ID>BlankLineBetweenWhenConditions:GradleProvisioner.kt:GradleProvisioner.Request$when { this === other -&gt; true other is Request -&gt; { val o: Request = other o.withTransitives == withTransitives &amp;&amp; o.mavenCoords == mavenCoords } else -&gt; false }</ID>
     <ID>BlankLineBetweenWhenConditions:KmpHierarchyTemplate.kt:when (it.platformType) { KotlinPlatformType.jvm, KotlinPlatformType.common, KotlinPlatformType.androidJvm -&gt; false else -&gt; true }</ID>
@@ -25,7 +22,6 @@
     <ID>BlankLineBetweenWhenConditions:ParseJvmApiDump.kt:when (arrayLevels) { 0 -&gt; descriptorTypeFromNameConvert(name, javaName, isArray = false) else -&gt; "[".repeat(arrayLevels) + descriptorTypeFromNameConvert( name = name.substring(0, i + 2), javaName = javaName, isArray = true, ) }</ID>
     <ID>BlankLineBetweenWhenConditions:ParseJvmApiDump.kt:when (name) { "boolean" -&gt; if (isArray || !javaName) "Z" else name "byte" -&gt; if (isArray || !javaName) "B" else name "char" -&gt; if (isArray || !javaName) "C" else name "short" -&gt; if (isArray || !javaName) "S" else name "int" -&gt; if (isArray || !javaName) "I" else name "long" -&gt; if (isArray || !javaName) "J" else name "float" -&gt; if (isArray || !javaName) "F" else name "double" -&gt; if (isArray || !javaName) "D" else name "void", "" -&gt; if (isArray || !javaName) "V" else name else -&gt; { val prefix = if (isArray || !javaName) "L" else "" val n = if (javaName) name else name.replace('.', '/') val suffix = if (isArray || !javaName) ";" else "" "$prefix$n$suffix" } }</ID>
     <ID>BlankLineBetweenWhenConditions:RegisterShrinkerTask.kt:when (version) { null -&gt; version = prev else -&gt; { if (version != prev) { project.logger.l( "Override $shrinker version by libs.versions.toml " + "to $version from $prev", ) } coords = "${parts[0]}:${parts[1]}:$version" } }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupAndroid.kt:when (this) { is LibraryExtension -&gt; buildTypes { maybeCreate(DEBUG).apply { matchingFallbacks.addAll(listOf("test", DEBUG, "qa")) } maybeCreate(RELEASE).apply { matchingFallbacks.addAll(listOf(RELEASE, "prod", "production")) } } is ApplicationExtension -&gt; buildTypes { maybeCreate(DEBUG).apply { matchingFallbacks.addAll(listOf("test", DEBUG, "qa")) // UI localization testing. // Generate resources for pseudo-locales: en-XA and ar-XB. // https://developer.android.com/guide/topics/resources/pseudolocales // `isPseudoLocalesEnabled` is on `ApplicationBuildType`, not // `LibraryBuildType` — it's the app that bundles resources. if (pseudoLocales) { isPseudoLocalesEnabled = true } } maybeCreate(RELEASE).apply { matchingFallbacks.addAll(listOf(RELEASE, "prod", "production")) } } }</ID>
     <ID>BlankLineBetweenWhenConditions:SetupDetekt.kt:when { DETEKT2_IDS.any(pluginManager::hasPlugin) -&gt; true to "applied by the module" DETEKT1_IDS.any(pluginManager::hasPlugin) -&gt; false to "applied by the module" AgpVersion.current(this)?.let { it &lt; DETEKT2_MIN_AGP } == true -&gt; false to "Detekt 2 needs AGP $DETEKT2_MIN_AGP or newer" parseDetektLangVersion(conf.kotlinConfig.coreLibs) &gt;= DETEKT2_MIN_STDLIB -&gt; { conf.ctx.buildEndReport.hintOnDetekt2Failure(this) true to "stdlib ${conf.kotlinConfig.coreLibs}: Detekt 1 can't read stdlib " + "$DETEKT2_MIN_STDLIB_TEXT+, so its type-resolved rules would go silent" } else -&gt; false to "stdlib ${conf.kotlinConfig.coreLibs} is readable by Detekt 1" }</ID>
     <ID>BlankLineBetweenWhenConditions:SetupJvmCompatibility.kt:when (this) { is KotlinJvmAndroidCompilation -&gt; compileJavaTaskProvider is KotlinWithJavaCompilation&lt;*, *&gt; -&gt; compileJavaTaskProvider // nullable for Kotlin-only JVM target in KMP-module is KotlinJvmCompilation -&gt; compileJavaTaskProvider else -&gt; null }</ID>
     <ID>BlankLineBetweenWhenConditions:SetupKmpAndroidExtension.kt:when (val v = conf.androidCompileSdk) { is Int -&gt; compileSdk = v is String -&gt; compileSdkPreview = v else -&gt; conf.project.logger.e( "Unsupported `androidCompileSdk` type ${v::class.simpleName}; " + "expected Int or String preview. Ignored.", ) }</ID>
@@ -197,7 +193,6 @@
     <ID>FunctionExpressionBody:ApiVerifier.kt:{ return require( value = expected == actual, expected = expected, actual = actual, lazyMessage = lazyMessage, ) }</ID>
     <ID>FunctionExpressionBody:CliArgUtils.kt:{ return isEmpty() || any { it.isWhitespace() || when (it) { '*', '?', '[', ']', '(', ')', '$', '|', '\\', ';', '&amp;', '"', '\'' -&gt; true else -&gt; false } } }</ID>
     <ID>FunctionExpressionBody:ContainerImpl.kt:ContainerImpl${ return this === other || other is ContainerImpl &amp;&amp; name == other.name }</ID>
-    <ID>FunctionExpressionBody:DependencyGuardPlugin.kt:{ return configName.endsWith("compileclasspath") || configName.endsWith("runtimeclasspath") }</ID>
     <ID>FunctionExpressionBody:DomainObjectUtils.kt:{ return if (has(name)) named(name) else null }</ID>
     <ID>FunctionExpressionBody:ExtensionUtils.kt:{ return try { extensions.findByType(clazz().java) != null } catch (_: NoClassDefFoundError) { false } }</ID>
     <ID>FunctionExpressionBody:ExtensionUtils.kt:{ return try { uncheckedCast(findByType(clazz().java)) } catch (_: NoClassDefFoundError) { null } }</ID>
@@ -233,10 +228,8 @@
     <ID>FunctionSignature:AndroidCompatibilityFixtures.kt:private fun bcvPluginDeclaration: String</ID>
     <ID>FunctionSignature:BuildEndReport.kt:FailureText$override fun transform: String</ID>
     <ID>FunctionSignature:CliArgUtils.kt:private fun &lt;T : Any?&gt; defaultToString: (T) -&gt; String</ID>
-    <ID>FunctionSignature:CompatibilityGradleSupport.kt:internal fun String.containsAny: Boolean</ID>
     <ID>FunctionSignature:CompatibilityPublicationSupport.kt:internal fun pluginId: String</ID>
     <ID>FunctionSignature:CompatibilityPublicationSupport.kt:internal fun pluginVersion: String</ID>
-    <ID>FunctionSignature:CompatibilityRunnerSetup.kt:private fun List&lt;String&gt;.callerAfter: String?</ID>
     <ID>FunctionSignature:ComposeCompatibilityFixtures.kt:private fun composeKmpAndroidTargetAssertion: String</ID>
     <ID>FunctionSignature:DependencyPinningBundle.kt:private fun pinDependencies</ID>
     <ID>FunctionSignature:DependencyUtils.kt:public fun PluginDependency.toModuleDependency: String</ID>
@@ -244,7 +237,6 @@
     <ID>FunctionSignature:FluxoConfigurationExtension.kt:internal fun Project.fluxoConfiguration</ID>
     <ID>FunctionSignature:FluxoConfigurationExtensionImpl.kt:FluxoConfigurationExtensionImpl$override fun asKmp</ID>
     <ID>FunctionSignature:FluxoKmpConfContext.kt:FluxoKmpConfContext$fun markProjectInSync: Boolean</ID>
-    <ID>FunctionSignature:FluxoKmpConfPlugin.kt:private fun ClassLoader.hasClass: Boolean</ID>
     <ID>FunctionSignature:JvmFilesProvider.kt:JvmFilesProvider.GradleJvmFilesProvider$override fun jvmCompileFiles: JvmFiles</ID>
     <ID>FunctionSignature:JvmFilesProvider.kt:JvmFilesProvider.GradleJvmFilesProvider$override fun jvmRuntimeFiles: JvmFiles</ID>
     <ID>FunctionSignature:JvmFilesProvider.kt:JvmFilesProvider.JarFilterSpec$override fun isSatisfiedBy: Boolean</ID>
@@ -252,7 +244,6 @@
     <ID>FunctionSignature:KmpConfigurationContainerDsl.kt:KmpConfigurationContainerDsl$public fun allDefaultTargets</ID>
     <ID>FunctionSignature:KmpConfigurationContainerDslImpl.kt:KmpConfigurationContainerDslImpl$@Suppress("CyclomaticComplexMethod") override fun allDefaultTargets</ID>
     <ID>FunctionSignature:KotlinConfigSetup.kt:@Suppress("CyclomaticComplexMethod") private fun Logger.logKotlinProjectCompatibility</ID>
-    <ID>FunctionSignature:KotlinJvmCompatibilityRunners.kt:private fun kotlinJvmConsumerBuildScript: String</ID>
     <ID>FunctionSignature:KotlinJvmTargetCases.kt:private fun Path.mainClassMajor: Int</ID>
     <ID>FunctionSignature:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$@Suppress("CyclomaticComplexMethod", "NestedBlockDepth") private fun fillNode</ID>
     <ID>FunctionSignature:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$private fun graphNode: KotlinSourceSetGraphNode</ID>
@@ -266,7 +257,6 @@
     <ID>FunctionSignature:OutgoingArtifactJar.kt:private fun PublishArtifact.logRemoved</ID>
     <ID>FunctionSignature:ParseJvmApiDump.kt:private fun Task.modifiersForClass</ID>
     <ID>FunctionSignature:RegisterShrinkerTask.kt:internal fun getShrinkerVerifyTaskName: String</ID>
-    <ID>FunctionSignature:SetupAndroid.kt:private fun ApplicationExtension.applyApplicationTargetSdk</ID>
     <ID>FunctionSignature:SetupArtifactsProcessing.kt:@Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount") internal fun setupArtifactsProcessing</ID>
     <ID>FunctionSignature:SetupJvmCompatibility.kt:internal fun String.asJvmMajorVersion: Int</ID>
     <ID>FunctionSignature:SetupPublication.kt:@Suppress("CyclomaticComplexMethod") internal fun MavenPom.setupPublicationPom</ID>
@@ -290,19 +280,16 @@
     <ID>ImplicitDefaultLocale:AbstractShrinkerTask.kt:AbstractShrinkerTask$"%.03f".format(savedPercent)</ID>
     <ID>ImplicitDefaultLocale:GradleProvisioner.kt:GradleProvisioner$String.format( "You need to add a repository containing the '%s'" + " artifact in '%sbuild.gradle'.%n" + "E.g.: 'repositories { mavenCentral() }'", mavenCoords, projName, )</ID>
     <ID>ImportOrdering:WasmTarget.kt:import DEFAULT_COMMON_JS_CONFIGURATION as DEFAULT_CONF import fluxo.conf.dsl.container.KotlinTargetContainer import org.jetbrains.kotlin.gradle.dsl.KotlinTargetContainerWithWasmPresetFunctions import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmJsTargetDsl import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmTargetDsl import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmWasiTargetDsl</ID>
-    <ID>Indentation:FluxoConfigurationExtensionAndroidImpl.kt:FluxoConfigurationExtensionAndroidImpl$ </ID>
     <ID>Kdoc:AbstractShrinkerTask.kt:AbstractShrinkerTask$/** * @see com.android.tools.r8.R8 * @see com.android.builder.dexing.runR8 */</ID>
     <ID>Kdoc:AbstractShrinkerTask.kt:AbstractShrinkerTask$/** * @see proguard.ProGuard * @see proguard.ProGuard.main */</ID>
     <ID>Kdoc:AppleSimulatorProbe.kt:/** * Pure logic for the Apple-simulator availability gate, split out of `FkcSetupMultiplatform.kt` so * it is unit-testable: that file references `org.jetbrains.kotlin.gradle.*` (`compileOnly`), whose * file-class `&lt;clinit&gt;` would `NoClassDefFoundError` under test. Keeping this surface KGP-free * (zero such imports) keeps it testable without a Gradle project or a real `xcrun`. */</ID>
     <ID>Kdoc:CompatibilityJdkSupport.kt:/** * Per-fixture JDK pinning for the compatibility TestKit harness. * * Every fixture must run on the JDK its `compat/matrix.tsv` `jdkVersion` declares, independent of * the ambient daemon JDK. Without that, an unpinned consumer `jvmTarget` defaults to the daemon JDK * (`KotlinConfigSetup` `JRE_VERSION`), so `compileXxx` emits bytecode whose major version * tracks the daemon; a bytecode-reading task (BCV `androidApiBuild`, ASM-based) then throws * `Unsupported class file major version N` once the daemon outruns the wrapped tool's ASM ceiling * (BCV 0.18.1 ≤ Java 22 / major-66). That asymmetry — every other axis (Gradle/KGP/AGP) enforced, * only `jdkVersion` dead metadata — passed dev CI (JDK 21) yet failed release (JDK 23) on the same * commit, sinking v0.15.0's first tag. */</ID>
-    <ID>Kdoc:DependencyGuardPlugin.kt:/** @see com.dropbox.gradle.plugins.dependencyguard.internal.ConfigurationValidators.validatePluginConfiguration */</ID>
     <ID>Kdoc:FluxoConfigurationExtensionImpl.kt:FluxoConfigurationExtensionImpl$/** @see fluxo.conf.FluxoKmpConfPlugin.configureContainers */</ID>
     <ID>Kdoc:GradleProvisioner.kt:GradleProvisioner$/** @see org.gradle.internal.component.AbstractVariantSelectionException */</ID>
     <ID>Kdoc:KmpHierarchyTemplate.kt:/** @see org.jetbrains.kotlin.gradle.plugin.KotlinHierarchyBuilder.common */</ID>
     <ID>Kdoc:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$/** @see org.jetbrains.kotlin.gradle.plugin.KotlinCompilation.associateWith */</ID>
     <ID>Kdoc:MultiplatformSourceSetUtils.kt:/** @see fluxo.conf.dsl.container.impl.target.TargetAndroidContainer.setup */</ID>
     <ID>Kdoc:SetupAndroidLintPluginWithNoAndroid.kt:/** * @see com.android.build.api.dsl.Lint * @see com.android.build.gradle.internal.plugins.LintPlugin * @see com.android.build.gradle.LintPlugin */</ID>
-    <ID>Kdoc:SetupFinalizeAndroidDsl.kt:/** @see com.android.build.gradle.internal.dsl.BuildType */</ID>
     <ID>Kdoc:SetupKotlin.kt:/** * @see org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsSetupTask * @see org.jetbrains.kotlin.gradle.targets.js.npm.PublicPackageJsonTask * @see org.jetbrains.kotlin.gradle.targets.js.npm.tasks.KotlinNpmInstallTask * @see org.jetbrains.kotlin.gradle.targets.js.typescript.TypeScriptValidationTask * @see org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockStoreTask */</ID>
     <ID>Kdoc:SetupKotlinOptions.kt:/** @see ANDROID_SAFE_JVM_TARGET */</ID>
     <ID>Kdoc:SetupKotlinOptions.kt:/** @see org.jetbrains.kotlin.config.LanguageFeature */</ID>
@@ -317,7 +304,6 @@
     <ID>LongMethod:TestReportsMergeTask.kt:TestReportsMergeTask$@TaskAction fun merge</ID>
     <ID>LongParameterList:SetupDetekt.kt:DetektSettings</ID>
     <ID>MixedConditionOperators:ContainerImpl.kt:ContainerImpl$other is ContainerImpl &amp;&amp; name == other.name</ID>
-    <ID>MixedConditionOperators:DependencyGuardPlugin.kt:it == TEST &amp;&amp; RELEASE_TEST_EXCLUDES.any { e -&gt; e in d }</ID>
     <ID>MixedConditionOperators:DependencyPinningBundle.kt:alias.startsWith(ALIAS, ignoreCase = true) &amp;&amp; alias.run { val l = length l == ALIAS.length || l &gt; ALIAS.length &amp;&amp; this[ALIAS.length] == '.' }</ID>
     <ID>MixedConditionOperators:DependencyPinningBundle.kt:l &gt; ALIAS.length &amp;&amp; this[ALIAS.length] == '.'</ID>
     <ID>MixedConditionOperators:KmpTargetCode.kt:target in KonanTarget.deprecatedTargets &amp;&amp; target !in KonanTarget.toleratedDeprecatedTargets</ID>
@@ -326,12 +312,10 @@
     <ID>MultiLineIfElse:ShrinkerKeepRulesFromApiTask.kt:ShrinkerKeepRulesFromApiTask$m</ID>
     <ID>MultiLineIfElse:SourceSetBundle.kt:SourceSetBundleBase$return false</ID>
     <ID>MultilineLoop:VerifyApiWithAsm.kt:VerifierClassVisitor$with(description) { when (modifier) { "public" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_PUBLIC) "protected" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_PROTECTED) "private" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_PRIVATE) "static" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_STATIC) "final" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_FINAL) "synchronized" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_SYNCHRONIZED) "bridge" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_BRIDGE) "native" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_NATIVE) "abstract" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_ABSTRACT) "strictfp" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_STRICT) // Somehow, `ACC_SYNTHETIC` (for "synthetic") is invisible in ASM. // Maybe removed by the shrinker? } }</ID>
-    <ID>NoUnusedImports:SetupAndroid.kt:fluxo.conf.impl.android.SetupAndroid.kt</ID>
     <ID>NoUnusedImports:SetupPublication.kt:fluxo.conf.pub.SetupPublication.kt</ID>
     <ID>PropertyName:KotlinVersionTable.kt:@Volatile internal var KOTLIN_PLUGIN_VERSION: KotlinVersion = KotlinVersion.CURRENT</ID>
     <ID>PropertyName:KotlinVersionTable.kt:@Volatile internal var KOTLIN_PLUGIN_VERSION_STRING: String = KOTLIN_PLUGIN_VERSION.toString()</ID>
     <ID>PropertyName:LoggerUtils.kt:@Volatile internal var SHOW_DEBUG_LOGS = false</ID>
-    <ID>SpacingAroundComma:SetupAndroid.kt:,</ID>
     <ID>SpreadOperator:GradleFileUtils.kt:(*dirs.ioFiles())</ID>
     <ID>TooManyFunctions:SetupDetekt.kt:fluxo.conf.feat.SetupDetekt.kt</ID>
     <ID>TrailingCommaOnCallSite:AndroidCompatibilityFixtures.kt:( "agpVersion" )</ID>
@@ -342,14 +326,11 @@
     <ID>TrailingCommaOnDeclarationSite:DependencyHandlerUtils.kt:( dh: DependencyHandler, dependencyNotation: Any )</ID>
     <ID>TrailingCommaOnDeclarationSite:KmpHierarchyTemplate.kt:KotlinPlatformType.jvm, KotlinPlatformType.common, KotlinPlatformType.androidJvm -&gt; false</ID>
     <ID>TrailingCommaOnDeclarationSite:OsUtils.kt:OS</ID>
-    <ID>UnnecessaryApply:SetupAndroid.kt:apply { matchingFallbacks.addAll(listOf("test", DEBUG, "qa")) }</ID>
-    <ID>UnnecessaryApply:SetupAndroid.kt:apply { matchingFallbacks.addAll(listOf(RELEASE, "prod", "production")) }</ID>
     <ID>UnusedPrivateFunction:LazyForwardingEquality.kt:LazyForwardingEquality$private fun readObjectNoData: Unit</ID>
     <ID>UnusedPrivateFunction:SetupAndroid.kt:private fun Project.configureMonkeyLauncherTasks</ID>
     <ID>UnusedPrivateProperty:ShrinkerVerifier.kt:ShrinkerVerifier$private val mainJarFile: File</ID>
     <ID>UnusedVariable:TestReportsMergeTask.kt:i</ID>
     <ID>UseCheckNotNull:Agp9KmpDefaultsCase.kt:check(packaged != null) { "No Android resources in $aar" }</ID>
-    <ID>UseCheckNotNull:KotlinJvmCompatibilityRunners.kt:check(result.task(":$it") != null) { result.output }</ID>
     <ID>UseOrEmpty:CompatibilityJdkSupport.kt:File(it).listFiles()?.asSequence() ?: emptySequence()</ID>
     <ID>UseOrEmpty:MergeSarifTask.kt:this[key] as List&lt;Json&gt;? ?: emptyList()</ID>
     <ID>ValueParameterComment:BinaryCompatibilityValidatorConfig.kt:BinaryCompatibilityValidatorConfig$// https://github.com/Kotlin/binary-compatibility-validator/issues/149#issuecomment-1768063785</ID>
