@@ -404,7 +404,9 @@ public interface FluxoConfigurationExtensionKotlinOptions : FluxoConfigurationEx
      * (better for minification and obfuscation).
      *
      * Inherited from the parent project if not set.
-     * Default value: `true`.
+     * Default value: `true` in application modules, `false` in libraries. A library keeps
+     * Kotlin's null checks in release builds: they make a Java caller's `null` fail at the API
+     * boundary, naming the parameter, which is part of the library's nullability contract.
      *
      * Uses `-Xno-call-assertions`, `-Xno-param-assertions`, and `-Xno-receiver-assertions`
      * compiler options.
