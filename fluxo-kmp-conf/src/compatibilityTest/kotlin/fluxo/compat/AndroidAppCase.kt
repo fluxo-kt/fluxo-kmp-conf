@@ -110,11 +110,11 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
 
 /**
  * With a `-SNAPSHOT` versionName, the shipping `release` variant must fail packaging with
- * fluxo's message on both AGP lines, while a minified non-debuggable `staging` signed with the
- * release key (an internal benchmark or QA build) must still package: the guard hangs on
- * `package<V>`, whose existence and order before the artifact is written is AGP's.
- * Release is signed with the debug key (`SIGN_RELEASE_WITH_DEBUG`, no `RELEASE`), so only this
- * guard can stop it.
+ * fluxo's message on both AGP lines, while a minified non-debuggable `staging` (an internal
+ * benchmark or QA build) must still package: the guard hangs on `package<V>`, whose existence
+ * and order before the artifact is written is AGP's.
+ * Both sign with the `debug` config itself: AGP creates the debug keystore only for that config,
+ * so a copy of its path in `release` fails `validateSigning<V>` first on a machine without one.
  */
 internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path) {
     for (shipping in listOf(true, false)) {
@@ -128,16 +128,15 @@ internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path
             expectFailure = listOfNotNull(
                 "names a development build, so its artifact must not ship".takeIf { shipping },
             ),
-            environment = mapOf("SIGN_RELEASE_WITH_DEBUG" to "true"),
         ) { projectDir ->
             projectDir.resolve("build.gradle.kts").writeText(
                 markerAndroidAppBuildScript(row) + "\n" + """
                 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
                     defaultConfig.versionName = "1.0-SNAPSHOT"
-                    buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+                    buildTypes.getByName("release").signingConfig = signingConfigs.getByName("debug")
                     buildTypes.create("staging") {
                         isMinifyEnabled = true
-                        signingConfig = signingConfigs.getByName("release")
+                        signingConfig = signingConfigs.getByName("debug")
                     }
                 }
                 """.trimIndent(),
