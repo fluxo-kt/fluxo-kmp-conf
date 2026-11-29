@@ -24,7 +24,7 @@ import fluxo.conf.impl.withType
 import fluxo.log.l
 import fluxo.log.logDecision
 import fluxo.log.w
-import fluxo.vc.onLibrary
+import fluxo.vc.l
 import io.github.detekt.gradle.DetektKotlinCompilerPlugin
 import io.gitlab.arturbosch.detekt.Detekt
 import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
@@ -198,15 +198,23 @@ internal fun Project.setupDetekt(
 
         context.libs.run {
             dependencies {
+                // The consumer's catalog entry wins (its version); without one, fluxo's bundled
+                // entry. Reading only the consumer's catalog left most builds without any pack,
+                // while fluxo's own builds, whose catalog lists every key, hid that.
+                fun pack(id: String) {
+                    l(id)?.let { detektPlugins(dh = this, it) }
+                }
                 val packs = if (detekt2) DETEKT2_RULE_PACKS else DETEKT1_RULE_PACKS
-                packs.forEach { id -> onLibrary(id) { detektPlugins(dh = this, it) } }
+                packs.forEach(::pack)
 
                 val prefix = if (detekt2) "detekt2-" else "detekt-"
                 if (conf.kotlinConfig.setupCompose) {
-                    onLibrary(prefix + "compose") { detektPlugins(dh = this, it) }
+                    pack(prefix + "compose")
                 }
-                if (!conf.isApplication) {
-                    onLibrary(prefix + "libraries") { detektPlugins(dh = this, it) }
+                // Its rules guard a published API (no public internals, explicit return types), so
+                // an unpublished module (an app's internal library) gets only noise from them.
+                if (conf.enablePublication == true) {
+                    pack(prefix + "libraries")
                 }
                 // The rules module itself analyses without its own jar: that would be a cycle.
                 conf.detektRulesProject?.takeIf { it != path }?.let { rules ->
