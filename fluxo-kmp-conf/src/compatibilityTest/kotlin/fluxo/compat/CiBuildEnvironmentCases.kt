@@ -2,6 +2,7 @@ package fluxo.compat
 
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
@@ -92,11 +93,12 @@ private const val EMPTY_VERIFICATION_METADATA = """<?xml version="1.0" encoding=
  * case fails whether the task is missing or prints nothing.
  */
 internal fun runKoverLogCase(row: Map<String, String>, tempDir: Path) {
-    val (_, output) = runKotlinJvmVariant(
+    val (projectDir, output) = runKotlinJvmVariant(
         row,
         tempDir,
         "kover-log",
-        tasks = listOf("koverLog"),
+        // Kover aggregates only compilations that ran in the same build.
+        tasks = listOf("compileKotlin", "koverLog"),
         // Kover's settings plugin instruments and reports only when coverage is enabled.
         arguments = listOf("-Pkover"),
         settings = { text ->
@@ -108,6 +110,8 @@ internal fun runKoverLogCase(row: Map<String, String>, tempDir: Path) {
         },
     )
     check(Regex("Kover coverage: lines [0-9.]+% \\(\\d+/\\d+\\)").containsMatchIn(output)) {
-        "koverLog printed no coverage line:\n$output"
+        val xml = projectDir.resolve("build/reports/kover/report.xml")
+        "koverLog printed no coverage line. Report:\n" +
+            (if (xml.toFile().exists()) xml.readText() else "(missing)") + "\n\n$output"
     }
 }
