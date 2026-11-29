@@ -68,4 +68,4 @@ internal abstract class CheckPluginPortalMetadataTask : DefaultTask() {
 }
 
 private const val TASK_NAME = "checkPluginPortalMetadata"
-private const val PUBLISH_PLUGINS_TASK_NAME = "publishPlugins"
+internal const val PUBLISH_PLUGINS_TASK_NAME = "publishPlugins"

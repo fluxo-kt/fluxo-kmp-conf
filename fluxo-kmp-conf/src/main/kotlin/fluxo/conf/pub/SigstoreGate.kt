@@ -2,8 +2,8 @@ package fluxo.conf.pub
 
 import fluxo.conf.dsl.FluxoPublicationConfig
 import org.gradle.api.Project
-import org.gradle.api.artifacts.repositories.UrlArtifactRepository
-import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.execution.TaskExecutionGraph
+import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
 
 /**
  * Sigstore keyless signing (`dev.sigstore.sign`) needs an OIDC identity: a GitHub Actions token
@@ -11,53 +11,29 @@ import org.gradle.api.publish.PublishingExtension
  * publication's publish chain, so without a gate `publishToMavenLocal` stops at a browser prompt
  * and a CI snapshot upload fails "Failed to obtain signing certificate"; consumers each wrote
  * their own gate (a start-task check, an env var). A signature belongs on what ships, so the sign
- * tasks run only when the build uploads a release version ([uploadsRemotely]); local, file
+ * tasks run only when this build uploads a release version off this machine; local, `file:`
  * repository and snapshot publishes skip them. A release upload without an identity still fails.
  *
- * The decision is a provider: repositories may be declared after `fkcSetup*()`, and the
- * configuration cache stores the provider's value, read once configuration is complete.
+ * Decided from the task graph, never from the requested task names: an abbreviation (`pAPTRR`)
+ * or the consumer's own `release` task that depends on a publish task reads as nothing uploading,
+ * which would ship an unsigned release silently. The graph is final in `whenReady`; the
+ * configuration cache stores the value set there, so a cache hit keeps the decision.
  */
-internal fun Project.gateSigstoreSigning(
-    config: FluxoPublicationConfig,
-    startTaskNames: Set<String>,
-) = pluginManager.withPlugin(SIGSTORE_PLUGIN_ID) {
-    val publishing = extensions.findByType(PublishingExtension::class.java)
-    val sign = providers.provider {
-        val schemes = publishing?.repositories.orEmpty().associate {
-            it.name.lowercase() to (it as? UrlArtifactRepository)?.url?.scheme
+internal fun Project.gateSigstoreSigning(config: FluxoPublicationConfig) =
+    pluginManager.withPlugin(SIGSTORE_PLUGIN_ID) {
+        val sign = objects.property(Boolean::class.java)
+        gradle.taskGraph.whenReady { sign.set(!config.isSnapshot && uploadsRemotely(this)) }
+        tasks.named { it.startsWith(SIGSTORE_TASK_PREFIX) }.configureEach {
+            // Unset only if `whenReady` never ran; signing then is the side that fails loudly.
+            onlyIf("Sigstore signs only release uploads off this machine") { sign.getOrElse(true) }
         }
-        !config.isSnapshot && uploadsRemotely(startTaskNames, schemes)
     }
-    tasks.named { it.startsWith(SIGSTORE_TASK_PREFIX) }.configureEach {
-        onlyIf("Sigstore signs only release uploads to a remote repository") { sign.get() }
-    }
-}
 
-/**
- * Whether any requested task uploads to a remote repository. [repositorySchemes] maps each
- * declared publishing repository (lowercase name) to its URL scheme; a `file:` one stays on this
- * machine. Plain `publish` publishes to every declared repository. An undeclared repository counts
- * as remote, so a release is never left unsigned because of a name this can't read.
- */
-internal fun uploadsRemotely(
-    startTaskNames: Set<String>,
-    repositorySchemes: Map<String, String?>,
-): Boolean = startTaskNames.any { path ->
-    val name = path.substringAfterLast(':')
-    // publish<Publication>PublicationTo<Repo>Repository, publishAllPublicationsTo<Repo>Repository
-    val repository = name.removeSuffix("Repository").let { base ->
-        base.substringAfter("PublicationsTo", base.substringAfter("PublicationTo", ""))
-    }
-    val toRepository = name.startsWith("publish") && name.endsWith("Repository") &&
-        repository.isNotEmpty()
-    when {
-        name.contains("MavenCentral", ignoreCase = true) -> true
-        name == "publishPlugins" -> true
-        name == "publish" -> repositorySchemes.values.any { it != "file" }
-        toRepository -> repositorySchemes[repository.lowercase()] != "file"
-        else -> false
-    }
-}
+/** Only this project's tasks: reading other projects' tasks would block Isolated Projects. */
+private fun Project.uploadsRemotely(graph: TaskExecutionGraph): Boolean =
+    tasks.withType(PublishToMavenRepository::class.java).any {
+        graph.hasTask(it) && it.repository.url.scheme != "file"
+    } || tasks.findByName(PUBLISH_PLUGINS_TASK_NAME)?.let(graph::hasTask) == true
 
 private const val SIGSTORE_PLUGIN_ID = "dev.sigstore.sign"
 private const val SIGSTORE_TASK_PREFIX = "sigstoreSign"
