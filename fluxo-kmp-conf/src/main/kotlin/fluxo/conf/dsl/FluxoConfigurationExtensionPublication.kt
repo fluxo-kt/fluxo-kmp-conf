@@ -91,7 +91,13 @@ public interface FluxoConfigurationExtensionPublication : ArtifactProcessingChai
 
     public var defaultGitBranchName: String
 
-    /** For example: `namespace/name`. Don't use URLs! */
+    /**
+     * For example: `namespace/name`. Don't use URLs!
+     *
+     * Besides the POM URLs, a published module with Dokka links each documented declaration to
+     * its source at the published tag (`github.com/<githubProject>/blob/<scmTag>/…#L…`), so the
+     * docs open the code that shipped. A Dokka source set that has its own `sourceLink` keeps it.
+     */
     public var githubProject: String?
 
 
