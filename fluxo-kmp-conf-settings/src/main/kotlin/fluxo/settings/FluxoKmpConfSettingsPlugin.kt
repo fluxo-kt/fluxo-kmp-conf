@@ -47,6 +47,7 @@ public class FluxoKmpConfSettingsPlugin : Plugin<Settings> {
         )
         gradle.lifecycle.beforeProject {
             val project = this
+            if (project.path == ":") project.pinRootClasspathFromCatalogs()
             val state = project.toolState()
             project.addFluxoTools(tools, repositories) { id ->
                 state.onAncestorClasspath(project.path, id)
