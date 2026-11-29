@@ -23,22 +23,34 @@ import org.gradle.api.provider.Provider
  */
 internal fun FluxoConfigurationExtensionImpl.setupGeneratedBuildConfig() {
     if (mode == ConfigurationType.ANDROID_APP || mode == ConfigurationType.ANDROID_LIB) return
+    // Read now, not lazily: BuildKonfig merges in its own `afterEvaluate`, registered before any
+    // of ours, so one contract for both generators is "declared by the end of `fkcSetup*()`".
     val fields = buildConfigFields
-    if (fields.isEmpty()) return
     val project = project
     var routed = false
-    project.pluginManager.withPlugin(BUILD_CONFIG_PLUGIN_ID) {
-        routed = true
-        project.addGmazzoBuildConfigFields(fields)
+    if (fields.isNotEmpty()) {
+        project.pluginManager.withPlugin(BUILD_CONFIG_PLUGIN_ID) {
+            routed = true
+            project.addGmazzoBuildConfigFields(fields)
+        }
+        project.pluginManager.withPlugin(BUILDKONFIG_PLUGIN_ID) {
+            routed = true
+            project.addBuildKonfigFields(fields, defaultPackage = androidNamespace)
+        }
     }
-    project.pluginManager.withPlugin(BUILDKONFIG_PLUGIN_ID) {
-        routed = true
-        project.addBuildKonfigFields(fields, defaultPackage = androidNamespace)
-    }
-    // afterEvaluate only to see a generator applied after `fkcSetup*()`; it decides nothing but
-    // the warning. Removable once Gradle can report "plugin never applied" lazily.
+    // afterEvaluate only for warnings, deciding nothing: it sees a generator applied after
+    // `fkcSetup*()` and fields declared after it. Removable once Gradle reports either lazily.
     project.afterEvaluate {
-        if (!routed) {
+        val late = buildConfigFields.filter { (name, spec) -> fields[name] !== spec }.keys
+        if (late.isNotEmpty()) {
+            reportProblem(
+                FluxoProblem.SETUP_STEP_SKIPPED,
+                message = "'$path' declares buildConfigField $late after `fkcSetup*()` ran, " +
+                    "when the generator was already fed, so they are not generated.",
+                fix = "Move them into the module's `fkcSetup*` config block or a parent project.",
+            )
+        }
+        if (fields.isNotEmpty() && !routed) {
             reportProblem(
                 FluxoProblem.SETUP_STEP_SKIPPED,
                 message = "'$path' declares buildConfigField ${fields.keys}, but no " +
