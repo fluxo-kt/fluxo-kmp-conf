@@ -3,6 +3,7 @@ package fluxo.compat
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import org.gradle.testkit.runner.TaskOutcome
 
@@ -35,6 +36,7 @@ internal fun kotlinJvmConsumerCases(
     add("jitpack-coordinates" to { runJitpackCoordinatesCase(row, tempDir) })
     add("ci-strict-verification" to { runCiStrictVerificationCase(row, tempDir) })
     add("settings-defaults" to { runSettingsDefaultsCase(row, tempDir) })
+    add("kover-log" to { runKoverLogCase(row, tempDir) })
     add("build-config" to { runGeneratedBuildConfigCase(row, tempDir) })
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
         add("dokka" to { runDokkaCase(row, tempDir) })
@@ -187,6 +189,8 @@ internal fun runKotlinJvmVariant(
     tasks: List<String> = listOf("compileKotlin"),
     arguments: List<String> = emptyList(),
     expectFailure: List<String> = emptyList(),
+    // Rewrites the generated settings script, e.g. to apply another settings plugin.
+    settings: ((String) -> String)? = null,
 ): Pair<Path, String> {
     val projectDir = tempDir.resolve("${row.getValue("id")}-$name")
     // The inner JDK is the row's `jdkVersion`, so a case on another JDK runs on a row copy;
@@ -203,6 +207,10 @@ internal fun runKotlinJvmVariant(
     ) {
         it.resolve("build.gradle.kts")
             .writeText(kotlinJvmConsumerBuildScript(row, *setup) + "\n" + script)
+        if (settings != null) {
+            val file = it.resolve("settings.gradle.kts")
+            file.writeText(settings(file.readText()))
+        }
         writeKotlinJvmSources(it)
         // Rewritten or removed on every run, as cases share one project directory.
         val extras = listOf(

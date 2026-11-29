@@ -85,3 +85,29 @@ private const val EMPTY_VERIFICATION_METADATA = """<?xml version="1.0" encoding=
    <components/>
 </verification-metadata>
 """
+
+/**
+ * A build on Kover's aggregated settings plugin, which has no log report, still gets the
+ * `koverLog` line from fluxo. Without fluxo's task the build fails with "task not found", so the
+ * case fails whether the task is missing or prints nothing.
+ */
+internal fun runKoverLogCase(row: Map<String, String>, tempDir: Path) {
+    val (_, output) = runKotlinJvmVariant(
+        row,
+        tempDir,
+        "kover-log",
+        tasks = listOf("koverLog"),
+        // Kover's settings plugin instruments and reports only when coverage is enabled.
+        arguments = listOf("-Pkover"),
+        settings = { text ->
+            check("plugins { " in text) { "fixture settings changed shape:\n$text" }
+            text.replaceFirst(
+                "plugins { ",
+                "plugins { id(\"org.jetbrains.kotlinx.kover.aggregation\") version \"0.9.11\"; ",
+            )
+        },
+    )
+    check(Regex("Kover coverage: lines [0-9.]+% \\(\\d+/\\d+\\)").containsMatchIn(output)) {
+        "koverLog printed no coverage line:\n$output"
+    }
+}
