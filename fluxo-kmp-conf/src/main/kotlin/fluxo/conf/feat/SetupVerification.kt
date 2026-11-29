@@ -2,6 +2,8 @@
 
 package fluxo.conf.feat
 
+import com.android.build.api.variant.AndroidComponentsExtension
+import com.android.build.api.variant.HasUnitTestBuilder
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.dsl.container.impl.KmpTargetCode
 import fluxo.conf.dsl.impl.ConfigurationType
@@ -93,6 +95,7 @@ private fun Project.setupAndroidVerification(
     withAnyPlugin(ANDROID_LIB_PLUGIN_ID, ANDROID_APP_PLUGIN_ID) {
         setupAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
         if (!testsDisabled) runAndroidTestSuitesFromCheck(ignoredBuildTypes + ignoredFlavors)
+        disableUnitTestsOfFlavors(ignoredFlavors)
     }
     // Judges what ships to Play, so it needs only verification on, never a compile.
     if (!testsDisabled && conf.verifyPlayPermissions) {
@@ -102,5 +105,24 @@ private fun Project.setupAndroidVerification(
     }
     withKmpAndroidLibPlugin(ctx) {
         setupKmpAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
+    }
+}
+
+/**
+ * A flavour in `noVerificationFlavors` gets no unit-test component, so a plain `test` neither
+ * compiles nor runs its tests; `check` already leaves them out. Such a flavour is usually another
+ * flavour's sources with a dev tweak (a raised minSdk), where its tests re-run the same sources
+ * under the wrong settings (Robolectric's oldest SDK follows the variant's minSdk). Build types
+ * stay: `release`-like ones hold real code, and their test tasks may be called by name.
+ * `HasUnitTestBuilder.enableUnitTest` is the form AGP 8.4 through 9 share; AGP 9 hides only the
+ * older `VariantBuilder.enableUnitTest`.
+ */
+private fun Project.disableUnitTestsOfFlavors(flavors: List<String>) {
+    if (flavors.isEmpty()) return
+    val components = extensions.findByType(AndroidComponentsExtension::class.java) ?: return
+    components.beforeVariants { variant ->
+        if (variant.productFlavors.any { (_, flavor) -> flavor in flavors }) {
+            (variant as? HasUnitTestBuilder)?.enableUnitTest = false
+        }
     }
 }

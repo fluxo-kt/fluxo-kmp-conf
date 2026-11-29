@@ -3,6 +3,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Android: flavours in `noVerificationFlavors` no longer get a unit-test component, so `test<Flavor>…UnitTest` tasks for them disappear and a plain `./gradlew test` no longer compiles or runs those tests; `check` already left them out. Build types in `noVerificationBuildTypes` keep theirs.
+
 ### Fixed
 - Android modules in a multi-module build are now dependency-guarded: each `release` build-type variant's runtime classpath gets a baseline (`dependencies/<variant>RuntimeClasspath.txt`), created by `dependencyGuardBaseline`. Before, the automatic guard ran before AGP created the variant configurations and silently skipped every Android module. Configurations a module lists in its own `dependencyGuard {}` keep their settings. Run `./gradlew dependencyGuardBaseline` once after upgrading.
 - The release dependency filter no longer rejects production libraries whose names merely contain a test word (`com.yandex.div:assertion`): test libraries are matched by whole name tokens.
