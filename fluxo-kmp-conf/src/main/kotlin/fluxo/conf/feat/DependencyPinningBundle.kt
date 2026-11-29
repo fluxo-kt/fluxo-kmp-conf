@@ -1,12 +1,12 @@
 package fluxo.conf.feat
 
 import fluxo.conf.FluxoKmpConfContext
-import fluxo.conf.data.VersionCatalogConstants.VC_PINNED_BUNDLE_ALIAS
 import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION_STRING
 import fluxo.conf.impl.logDependency
 import fluxo.log.d
 import fluxo.log.l
 import fluxo.log.v
+import fluxo.settings.isPinnedBundleAlias
 import fluxo.vc.b
 import java.math.BigInteger
 import org.gradle.api.Project
@@ -49,7 +49,9 @@ internal fun FluxoKmpConfContext.prepareDependencyPinningBundle() {
     // Gradle resolves and loads the root build-script classpath before any plugin applies, so a
     // pin registered there now changes no loaded class; it only made later re-resolutions
     // (`buildEnvironment`, dependency-guard's classpath report) show versions that never ran.
-    // The root's mismatches are reported with the fix instead. Subprojects resolve their
+    // The settings plugin pins the root classpath before it resolves
+    // (`pinRootClasspathFromCatalogs`);
+    // without it, the root's mismatches are reported with the fix. Subprojects resolve their
     // build-script classpath after this point, so their pins work.
     reportUnpinnableRootClasspath(pinnedDeps, root = p)
     pinDependencies(pinnedDeps, project = p, buildscript = false)
@@ -95,7 +97,9 @@ private fun FluxoKmpConfContext.reportUnpinnableRootClasspath(
             val line = "classpath(\"${module.module}:$pinned\") // in use: ${module.version}"
             buildEndReport.warnAggregated(UNPINNABLE_ROOT_CLASSPATH, line) { lines ->
                 "Pinned versions can't change the root build classpath: Gradle loads it before " +
-                    "any plugin runs, so these modules run at older versions. Add to the root " +
+                    "any project plugin runs, so these modules run at older versions. Apply the " +
+                    "settings plugin (id(\"io.github.fluxo-kt.fluxo-kmp-conf.settings\") in " +
+                    "settings.gradle.kts), which pins it in time, or add to the root " +
                     "build.gradle.kts:\nbuildscript { dependencies { constraints {\n    " +
                     lines.joinToString("\n    ") + "\n} } }"
             }
@@ -125,11 +129,7 @@ private fun FluxoKmpConfContext.collectPinnedDependencies(
     logger: Logger,
     pinnedDeps: PinnedDeps,
 ) {
-    // Filter "pinned" and "pinned.*" bundles
-    alias.startsWith(ALIAS, ignoreCase = true) && alias.run {
-        val l = length
-        l == ALIAS.length || l > ALIAS.length && this[ALIAS.length] == '.'
-    } || return
+    if (!isPinnedBundleAlias(alias)) return
 
     val bundle = libs.b(alias)?.get()
     if (bundle.isNullOrEmpty()) {
@@ -162,7 +162,5 @@ private const val DEBUG_PINS = false
 private const val CLASSPATH = "classpath"
 
 private const val UNPINNABLE_ROOT_CLASSPATH = "unpinnable-root-classpath"
-
-private const val ALIAS = VC_PINNED_BUNDLE_ALIAS
 
 private const val PIN_REASON = "Pinned due to security recommendations or other considerations"
