@@ -165,12 +165,12 @@ private fun Project.guardEmptyReleaseSigning(roots: List<File>) {
         }
         if (variant.buildType !in shippable) return@onVariants
         val name = variant.name
-        val v = name.replaceFirstChar(Char::titlecase)
         // AGP 8 creates `validateSigning<V>` only for a signing-ready config (8.13.2
         // `TaskManager.createValidateSigningTask`), so an empty one silently yields an unsigned
         // artifact there; AGP 9 creates it and fails with its own message. The packaging tasks
         // exist on both lines and run before an APK or bundle is written.
-        val guarded = setOf("validateSigning$v", "package$v", "package${v}Bundle")
+        val guarded = packagingTaskNames(name) +
+            ("validateSigning" + name.replaceFirstChar(Char::titlecase))
         tasks.matching { it.name in guarded }.configureEach {
             doFirst {
                 throw GradleException(

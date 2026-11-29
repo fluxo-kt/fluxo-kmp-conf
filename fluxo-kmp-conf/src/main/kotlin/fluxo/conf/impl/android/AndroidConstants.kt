@@ -114,6 +114,17 @@ internal const val JSR305_DEPENDENCY = "com.google.code.findbugs:jsr305:3.0.2"
 internal const val RELEASE = "release"
 internal const val DEBUG = "debug"
 
+/**
+ * The tasks that write variant [variantName]'s APK and bundle. They exist on AGP 8 and 9 and run
+ * before any artifact is on disk, so a guard hung on them stops the build before anything
+ * shippable exists, and a finaliser on them follows every artifact; `assemble…`/`bundle…` are
+ * lifecycle tasks that run after the files are written.
+ */
+internal fun packagingTaskNames(variantName: String): Set<String> {
+    val v = variantName.replaceFirstChar(Char::titlecase)
+    return setOf("package$v", "package${v}Bundle")
+}
+
 
 internal val ANDROID_PLUGIN_NOT_IN_CLASSPATH_ERROR = """
     Android Gradle Plugin (AGP) is not found in the classpath which prevents android KMP target from initialization.

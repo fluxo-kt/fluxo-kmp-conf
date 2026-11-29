@@ -30,8 +30,7 @@ internal fun Project.rejectDevVersionInRelease() {
         if (!shipping || variant.buildType != RELEASE) return@onVariants
         val versionName = variant.outputs.firstOrNull()?.versionName ?: return@onVariants
         val name = variant.name
-        val v = name.replaceFirstChar(Char::titlecase)
-        val guarded = setOf("package$v", "package${v}Bundle")
+        val guarded = packagingTaskNames(name)
         tasks.matching { it.name in guarded }.configureEach {
             doFirst {
                 val version = versionName.orNull.orEmpty()

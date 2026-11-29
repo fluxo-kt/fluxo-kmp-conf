@@ -18,9 +18,9 @@ internal fun Project.uploadCrashlyticsNativeSymbolsWithPackaging() {
         val components = extensions.findByType(ApplicationAndroidComponentsExtension::class.java)
             ?: return@withPlugin
         components.onVariants { variant ->
-            val v = variant.name.replaceFirstChar(Char::titlecase)
-            val upload = "uploadCrashlyticsSymbolFile$v"
-            val packaging = setOf("package$v", "package${v}Bundle")
+            val upload = "uploadCrashlyticsSymbolFile" +
+                variant.name.replaceFirstChar(Char::titlecase)
+            val packaging = packagingTaskNames(variant.name)
             tasks.matching { it.name in packaging }.configureEach {
                 finalizedBy(tasks.matching { it.name == upload })
             }
