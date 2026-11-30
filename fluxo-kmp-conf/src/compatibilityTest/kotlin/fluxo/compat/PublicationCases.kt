@@ -174,4 +174,13 @@ internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
     check(TaskOutcome.FAILED in signOutcomes(remote)) {
         "Sigstore must sign a release upload: ${signOutcomes(remote)}\n${remote.output}"
     }
+    // A release re-run signs a version the repository already has: sign tasks alone, no publish.
+    val signOnly = case(
+        listOf("sigstoreSignMavenPublication"),
+        expectFailure = listOf(":sigstoreSign"),
+    )
+    check(TaskOutcome.FAILED in signOutcomes(signOnly)) {
+        "Sigstore must sign when its task is requested without a publish: " +
+            "${signOutcomes(signOnly)}\n${signOnly.output}"
+    }
 }
