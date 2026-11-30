@@ -24,10 +24,10 @@ com.github.gmazzo.buildconfig:com.github.gmazzo.buildconfig.gradle.plugin:6.1.2
 com.github.gmazzo.buildconfig:plugin:6.1.2
 com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.14
 com.google.errorprone:error_prone_annotations:2.49.0
-com.gradle.develocity:com.gradle.develocity.gradle.plugin:4.6.0
+com.gradle.develocity:com.gradle.develocity.gradle.plugin:4.6.1
 com.gradle.plugin-publish:com.gradle.plugin-publish.gradle.plugin:2.2.1
 com.gradle.publish:plugin-publish-plugin:2.2.1
-com.gradle:develocity-gradle-plugin:4.6.0
+com.gradle:develocity-gradle-plugin:4.6.1
 com.guardsquare:proguard-base:7.10.0
 com.guardsquare:proguard-core:9.4.1
 com.guardsquare:proguard-gradle:7.10.0
