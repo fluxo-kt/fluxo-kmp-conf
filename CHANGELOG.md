@@ -1,7 +1,7 @@
 # Changelog [^1]
 
 
-## [Unreleased]
+## [0.23.0] - 2026-11-29
 
 ### Added
 - Android apps: `androidReleaseBlockers`, a list of plain-word problems the app computes itself (QA switches left on, a version rule of its own); packaging the non-debuggable `release` build type fails while the list is non-empty, so an app can drop its own release-check task. One failure names every problem, the development-version one included.
@@ -10,7 +10,7 @@
 
 - `publicationConfig { automaticRelease = false }`: a Maven Central upload through Vanniktech stops once Central validates it and waits in the Central Portal for a manual "Publish", instead of releasing at once. Before, fluxo always released automatically, so a build that wanted the manual step had to switch fluxo's publication off and configure Vanniktech by hand.
 - Gradle plugin modules with publication enabled get `checkPluginPortalMetadata`, run by `check` and before `publishPlugins`: it fails, listing every problem at once, when a declared plugin lacks a namespaced id, display name, description, implementation class or tags, or `gradlePlugin` lacks `website` or `vcsUrl` (set by `githubProject`), or the project has no version. plugin-publish checks these only inside `publishPlugins`, after the release tag is pushed. Modules that declare no plugin are not checked.
-- With the Sigstore plugin (`dev.sigstore.sign`) applied, its sign tasks run only when the build uploads a release version to a remote repository (Maven Central, the Plugin Portal, a non-`file:` Maven repository), whichever requested task leads to the upload (an abbreviation, your own `release` task); `publishToMavenLocal`, `file:` repositories and snapshot uploads skip them. Before, the plugin signed in every publish, so a local publish stopped at a browser sign-in and a CI snapshot upload failed without an OIDC token, and builds wrote their own gate.
+- With the Sigstore plugin (`dev.sigstore.sign`) applied, its sign tasks run for release versions except in builds that only publish locally: `publishToMavenLocal`, `file:` repositories and snapshot uploads skip them, while an upload to a remote repository (Maven Central, the Plugin Portal, a non-`file:` Maven repository) signs whichever requested task leads to it (an abbreviation, your own `release` task), and so does a sign task run on its own (re-signing a version already published). Before, the plugin signed in every publish, so a local publish stopped at a browser sign-in and a CI snapshot upload failed without an OIDC token, and builds wrote their own gate.
 - The settings plugin (`io.github.fluxo-kt.fluxo-kmp-conf.settings`) applies the version catalog's `pinned` bundles to the root build classpath, so pinned security minimums reach the plugins Gradle loads for the root project. The main plugin applies too late for that and could only warn with `buildscript { dependencies { constraints { … } } }` lines to copy; builds with the settings plugin can delete that block. Pins only raise versions and add no modules.
 - The settings plugin fills settings a build left undeclared: empty `pluginManagement` repositories get Google (filtered to its own groups) and the Plugin Portal, empty `dependencyResolutionManagement` repositories get Maven Central and the same filtered Google, and type-safe project accessors (`projects.foo`) are enabled. A build's own repository list is kept exactly as declared; turn the accessors off with `fluxo.typesafeProjectAccessors=false`. `FAIL_ON_PROJECT_REPOS` is not set, as Kotlin's JS and Wasm toolchain downloads add project repositories.
 - Builds on Kover's aggregated settings plugin (`org.jetbrains.kotlinx.kover.aggregation`) get a root `koverLog` task printing the aggregated line and branch coverage, as per-project Kover's `koverLog` does; the settings plugin has no log report, so CI logs and scripts calling `koverLog` lost the line when moving to it. A build's own `koverLog` is kept.
@@ -746,6 +746,7 @@ _Stabilization release._
 
 ## Notes
 
+[0.23.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.23.0
 [0.22.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.22.0
 [0.21.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.21.0
 [0.20.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.20.0
