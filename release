@@ -61,10 +61,12 @@ wait_run() { # <workflow file> <commit sha> [job]
     'if $j == "" then .conclusion else ([.jobs[] | select(.name == $j)][0].conclusion // "missing") end' \
     <<<"$fields")"
   # A rerun resumes from an existing tag and follows the newest attempt of the same run, so a
-  # rerun of the failed job recovers an infrastructure failure; a fix in a new commit needs the tag moved first;
+  # rerun of ALL jobs recovers an infrastructure failure. Never `--failed`: it reuses the earlier attempt's job outputs,
+  # so verify_release's "already published?" answer stays the one read before a partial publish, and the publish job
+  # then repeats an upload the repository already holds ("Component ... already exists"). A fix in a new commit needs the tag moved first;
   # that is outward-facing, hence the maintainer's call, never done here.
   [[ "$conclusion" == success ]] ||
-    fail "$1 run $id ${3:-run} ended '$conclusion'. Read: gh run view $id --log-failed. An infrastructure failure there (HTTP 429 or 5xx from a repository, a lost runner) needs no commit: gh run rerun $id --failed, then rerun ./release, which follows that run. A defect in this repo needs a new commit on dev; if $tag exists, ask the maintainer to move it (publish steps skip a repository that already has $version, so a partial publish resumes) (git push origin :refs/tags/$tag && git tag -d $tag), then rerun"
+    fail "$1 run $id ${3:-run} ended '$conclusion'. Read: gh run view $id --log-failed. An infrastructure failure there (HTTP 429 or 5xx from a repository, a lost runner) needs no commit: gh run rerun $id (ALL jobs, NEVER --failed: that reuses the stale already-published answer and repeats an upload the repository refuses), then rerun ./release, which follows that run. A defect in this repo needs a new commit on dev; if $tag exists, ask the maintainer to move it (publish steps skip a repository that already has $version, so a partial publish resumes) (git push origin :refs/tags/$tag && git tag -d $tag), then rerun"
   echo "release: $1 run $id ${3:-run} succeeded"
 }
 
