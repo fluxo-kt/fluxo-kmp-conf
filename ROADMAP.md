@@ -9,6 +9,9 @@ Implement now, high priority. A done item leaves this list; `CHANGELOG.md` descr
 - [ ] Absorb the maintainer's other Gradle projects' build logic: every project (Android app, JVM, KMP)
   configures through fluxo-kmp-conf alone, generic needs become plugin features, nothing project-internal
   leaks in.
+  - [ ] Git pre-commit hooks (the `SetupSpotless.kt` TODO): fluxo-io carries its own `.githooks/pre-commit`
+    (repo policy on the staged tree, blocking only findings the commit adds, Java found without `PATH`) and
+    needs `core.hooksPath` set per clone, so other clones never run it. Ship hook installation as a feature.
 
 Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ignores
 `META-INF/versions`, and proving it would need AGP/R8 tooling in this repo's tests.
