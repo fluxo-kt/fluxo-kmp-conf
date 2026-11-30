@@ -126,6 +126,44 @@ internal fun runDetektBundledPacksCase(row: Map<String, String>, tempDir: Path) 
 }
 
 /**
+ * Detekt's default config keeps `LibraryEntitiesShouldNotBePublic` active, so with the libraries
+ * pack every public declaration of a published module was a finding. fluxo switches it off in a
+ * config it puts first, and a consumer config must still be able to switch it back on: Detekt lets
+ * a later config file win, so the case also fails if fluxo's file lands after the consumer's, or
+ * the root config after the module's own `detekt.yml`.
+ */
+internal fun runDetektLibraryPublicApiCase(row: Map<String, String>, tempDir: Path) {
+    fun analyse(consumerTurnsRuleOn: Boolean) = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-detekt-library-api",
+        projectDir = tempDir.resolve(row.getValue("id") + "-detekt-library-$consumerTurnsRuleOn"),
+        tasks = listOf("detektMain"),
+        forbiddenOutput = if (consumerTurnsRuleOn) emptyList() else listOf(LIBRARY_RULE),
+        expectFailure = if (consumerTurnsRuleOn) listOf(LIBRARY_RULE) else emptyList(),
+    ) { projectDir ->
+        projectDir.resolve("build.gradle.kts").writeText(
+            markerKotlinJvmBuildScript(row)
+                .replace("setupVerification = false", "setupVerification = true")
+                .replace("enablePublication = false", "enablePublication = true"),
+        )
+        Files.createDirectories(projectDir.resolve("src/main/kotlin/compat"))
+            .resolve("Api.kt").writeText("package compat\n\nclass Api\n")
+        if (consumerTurnsRuleOn) {
+            // The root config switches it off and the module's own file on: the module must win.
+            Files.createDirectories(projectDir.resolve("config/detekt")).resolve("detekt.yml")
+                .writeText("libraries:\n  $LIBRARY_RULE:\n    active: false\n")
+            projectDir.resolve("detekt.yml")
+                .writeText("libraries:\n  $LIBRARY_RULE:\n    active: true\n")
+        }
+    }
+    analyse(consumerTurnsRuleOn = false)
+    analyse(consumerTurnsRuleOn = true)
+}
+
+private const val LIBRARY_RULE = "LibraryEntitiesShouldNotBePublic"
+
+/**
  * A module's own `detekt.yml` must never be silently dead. With fluxo's Detekt off in that module
  * and no Detekt plugin applied there, fluxo warns; with Detekt on, the file is used and the same
  * setup must stay silent, so a warning firing on the file alone fails here too.

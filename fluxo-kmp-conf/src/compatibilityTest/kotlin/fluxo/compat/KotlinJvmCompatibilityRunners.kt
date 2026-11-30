@@ -31,6 +31,7 @@ internal fun kotlinJvmConsumerCases(
     add("detekt-baseline-merge" to { runDetektBaselineMergeCase(row, tempDir) })
     add("detekt-config-never-runs" to { runDetektConfigNeverRunsCase(row, tempDir) })
     add("detekt-bundled-packs" to { runDetektBundledPacksCase(row, tempDir) })
+    add("detekt-library-public-api" to { runDetektLibraryPublicApiCase(row, tempDir) })
     add("taskinfo" to { runTaskInfoCase(row, tempDir) })
     add("release-assertions" to { runReleaseAssertionsCase(row, tempDir) })
     add("jitpack-coordinates" to { runJitpackCoordinatesCase(row, tempDir) })

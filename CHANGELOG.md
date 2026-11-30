@@ -7,6 +7,8 @@
 ## [0.23.1] - 2026-11-30
 
 ### Fixed
+- A module with `enablePublication = true` no longer gets a Detekt `LibraryEntitiesShouldNotBePublic` finding for every public declaration. Since 0.23.0 such modules get Detekt's `libraries` rule pack, and Detekt's default config keeps that rule on. fluxo now turns it off in a config file it passes before yours, so your own `detekt.yml` can still turn it back on. Delete your override or the baseline entries you added for it.
+- A module's own `detekt.yml` now overrides the root `config/detekt` files. Before, Detekt received it first, and its later files win, so any setting the root config also set silently ignored the module's value.
 - A module without Kotlin that publishes (a `java-platform` BOM, a `version-catalog`) through `fkcSetupRaw { enablePublication = true }` with the Vanniktech plugin now gets fluxo's publication setup: group, version, artifactId and POM fields. Before, only the Kotlin setups started publication, so such a BOM shipped as `<root name>:<module>:unspecified` with an empty POM, and every module importing it carried that coordinate.
 
 
