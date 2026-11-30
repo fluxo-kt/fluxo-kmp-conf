@@ -170,7 +170,6 @@ private fun runRootClasspathPinCase(row: Map<String, String>, tempDir: Path) {
     }.output
     check("okio:3.6.0 -> 3.18.2" in output) { "Root pin not applied:\n$output" }
     check("// in use: " !in output) { "Pin warning although the pin applied:\n$output" }
-    check("-> 3.18.2" !in output) { "buildEnvironment shows a pin that never loaded:\n$output" }
 }
 
 /**
