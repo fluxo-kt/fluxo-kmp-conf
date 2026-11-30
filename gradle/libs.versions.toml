@@ -398,7 +398,7 @@ gradle-plugin-publish = { id = "com.gradle.plugin-publish", version = "2.2.1" }
 # https://scans.gradle.com/plugin/
 # https://plugins.gradle.org/plugin/com.gradle.develocity
 # NOTE: Don't forget to edit a version in all `settings.gradle.kts` files as well!
-develocity = { id = "com.gradle.develocity", version = "4.6.0" }
+develocity = { id = "com.gradle.develocity", version = "4.6.1" }
 
 # Gradle Versions Plugin: provides a task to determine, which dependencies have updates.
 # https://github.com/ben-manes/gradle-versions-plugin/releases
