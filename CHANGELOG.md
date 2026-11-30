@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Changed
+- fluxo-kmp-conf and its settings plugin are no longer published to Maven Central, only to the Gradle Plugin Portal (and JitPack). The `plugins {}` block resolves them from `gradlePluginPortal()`, Gradle's default plugin repository; a build that resolves them only from `mavenCentral()` must add `gradlePluginPortal()` to `pluginManagement.repositories`. Versions already on Central stay there.
+- A Maven Central release through Vanniktech now finishes once Central validates the upload, instead of waiting until Central has published it. Central's publishing queue has outlasted an hour, so the build failed after Central had already accepted the release and skipped every step after it (another repository's publish, the GitHub release). Upload defects still fail the build. If something after the publish needs the files on Central, wait for them there (for example, poll the POM URL until it answers 200).
+
 
 ## [0.23.1] - 2026-11-30
 

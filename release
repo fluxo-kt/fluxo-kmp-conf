@@ -64,7 +64,7 @@ wait_run() { # <workflow file> <commit sha> [job]
   # rerun of the failed job recovers an infrastructure failure; a fix in a new commit needs the tag moved first;
   # that is outward-facing, hence the maintainer's call, never done here.
   [[ "$conclusion" == success ]] ||
-    fail "$1 run $id ${3:-run} ended '$conclusion'. Read: gh run view $id --log-failed. An infrastructure failure there (HTTP 429 or 5xx from a repository, a lost runner) needs no commit: gh run rerun $id --failed, then rerun ./release, which follows that run. Exception: 'Deployment validation timed out … PUBLISHING' means Central accepted the upload and is still processing it; rerun only once Central serves $version (its POM URL answers 200), because a rerun before that finds it absent and uploads a second deployment. A defect in this repo needs a new commit on dev; if $tag exists, ask the maintainer to move it (publish steps skip a repository that already has $version, so a partial publish resumes) (git push origin :refs/tags/$tag && git tag -d $tag), then rerun"
+    fail "$1 run $id ${3:-run} ended '$conclusion'. Read: gh run view $id --log-failed. An infrastructure failure there (HTTP 429 or 5xx from a repository, a lost runner) needs no commit: gh run rerun $id --failed, then rerun ./release, which follows that run. A defect in this repo needs a new commit on dev; if $tag exists, ask the maintainer to move it (publish steps skip a repository that already has $version, so a partial publish resumes) (git push origin :refs/tags/$tag && git tag -d $tag), then rerun"
   echo "release: $1 run $id ${3:-run} succeeded"
 }
 
@@ -93,7 +93,7 @@ git tag -v "$tag" >/dev/null 2>&1 ||
   fail "$tag has no valid signature (git tag -v $tag shows why; SSH signing needs gpg.ssh.allowedSignersFile)"
 git ls-remote --exit-code -q origin "refs/tags/$tag" >/dev/null || git push origin "$tag"
 
-# gh_release needs publish_release, so its success means Central, Portal and the draft all exist.
+# gh_release needs publish_release, so its success means the Portal release and the draft both exist.
 wait_run release.yml "$commit" gh_release
 
 if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == true ]]; then

@@ -215,16 +215,17 @@ private fun MavenPublishBaseExtension.setupVanniktechKotlinJvmPublication(
 }
 
 /**
- * A manual release ([FluxoPublicationConfig.automaticRelease] `false`) can only wait for
- * Central's validation: `PUBLISHED` would wait for a release nobody has pressed yet.
+ * The build waits only until Central validates the deployment: that is the last point where a
+ * defect in the upload (signature, POM, missing file) can still fail it. Waiting for
+ * `PUBLISHED` adds only Central's own publishing queue, which has outlasted an hour, so a
+ * release build failed after Central already accepted it and skipped every step after the
+ * upload. Whoever needs the files served waits for them on Central itself, outside the
+ * irreversible publish step. A manual release ([FluxoPublicationConfig.automaticRelease]
+ * `false`) could not wait longer anyway: nobody has pressed "Publish" yet.
  */
 private fun MavenPublishBaseExtension.publishToCentral(config: FluxoPublicationConfig) {
-    val automatic = config.automaticRelease
     publishToMavenCentral(
-        automaticRelease = automatic,
-        validateDeployment = when {
-            automatic -> DeploymentValidation.PUBLISHED
-            else -> DeploymentValidation.VALIDATED
-        },
+        automaticRelease = config.automaticRelease,
+        validateDeployment = DeploymentValidation.VALIDATED,
     )
 }
