@@ -184,3 +184,49 @@ internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
             "${signOutcomes(signOnly)}\n${signOnly.output}"
     }
 }
+
+/**
+ * A module without Kotlin (a `java-platform` BOM) has no target setup, which is where the Kotlin
+ * setups start publication, so `fkcSetupRaw { enablePublication = true }` once published it with
+ * no group, version or POM fields (`<groupId>bom-root</groupId>…<version>unspecified</version>`),
+ * and every module importing the BOM carried that broken coordinate.
+ */
+internal fun runJavaPlatformPublicationCase(row: Map<String, String>, tempDir: Path) {
+    val projectDir = tempDir.resolve(row.getValue("id") + "-java-platform-publication")
+    runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-java-platform",
+        projectDir = projectDir,
+        tasks = listOf("bom:generatePomFileForMavenPublication"),
+        forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
+    ) { root ->
+        root.resolve("settings.gradle.kts").appendText("\ninclude(\":bom\")\n")
+        root.resolve("build.gradle.kts").writeText(
+            "plugins {\n" +
+                "    id(\"org.jetbrains.kotlin.jvm\") version \"${row.getValue("kgpVersion")}\"" +
+                " apply false\n" +
+                "    id(\"com.vanniktech.maven.publish\") version \"0.37.0\" apply false\n" +
+                "    id(\"${pluginId()}\") version \"${pluginVersion()}\"\n}\n" +
+                "fkcSetupRaw {\n    group = \"compat\"\n    version = \"1.0.0\"\n" +
+                "    githubProject = \"compat/compat\"\n}\n",
+        )
+        val bom = root.resolve("bom").createDirectories()
+        bom.resolve("build.gradle.kts").writeText(
+            "plugins {\n    `java-platform`\n    id(\"com.vanniktech.maven.publish\")\n}\n" +
+                "fkcSetupRaw {\n    enablePublication = true\n    projectName = \"compat-bom\"\n" +
+                "    description = \"Compat BOM\"\n}\n",
+        )
+    }
+    val pom = projectDir.resolve("bom/build/publications/maven/pom-default.xml").toFile().readText()
+    for (expected in listOf(
+        "<groupId>compat</groupId>",
+        "<artifactId>compat-bom</artifactId>",
+        "<version>1.0.0</version>",
+        "<packaging>pom</packaging>",
+        "<description>Compat BOM</description>",
+        "<url>https://github.com/compat/compat</url>",
+    )) {
+        check(expected in pom) { "BOM POM lacks $expected:\n$pom" }
+    }
+}

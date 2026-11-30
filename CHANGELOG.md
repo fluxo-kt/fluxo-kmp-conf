@@ -1,6 +1,12 @@
 # Changelog [^1]
 
 
+## [Unreleased]
+
+### Fixed
+- A module without Kotlin that publishes (a `java-platform` BOM, a `version-catalog`) through `fkcSetupRaw { enablePublication = true }` with the Vanniktech plugin now gets fluxo's publication setup: group, version, artifactId and POM fields. Before, only the Kotlin setups started publication, so such a BOM shipped as `<root name>:<module>:unspecified` with an empty POM, and every module importing it carried that coordinate.
+
+
 ## [0.23.0] - 2026-11-29
 
 ### Added
@@ -746,6 +752,7 @@ _Stabilization release._
 
 ## Notes
 
+[Unreleased]: https://github.com/fluxo-kt/fluxo-kmp-conf/compare/v0.23.0...HEAD
 [0.23.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.23.0
 [0.22.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.22.0
 [0.21.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.21.0

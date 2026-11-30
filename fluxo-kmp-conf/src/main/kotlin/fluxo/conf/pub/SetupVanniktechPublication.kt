@@ -57,7 +57,7 @@ internal fun MavenPublishBaseExtension.setupVanniktechPublication(
 
     /** @see MavenPublishBaseExtension.configureBasedOnAppliedPlugins */
     val plugins = p.plugins
-    val mode = conf.mode
+    val mode = conf.modeOrNull
     when {
         mode == ConfigurationType.KOTLIN_MULTIPLATFORM ||
             plugins.hasPlugin(KOTLIN_MPP_PLUGIN_ID) -> {

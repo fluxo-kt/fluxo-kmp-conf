@@ -95,6 +95,10 @@ internal abstract class FluxoConfigurationExtensionImpl
     internal val mode: ConfigurationType
         get() = configurationTypeProperty.get()
 
+    /** [mode], or null for a module configured only by `fkcSetupRaw` (no Kotlin setup). */
+    internal val modeOrNull: ConfigurationType?
+        get() = configurationTypeProperty.orNull
+
 
     @get:Input
     @get:Internal

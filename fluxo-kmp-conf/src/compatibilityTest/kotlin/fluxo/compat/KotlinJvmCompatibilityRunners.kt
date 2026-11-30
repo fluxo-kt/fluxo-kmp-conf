@@ -44,6 +44,7 @@ internal fun kotlinJvmConsumerCases(
         add("publication-setup-failure" to { runPublicationSetupFailureCase(row, tempDir) })
         add("duplicate-coordinates" to { runDuplicateCoordinatesCase(row, tempDir) })
         add("sigstore-gate" to { runSigstoreGateCase(row, tempDir) })
+        add("java-platform-publication" to { runJavaPlatformPublicationCase(row, tempDir) })
     }
 }
 

@@ -152,7 +152,7 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
             setupVanniktechPublication(p, config, conf)
         }
     } else {
-        when (val mode = conf.mode) {
+        when (val mode = conf.modeOrNull) {
             ConfigurationType.KOTLIN_MULTIPLATFORM ->
                 setupPublicationMultiplatform(p, config, useDokka)
 
