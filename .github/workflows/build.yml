@@ -401,7 +401,7 @@ jobs:
           REPO: ${{ github.repository }}
           RUN: ${{ github.run_id }}
         run: |
-          required=$(curl -fsS "https://api.github.com/repos/$REPO/branches/main" \
+          required=$(curl --retry 5 --retry-connrefused --retry-max-time 300 -fsS "https://api.github.com/repos/$REPO/branches/main" \
             | jq -r '.protection.required_status_checks.contexts[]?' | sort -u)
           known=$( { gh api --paginate "repos/$REPO/actions/runs/$RUN/jobs" --jq '.jobs[].name'
             yq -N '.jobs | to_entries | .[] | (.value.name // .key)' .github/workflows/*.yml; } | sort -u)

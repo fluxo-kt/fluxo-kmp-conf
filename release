@@ -64,7 +64,7 @@ wait_run() { # <workflow file> <commit sha> [job]
   # rerun of the failed job recovers an infrastructure failure; a fix in a new commit needs the tag moved first;
   # that is outward-facing, hence the maintainer's call, never done here.
   [[ "$conclusion" == success ]] ||
-    fail "$1 run $id ${3:-run} ended '$conclusion'. Read: gh run view $id --log-failed. An infrastructure failure there (HTTP 429 or 5xx from a repository, a lost runner) needs no commit: gh run rerun $id --failed, then rerun ./release, which follows that run. A defect in this repo needs a new commit on dev; if $tag exists, ask the maintainer to move it (publish steps skip a repository that already has $version, so a partial publish resumes) (git push origin :refs/tags/$tag && git tag -d $tag), then rerun"
+    fail "$1 run $id ${3:-run} ended '$conclusion'. Read: gh run view $id --log-failed. An infrastructure failure there (HTTP 429 or 5xx from a repository, a lost runner) needs no commit: gh run rerun $id --failed, then rerun ./release, which follows that run. Exception: 'Deployment validation timed out … PUBLISHING' means Central accepted the upload and is still processing it; rerun only once Central serves $version (its POM URL answers 200), because a rerun before that finds it absent and uploads a second deployment. A defect in this repo needs a new commit on dev; if $tag exists, ask the maintainer to move it (publish steps skip a repository that already has $version, so a partial publish resumes) (git push origin :refs/tags/$tag && git tag -d $tag), then rerun"
   echo "release: $1 run $id ${3:-run} succeeded"
 }
 
@@ -115,9 +115,11 @@ ref="${commit:0:10}"
 pom="https://jitpack.io/com/github/fluxo-kt/fluxo-kmp-conf/fluxo-kmp-conf/$ref/fluxo-kmp-conf-$ref.pom"
 code=""
 for _ in $(seq 30); do
+  # No curl --retry here: this request IS the poll (JitPack answers 502 while it builds), and a
+  # silent retry would hide the Error check and the progress line below for minutes.
   code="$(curl -sS -o /dev/null -m 120 -w '%{http_code}' "$pom" || true)"
   [[ "$code" == 200 ]] && break
-  state="$(curl -sS https://jitpack.io/api/builds/com.github.fluxo-kt.fluxo-kmp-conf |
+  state="$(curl --retry 5 --retry-connrefused --retry-max-time 300 -sS https://jitpack.io/api/builds/com.github.fluxo-kt.fluxo-kmp-conf |
     jq -r --arg r "$ref" '.["com.github.fluxo-kt"]["fluxo-kmp-conf"][$r] // "building"')"
   [[ "$state" == Error ]] &&
     fail "JitPack build of $ref is Error (cached); rebuild it in the JitPack UI, then rerun. README unchanged"

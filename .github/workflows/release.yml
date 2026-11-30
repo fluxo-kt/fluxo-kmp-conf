@@ -30,8 +30,8 @@ jobs:
       version: ${{ steps.verify.outputs.version }}
       tag: ${{ steps.verify.outputs.tag }}
       prerelease: ${{ steps.verify.outputs.prerelease }}
-      central_published: ${{ steps.verify.outputs.central_published }}
-      portal_published: ${{ steps.verify.outputs.portal_published }}
+      central_published: ${{ steps.published.outputs.central_published }}
+      portal_published: ${{ steps.published.outputs.portal_published }}
 
     steps:
       - name: Harden Runner
@@ -51,6 +51,19 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: .github/scripts/verify-release.sh
+
+      # A version already on a repository is a finished step, not an error: each publish step skips
+      # the repository that has it, so a rerun after a partial publish finishes the other. Called
+      # through action.yml like every other fluxo-kt release, so each release here exercises it.
+      - name: Published state
+        id: published
+        uses: ./.github/actions/published-state
+        with:
+          version: ${{ steps.verify.outputs.version }}
+          central: |
+            io.github.fluxo-kt:fluxo-kmp-conf
+            io.github.fluxo-kt.fluxo-kmp-conf:io.github.fluxo-kt.fluxo-kmp-conf.gradle.plugin
+          portal: io.github.fluxo-kt.fluxo-kmp-conf
 
   publish_release:
     if: github.repository == 'fluxo-kt/fluxo-kmp-conf'

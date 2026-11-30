@@ -20,7 +20,7 @@ newest() {
 
 # Versions from a Maven repository's metadata, filtered to the channel.
 maven_versions() {
-  curl -fsSL "$1" | grep -o '<version>[^<]*</version>' | sed -E 's#</?version>##g' |
+  curl --retry 5 --retry-connrefused --retry-max-time 300 -fsSL "$1" | grep -o '<version>[^<]*</version>' | sed -E 's#</?version>##g' |
     if [ "$channel" = stable ]; then
       grep -E '^[0-9]+(\.[0-9]+)*$'
     else
@@ -36,9 +36,9 @@ agp=$(maven_versions "$google/com/android/tools/build/gradle/maven-metadata.xml"
 compose=$(maven_versions "$central/org/jetbrains/compose/compose-gradle-plugin/maven-metadata.xml" | newest)
 ksp=$(maven_versions "$central/com/google/devtools/ksp/symbol-processing-gradle-plugin/maven-metadata.xml" | newest)
 
-gradle=$(curl -fsSL https://services.gradle.org/versions/current | sed -nE 's/.*"version" *: *"([^"]+)".*/\1/p')
+gradle=$(curl --retry 5 --retry-connrefused --retry-max-time 300 -fsSL https://services.gradle.org/versions/current | sed -nE 's/.*"version" *: *"([^"]+)".*/\1/p')
 if [ "$channel" = pre ]; then
-  rc=$(curl -fsSL https://services.gradle.org/versions/release-candidate | sed -nE 's/.*"version" *: *"([^"]+)".*/\1/p')
+  rc=$(curl --retry 5 --retry-connrefused --retry-max-time 300 -fsSL https://services.gradle.org/versions/release-candidate | sed -nE 's/.*"version" *: *"([^"]+)".*/\1/p')
   if [ -n "$rc" ]; then gradle=$(printf '%s\n%s\n' "$gradle" "$rc" | newest); fi
 fi
 

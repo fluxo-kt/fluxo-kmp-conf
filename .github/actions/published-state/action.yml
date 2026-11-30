@@ -1,0 +1,35 @@
+name: Published state
+description: >-
+  Reports whether a version is already on Maven Central and on the Gradle Plugin Portal, so each
+  release publish step can skip a repository that has it and a rerun resumes a partial publish.
+  The one owner of this check for every fluxo-kt release workflow.
+inputs:
+  version:
+    description: The version to look for.
+    required: true
+  central:
+    description: >-
+      Maven Central coordinates, one `group:artifact` per line. One Central deployment publishes
+      all of them at once, so all present = published, none = not, a mix = still propagating
+      (the step fails rather than publish twice).
+    default: ""
+  portal:
+    description: Gradle Plugin Portal plugin ids, one per line (checked through each plugin's version page).
+    default: ""
+outputs:
+  central_published:
+    description: "'true' when every Central coordinate has the version."
+    value: ${{ steps.probe.outputs.central_published }}
+  portal_published:
+    description: "'true' when every Portal plugin has the version."
+    value: ${{ steps.probe.outputs.portal_published }}
+runs:
+  using: composite
+  steps:
+    - id: probe
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        CENTRAL: ${{ inputs.central }}
+        PORTAL: ${{ inputs.portal }}
+      run: bash "${{ github.action_path }}/published-state.sh"
