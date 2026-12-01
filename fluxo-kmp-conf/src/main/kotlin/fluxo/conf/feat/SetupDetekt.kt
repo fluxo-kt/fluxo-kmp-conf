@@ -3,10 +3,11 @@ package fluxo.conf.feat
 import dev.detekt.gradle.Detekt as Detekt2
 import dev.detekt.gradle.DetektCreateBaselineTask as Detekt2CreateBaselineTask
 import dev.detekt.gradle.extensions.DetektExtension as Detekt2Extension
+import dev.detekt.gradle.extensions.KotlinCompileTaskDetektExtension as Detekt2CompileExtension
 import dev.detekt.gradle.plugin.DetektKotlinCompilerPlugin as Detekt2KotlinCompilerPlugin
 import dev.detekt.gradle.plugin.DetektPlugin as Detekt2Plugin
 import dev.detekt.gradle.plugin.getSupportedKotlinVersion as getDetekt2CompilerVersion
-import fluxo.conf.DetektDefaultsTask
+import fluxo.conf.DetektConfigTask
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.MergeDetektBaselinesTask
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
@@ -28,6 +29,7 @@ import fluxo.log.w
 import fluxo.vc.l
 import fluxo.vc.onLibrary
 import io.github.detekt.gradle.DetektKotlinCompilerPlugin
+import io.github.detekt.gradle.extensions.KotlinCompileTaskDetektExtension
 import io.gitlab.arturbosch.detekt.Detekt
 import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
 import io.gitlab.arturbosch.detekt.DetektPlugin
@@ -37,6 +39,7 @@ import org.gradle.api.DomainObjectCollection
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.artifacts.dsl.DependencyHandler
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.Directory
 import org.gradle.api.file.FileCollection
 import org.gradle.api.file.RegularFile
@@ -140,6 +143,13 @@ internal fun Project.setupDetekt(
 
     val baselineIntermediateDir = project.layout.buildDirectory.dir("intermediates/detekt")
     val rootProjectDir = rootProject.layout.projectDirectory
+    val hasLibrariesRules = conf.enablePublication == true
+    val configTask = tasks.registerCompat<DetektConfigTask>(DetektConfigTask.TASK_NAME) {
+        workNotePolicy.set(layout.buildDirectory.file("fluxo/detekt-work-notes.yml"))
+        if (hasLibrariesRules) {
+            libraryDefaults.set(layout.buildDirectory.file("fluxo/detekt-library.yml"))
+        }
+    }
     val settings = DetektSettings(
         ignoreFailures = detektMergeStarted,
         autoCorrect = conf.enableDetektAutoCorrect == true &&
@@ -148,10 +158,8 @@ internal fun Project.setupDetekt(
         // where the file with issue is to place annotations correctly.
         basePath = rootProjectDir,
         config = detektConfigFiles(rootProjectDir, setupCompose = conf.kotlinConfig.setupCompose),
-        defaults = tasks.registerCompat<DetektDefaultsTask>(DetektDefaultsTask.TASK_NAME) {
-            hasLibrariesRules.set(conf.enablePublication == true)
-            outputFile.set(layout.buildDirectory.file("fluxo/detekt-defaults.yml"))
-        }.flatMap { it.outputFile },
+        libraryDefaults = configTask.takeIf { hasLibrariesRules }?.flatMap { it.libraryDefaults },
+        workNotePolicy = configTask.flatMap { it.workNotePolicy },
         baseline = when {
             !detektMergeStarted -> detektBaselineFile
             else -> baselineIntermediateDir.get().file("$BASELINE.$EXT")
@@ -257,8 +265,8 @@ private class DetektSettings(
     val autoCorrect: Boolean,
     val basePath: Directory,
     val config: List<RegularFile>,
-    /** Detekt gives later files precedence, so consumer configuration still wins. */
-    val defaults: Provider<RegularFile>,
+    private val libraryDefaults: Provider<RegularFile>?,
+    private val workNotePolicy: Provider<RegularFile>,
     val baseline: File,
     /** Where a baseline task writes its part when `detektBaselineMerge` merges them. */
     val intermediateBaseline: (taskName: String) -> Provider<RegularFile>,
@@ -266,7 +274,19 @@ private class DetektSettings(
     val ignoredBuildTypes: List<String>,
     val ignoredFlavors: List<String>,
     val testsDisabled: Boolean,
-)
+) {
+    fun applyConfigTo(target: ConfigurableFileCollection) {
+        // Keep the extension's live config in the middle. Detekt gives later files precedence.
+        // The generator reads the extension directly and must keep the consumer's destination.
+        target.setFrom(listOfNotNull(libraryDefaults) + target.from + workNotePolicy)
+    }
+
+    fun applyCompilerConfigTo(task: Task, target: ConfigurableFileCollection) {
+        applyConfigTo(target)
+        // Detekt's Kotlin subplugin reads these files for its options and config digest.
+        task.inputs.files(target)
+    }
+}
 
 /**
  * Which Detekt line analyses this module.
@@ -346,7 +366,6 @@ private fun Project.setupDetekt1(
             @Suppress("SpreadOperator")
             config.from(*s.config.toTypedArray())
         }
-        config.setFrom(listOf(s.defaults) + config.from.toList())
         baseline = s.baseline
         if (s.testsDisabled) {
             enableCompilerPlugin.set(false)
@@ -359,6 +378,7 @@ private fun Project.setupDetekt1(
     val firstInBuild = conf.ctx::firstInBuild
     val (lang) = kc.langAndApiVersions(isTest = false)
     val baselineTasks = tasks.withType<DetektCreateBaselineTask> {
+        s.applyConfigTo(config)
         excludeGeneratedSources()
         // FIXME: Use kotlin settings directly from the linked kotlin compilation task?
         jvmTarget = clampJvmTargetForDetekt(kc.jvmTarget, logger, firstInBuild)
@@ -378,6 +398,7 @@ private fun Project.setupDetekt1(
     detekt1SharedKmpSourceSets()
 
     val detektTasks = tasks.withType<Detekt> {
+        s.applyConfigTo(config)
         if (s.testsDisabled) {
             disableTask("tests are disabled")
         }
@@ -397,6 +418,13 @@ private fun Project.setupDetekt1(
             txt.required.convention(false)
             md.required.convention(false)
             xml.required.convention(false)
+        }
+    }
+    if (plugins.hasPlugin(DetektKotlinCompilerPlugin::class.java)) {
+        tasks.withType<KotlinJvmCompile> {
+            extensions.findByType(KotlinCompileTaskDetektExtension::class.java)?.let {
+                s.applyCompilerConfigTo(this, it.config)
+            }
         }
     }
 
@@ -462,7 +490,6 @@ private fun Project.configureDetekt2Extension(s: DetektSettings) {
                 else -> config.from(s.config.filter { it.asFile.absoluteFile !in present })
             }
         }
-        config.setFrom(listOf(s.defaults) + config.from.toList())
         baseline.convention(layout.file(provider { s.baseline }))
         if (s.testsDisabled) {
             enableCompilerPlugin.set(false)
@@ -481,6 +508,7 @@ private fun Project.setupDetekt2(
     // that compiler are capped.
     capDetekt2KotlinVersions()
     val baselineTasks = tasks.withType<Detekt2CreateBaselineTask> {
+        s.applyConfigTo(config)
         s.mergeBaselines?.let {
             baseline.set(s.intermediateBaseline(name))
             finalizedBy(it)
@@ -504,6 +532,7 @@ private fun Project.setupDetekt2(
         excludeGeneratedSources()
     }
     val detektTasks = tasks.withType<Detekt2> {
+        s.applyConfigTo(config)
         usesService(analysisLock)
         excludeGeneratedSources()
         if (s.testsDisabled) {
@@ -518,6 +547,13 @@ private fun Project.setupDetekt2(
         reports.html.required.convention(true)
         reports.markdown.required.convention(false)
         reports.checkstyle.required.convention(false)
+    }
+    if (plugins.hasPlugin(Detekt2KotlinCompilerPlugin::class.java)) {
+        tasks.withType<KotlinJvmCompile> {
+            extensions.findByType(Detekt2CompileExtension::class.java)?.let {
+                s.applyCompilerConfigTo(this, it.config)
+            }
+        }
     }
     if (mppExtOrNull == null) {
         // Guarded by name: AGP is compileOnly, and its types load only on this path.

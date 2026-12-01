@@ -167,7 +167,7 @@ private const val LIBRARY_RULE = "LibraryEntitiesShouldNotBePublic"
 /**
  * A module's own `detekt.yml` must never be silently dead. With fluxo's Detekt off in that module
  * and no Detekt plugin applied there, fluxo warns. With Detekt on, analyse source that passes
- * only if both the shared work-note default and the module's own rule setting reach the engine.
+ * only if work notes stay nonblocking and the module's unrelated rule setting reaches the engine.
  */
 internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Path) {
     fun output(detektOn: Boolean) = runConsumerCase(
@@ -184,7 +184,14 @@ internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Pat
             ),
         )
         it.resolve("detekt.yml").writeText(
-            "empty-blocks:\n  EmptyFunctionBlock:\n    active: false\n",
+            """
+            style:
+              ForbiddenComment:
+                active: true
+            empty-blocks:
+              EmptyFunctionBlock:
+                active: false
+            """.trimIndent(),
         )
         if (detektOn) {
             Files.createDirectories(it.resolve("src/main/kotlin/compat"))
