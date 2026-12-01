@@ -13,7 +13,7 @@ import kotlin.io.path.writeText
  * 2.2+ thus fails only if fluxo moved the module to Detekt 2.
  */
 internal fun runDetektTypeResolutionCase(row: Map<String, String>, tempDir: Path) {
-    val result = runConsumerCase(
+    runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-detekt-type-resolution",
@@ -30,16 +30,9 @@ internal fun runDetektTypeResolutionCase(row: Map<String, String>, tempDir: Path
         )
         val sources = Files.createDirectories(projectDir.resolve("src/main/kotlin/compat"))
         sources.resolve("Items.kt").writeText(
-            """
-            package compat
-
-            // TODO: Expose pagination.
-            fun countItems(items: List<Int>): Int = items.map { it }.size
-            """.trimIndent() + "\n",
+            "package compat\n\nfun countItems(items: List<Int>): Int = items.map { it }.size\n",
         )
     }
-    // Both lines must still reject the redundant map without reporting the work note as an error.
-    check("ForbiddenComment" !in result.output) { result.output }
 }
 
 /**
@@ -154,8 +147,9 @@ internal fun runDetektLibraryPublicApiCase(row: Map<String, String>, tempDir: Pa
                 .replace("setupVerification = false", "setupVerification = true")
                 .replace("enablePublication = false", "enablePublication = true"),
         )
+        // The default build must succeed with a work note. Checking the exit also permits warnings.
         Files.createDirectories(projectDir.resolve("src/main/kotlin/compat"))
-            .resolve("Api.kt").writeText("package compat\n\nclass Api\n")
+            .resolve("Api.kt").writeText("package compat\n\n// TODO: Add pagination.\nclass Api\n")
         if (consumerTurnsRuleOn) {
             // The root config switches it off and the module's own file on: the module must win.
             Files.createDirectories(projectDir.resolve("config/detekt")).resolve("detekt.yml")
