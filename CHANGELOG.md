@@ -4,7 +4,7 @@
 ## [Unreleased]
 
 ### Fixed
-- Fluxo disables Detekt's work-marker rule after project config on both Detekt lines. TODOs and FIXMEs can stay beside the code even if an older config enables the rule. Other rules keep their existing config precedence.
+- Detekt analysis tasks on both lines keep TODOs and FIXMEs nonblocking, even when a project config enables the work-marker rule. Other rules keep their existing config precedence.
 
 ### Changed
 - fluxo-kmp-conf and its settings plugin are no longer published to Maven Central, only to the Gradle Plugin Portal (and JitPack). The `plugins {}` block resolves them from `gradlePluginPortal()`, Gradle's default plugin repository; a build that resolves them only from `mavenCentral()` must add `gradlePluginPortal()` to `pluginManagement.repositories`. Versions already on Central stay there.
