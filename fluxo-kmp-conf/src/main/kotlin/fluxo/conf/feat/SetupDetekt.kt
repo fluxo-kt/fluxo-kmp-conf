@@ -176,6 +176,7 @@ internal fun Project.setupDetekt(
         detekt2 -> setupDetekt2(settings, context)
         else -> setupDetekt1(settings, conf)
     }
+    setupDetektCompilerPolicy(settings, detekt2)
 
     if (!testsDisabled) {
         val analysisTasks: Provider<List<Task>> = when {
@@ -280,11 +281,26 @@ private class DetektSettings(
         // The generator reads the extension directly and must keep the consumer's destination.
         target.setFrom(listOfNotNull(libraryDefaults) + target.from + workNotePolicy)
     }
+}
 
-    fun applyCompilerConfigTo(task: Task, target: ConfigurableFileCollection) {
-        applyConfigTo(target)
-        // Detekt's Kotlin subplugin reads these files for its options and config digest.
-        task.inputs.files(target)
+private fun Project.setupDetektCompilerPolicy(s: DetektSettings, detekt2: Boolean) {
+    val plugin = if (detekt2) {
+        Detekt2KotlinCompilerPlugin::class.java
+    } else {
+        DetektKotlinCompilerPlugin::class.java
+    }
+    if (!plugins.hasPlugin(plugin)) return
+    tasks.withType<KotlinJvmCompile> {
+        val config = if (detekt2) {
+            extensions.findByType(Detekt2CompileExtension::class.java)?.config
+        } else {
+            extensions.findByType(KotlinCompileTaskDetektExtension::class.java)?.config
+        }
+        config?.let {
+            s.applyConfigTo(it)
+            // Detekt's Kotlin subplugin reads these files for its options and config digest.
+            inputs.files(it)
+        }
     }
 }
 
@@ -420,13 +436,6 @@ private fun Project.setupDetekt1(
             xml.required.convention(false)
         }
     }
-    if (plugins.hasPlugin(DetektKotlinCompilerPlugin::class.java)) {
-        tasks.withType<KotlinJvmCompile> {
-            extensions.findByType(KotlinCompileTaskDetektExtension::class.java)?.let {
-                s.applyCompilerConfigTo(this, it.config)
-            }
-        }
-    }
 
     if (!s.testsDisabled) {
         conf.ctx.mergeDetektTask?.configure {
@@ -547,13 +556,6 @@ private fun Project.setupDetekt2(
         reports.html.required.convention(true)
         reports.markdown.required.convention(false)
         reports.checkstyle.required.convention(false)
-    }
-    if (plugins.hasPlugin(Detekt2KotlinCompilerPlugin::class.java)) {
-        tasks.withType<KotlinJvmCompile> {
-            extensions.findByType(Detekt2CompileExtension::class.java)?.let {
-                s.applyCompilerConfigTo(this, it.config)
-            }
-        }
     }
     if (mppExtOrNull == null) {
         // Guarded by name: AGP is compileOnly, and its types load only on this path.
