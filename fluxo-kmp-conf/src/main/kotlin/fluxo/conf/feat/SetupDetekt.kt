@@ -49,6 +49,7 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.SourceTask
+import org.gradle.api.tasks.TaskCollection
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.language.base.plugins.LifecycleBasePlugin
@@ -158,6 +159,7 @@ internal fun Project.setupDetekt(
         // where the file with issue is to place annotations correctly.
         basePath = rootProjectDir,
         config = detektConfigFiles(rootProjectDir, setupCompose = conf.kotlinConfig.setupCompose),
+        configGenerators = tasks.namedCompat { it == "detektGenerateConfig" },
         libraryDefaults = configTask.takeIf { hasLibrariesRules }?.flatMap { it.libraryDefaults },
         workNotePolicy = configTask.flatMap { it.workNotePolicy },
         baseline = when {
@@ -266,6 +268,7 @@ private class DetektSettings(
     val autoCorrect: Boolean,
     val basePath: Directory,
     val config: List<RegularFile>,
+    private val configGenerators: TaskCollection<Task>,
     private val libraryDefaults: Provider<RegularFile>?,
     private val workNotePolicy: Provider<RegularFile>,
     val baseline: File,
@@ -276,10 +279,12 @@ private class DetektSettings(
     val ignoredFlavors: List<String>,
     val testsDisabled: Boolean,
 ) {
-    fun applyConfigTo(target: ConfigurableFileCollection) {
+    fun applyConfigTo(task: Task, target: ConfigurableFileCollection) {
         // Keep the extension's live config in the middle. Detekt gives later files precedence.
         // The generator reads the extension directly and must keep the consumer's destination.
         target.setFrom(listOfNotNull(libraryDefaults) + target.from + workNotePolicy)
+        // The generator can write this input when requested. A plain lint run uses existing config.
+        task.mustRunAfter(configGenerators)
     }
 }
 
@@ -290,14 +295,14 @@ private fun Project.setupDetektCompilerPolicy(s: DetektSettings, detekt2: Boolea
         DetektKotlinCompilerPlugin::class.java
     }
     if (!plugins.hasPlugin(plugin)) return
-    tasks.withType<KotlinJvmCompile> {
+    tasks.withType<KotlinJvmCompile>().configureEach {
         val config = if (detekt2) {
             extensions.findByType(Detekt2CompileExtension::class.java)?.config
         } else {
             extensions.findByType(KotlinCompileTaskDetektExtension::class.java)?.config
         }
         config?.let {
-            s.applyConfigTo(it)
+            s.applyConfigTo(this, it)
             // Detekt's Kotlin subplugin reads these files for its options and config digest.
             inputs.files(it)
         }
@@ -394,7 +399,7 @@ private fun Project.setupDetekt1(
     val firstInBuild = conf.ctx::firstInBuild
     val (lang) = kc.langAndApiVersions(isTest = false)
     val baselineTasks = tasks.withType<DetektCreateBaselineTask> {
-        s.applyConfigTo(config)
+        s.applyConfigTo(this, config)
         excludeGeneratedSources()
         // FIXME: Use kotlin settings directly from the linked kotlin compilation task?
         jvmTarget = clampJvmTargetForDetekt(kc.jvmTarget, logger, firstInBuild)
@@ -414,7 +419,7 @@ private fun Project.setupDetekt1(
     detekt1SharedKmpSourceSets()
 
     val detektTasks = tasks.withType<Detekt> {
-        s.applyConfigTo(config)
+        s.applyConfigTo(this, config)
         if (s.testsDisabled) {
             disableTask("tests are disabled")
         }
@@ -517,7 +522,7 @@ private fun Project.setupDetekt2(
     // that compiler are capped.
     capDetekt2KotlinVersions()
     val baselineTasks = tasks.withType<Detekt2CreateBaselineTask> {
-        s.applyConfigTo(config)
+        s.applyConfigTo(this, config)
         s.mergeBaselines?.let {
             baseline.set(s.intermediateBaseline(name))
             finalizedBy(it)
@@ -541,7 +546,7 @@ private fun Project.setupDetekt2(
         excludeGeneratedSources()
     }
     val detektTasks = tasks.withType<Detekt2> {
-        s.applyConfigTo(config)
+        s.applyConfigTo(this, config)
         usesService(analysisLock)
         excludeGeneratedSources()
         if (s.testsDisabled) {
