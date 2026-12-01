@@ -166,8 +166,8 @@ private const val LIBRARY_RULE = "LibraryEntitiesShouldNotBePublic"
 
 /**
  * A module's own `detekt.yml` must never be silently dead. With fluxo's Detekt off in that module
- * and no Detekt plugin applied there, fluxo warns; with Detekt on, the file is used and the same
- * setup must stay silent, so a warning firing on the file alone fails here too.
+ * and no Detekt plugin applied there, fluxo warns. With Detekt on, analyse source that passes
+ * only if both the shared work-note default and the module's own rule setting reach the engine.
  */
 internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Path) {
     fun output(detektOn: Boolean) = runConsumerCase(
@@ -175,7 +175,7 @@ internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Pat
         tempDir,
         rootProjectName = "compat-detekt-config-never-runs",
         projectDir = tempDir.resolve(row.getValue("id") + "-detekt-config-$detektOn"),
-        tasks = listOf("help"),
+        tasks = listOf(if (detektOn) "detektMain" else "help"),
     ) {
         it.resolve("build.gradle.kts").writeText(
             markerKotlinJvmBuildScript(row).replace(
@@ -183,7 +183,14 @@ internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Pat
                 "setupVerification = true" + if (detektOn) "" else "\n        enableDetekt = false",
             ),
         )
-        it.resolve("detekt.yml").writeText("style:\n  MagicNumber:\n    active: true\n")
+        it.resolve("detekt.yml").writeText(
+            "empty-blocks:\n  EmptyFunctionBlock:\n    active: false\n",
+        )
+        if (detektOn) {
+            Files.createDirectories(it.resolve("src/main/kotlin/compat"))
+                .resolve("Example.kt")
+                .writeText("package compat\n\n// TODO: Add pagination.\nfun prepare() {}\n")
+        }
     }.output
     val warning = "has detekt.yml, but no Detekt runs here (enableDetekt = false)"
     check(warning in output(detektOn = false)) { "no warning for a detekt.yml no Detekt reads" }
