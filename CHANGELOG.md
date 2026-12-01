@@ -5,6 +5,7 @@
 
 ### Fixed
 - Detekt analysis tasks on both lines keep TODOs and FIXMEs nonblocking, even when a project config enables the work-marker rule. Other rules keep their existing config precedence.
+- `detektGenerateConfig` and Detekt analysis can run in the same build. Analysis runs after generation when both are requested.
 
 ### Changed
 - fluxo-kmp-conf and its settings plugin are no longer published to Maven Central, only to the Gradle Plugin Portal (and JitPack). The `plugins {}` block resolves them from `gradlePluginPortal()`, Gradle's default plugin repository; a build that resolves them only from `mavenCentral()` must add `gradlePluginPortal()` to `pluginManagement.repositories`. Versions already on Central stay there.
