@@ -174,22 +174,28 @@ private const val LIBRARY_RULE = "LibraryEntitiesShouldNotBePublic"
  * only if work notes stay nonblocking and the module's unrelated rule setting reaches the engine.
  */
 internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Path) {
-    fun projectDir(detektOn: Boolean) =
-        tempDir.resolve("${row.getValue("id")}-detekt-config-$detektOn")
-
+    val warning = "has detekt.yml, but no Detekt runs here"
+    // Inspect Gradle's output path because analysis also has its own generated config.
+    val checkDestination = """
+        tasks.named("detektGenerateConfig") {
+            val config = layout.projectDirectory.file("detekt.yml").asFile
+            doFirst { check(config in outputs.files) { "Detekt must target ${'$'}config" } }
+        }
+    """.trimIndent()
     fun output(detektOn: Boolean) = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-detekt-config-never-runs",
-        projectDir = projectDir(detektOn),
+        projectDir = tempDir.resolve(row.getValue("id") + "-detekt-config-$detektOn"),
         tasks = if (detektOn) listOf("detektMain", "detektGenerateConfig") else listOf("help"),
+        forbiddenOutput = if (detektOn) listOf(warning) else emptyList(),
     ) {
-        it.resolve("build.gradle.kts").writeText(
-            markerKotlinJvmBuildScript(row).replace(
-                "setupVerification = false",
-                "setupVerification = true" + if (detektOn) "" else "\n        enableDetekt = false",
-            ),
+        val script = markerKotlinJvmBuildScript(row).replace(
+            "setupVerification = false",
+            "setupVerification = true" + if (detektOn) "" else "\n        enableDetekt = false",
         )
+        val buildScript = if (detektOn) "$script\n$checkDestination" else script
+        it.resolve("build.gradle.kts").writeText(buildScript)
         it.resolve("detekt.yml").writeText(
             """
             style:
@@ -206,15 +212,8 @@ internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Pat
                 .writeText("package compat\n\n// TODO: Add pagination.\nfun prepare() {}\n")
         }
     }.output
-    val warning = "has detekt.yml, but no Detekt runs here (enableDetekt = false)"
-    check(warning in output(detektOn = false)) { "no warning for a detekt.yml no Detekt reads" }
-    val enabledOutput = output(detektOn = true)
-    check("has detekt.yml, but no Detekt runs here" !in enabledOutput) {
-        "warned about detekt.yml although Detekt runs in the module"
+    check("$warning (enableDetekt = false)" in output(detektOn = false)) {
+        "no warning for a detekt.yml no Detekt reads"
     }
-    // The generator must target the consumer file even when analysis reads an extra policy layer.
-    val config = projectDir(detektOn = true).toRealPath().resolve("detekt.yml")
-    check("file already exists at $config" in enabledOutput) {
-        "Detekt did not target the consumer's config at $config.\n$enabledOutput"
-    }
+    output(detektOn = true)
 }
