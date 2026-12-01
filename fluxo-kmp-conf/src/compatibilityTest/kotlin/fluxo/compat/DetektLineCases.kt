@@ -13,7 +13,7 @@ import kotlin.io.path.writeText
  * 2.2+ thus fails only if fluxo moved the module to Detekt 2.
  */
 internal fun runDetektTypeResolutionCase(row: Map<String, String>, tempDir: Path) {
-    runConsumerCase(
+    val result = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-detekt-type-resolution",
@@ -30,9 +30,16 @@ internal fun runDetektTypeResolutionCase(row: Map<String, String>, tempDir: Path
         )
         val sources = Files.createDirectories(projectDir.resolve("src/main/kotlin/compat"))
         sources.resolve("Items.kt").writeText(
-            "package compat\n\nfun countItems(items: List<Int>): Int = items.map { it }.size\n",
+            """
+            package compat
+
+            // TODO: Expose pagination.
+            fun countItems(items: List<Int>): Int = items.map { it }.size
+            """.trimIndent() + "\n",
         )
     }
+    // Both lines must still reject the redundant map without reporting the work note as an error.
+    check("ForbiddenComment" !in result.output) { result.output }
 }
 
 /**

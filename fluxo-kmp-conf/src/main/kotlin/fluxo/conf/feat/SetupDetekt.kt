@@ -6,7 +6,7 @@ import dev.detekt.gradle.extensions.DetektExtension as Detekt2Extension
 import dev.detekt.gradle.plugin.DetektKotlinCompilerPlugin as Detekt2KotlinCompilerPlugin
 import dev.detekt.gradle.plugin.DetektPlugin as Detekt2Plugin
 import dev.detekt.gradle.plugin.getSupportedKotlinVersion as getDetekt2CompilerVersion
-import fluxo.conf.DetektLibraryConfigTask
+import fluxo.conf.DetektDefaultsTask
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.MergeDetektBaselinesTask
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
@@ -148,16 +148,10 @@ internal fun Project.setupDetekt(
         // where the file with issue is to place annotations correctly.
         basePath = rootProjectDir,
         config = detektConfigFiles(rootProjectDir, setupCompose = conf.kotlinConfig.setupCompose),
-        // Same condition as the `libraries` pack below: the file only configures that pack.
-        libraryConfig = when (conf.enablePublication) {
-            true -> tasks.registerCompat<DetektLibraryConfigTask>(
-                DetektLibraryConfigTask.TASK_NAME,
-            ) {
-                outputFile.set(layout.buildDirectory.file("fluxo/detekt-library.yml"))
-            }.flatMap { it.outputFile }
-
-            else -> null
-        },
+        defaults = tasks.registerCompat<DetektDefaultsTask>(DetektDefaultsTask.TASK_NAME) {
+            hasLibrariesRules.set(conf.enablePublication == true)
+            outputFile.set(layout.buildDirectory.file("fluxo/detekt-defaults.yml"))
+        }.flatMap { it.outputFile },
         baseline = when {
             !detektMergeStarted -> detektBaselineFile
             else -> baselineIntermediateDir.get().file("$BASELINE.$EXT")
@@ -263,8 +257,8 @@ private class DetektSettings(
     val autoCorrect: Boolean,
     val basePath: Directory,
     val config: List<RegularFile>,
-    /** Goes before every other config file, so each overrides it (DetektLibraryConfigTask). */
-    val libraryConfig: Provider<RegularFile>?,
+    /** Detekt gives later files precedence, so consumer configuration still wins. */
+    val defaults: Provider<RegularFile>,
     val baseline: File,
     /** Where a baseline task writes its part when `detektBaselineMerge` merges them. */
     val intermediateBaseline: (taskName: String) -> Provider<RegularFile>,
@@ -352,7 +346,7 @@ private fun Project.setupDetekt1(
             @Suppress("SpreadOperator")
             config.from(*s.config.toTypedArray())
         }
-        s.libraryConfig?.let { config.setFrom(listOf(it) + config.from.toList()) }
+        config.setFrom(listOf(s.defaults) + config.from.toList())
         baseline = s.baseline
         if (s.testsDisabled) {
             enableCompilerPlugin.set(false)
@@ -468,7 +462,7 @@ private fun Project.configureDetekt2Extension(s: DetektSettings) {
                 else -> config.from(s.config.filter { it.asFile.absoluteFile !in present })
             }
         }
-        s.libraryConfig?.let { config.setFrom(listOf(it) + config.from.toList()) }
+        config.setFrom(listOf(s.defaults) + config.from.toList())
         baseline.convention(layout.file(provider { s.baseline }))
         if (s.testsDisabled) {
             enableCompilerPlugin.set(false)

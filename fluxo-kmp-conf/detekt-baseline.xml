@@ -148,11 +148,6 @@
     <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// TODO: Support Android minification with Fluxo processing chain.</ID>
     <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// TODO: Support auto-disabling kotlin null checks generation for the shrunken release builds.</ID>
     <ID>ForbiddenComment:SetupCompose.kt:// TODO: Make Compose Compiler metrics in HTML automatically with Gradle.</ID>
-    <ID>ForbiddenComment:SetupDetekt.kt:// FIXME: Setup checks for the non source set kotlin files (e.g., *.kts scripts).</ID>
-    <ID>ForbiddenComment:SetupDetekt.kt:// FIXME: Setup the "InvalidPackageDeclaration" rule for each module,</ID>
-    <ID>ForbiddenComment:SetupDetekt.kt:// FIXME: Setup the light-weight mode for the git hooks, to run only on the changed files.</ID>
-    <ID>ForbiddenComment:SetupDetekt.kt:// FIXME: Use kotlin settings directly from the linked kotlin compilation task?</ID>
-    <ID>ForbiddenComment:SetupDetekt.kt:// TODO: Add option to ignore baselines completely and fail on anything,</ID>
     <ID>ForbiddenComment:SetupKotlin.kt:// TODO: Check KSP setup for KMP modules</ID>
     <ID>ForbiddenComment:SetupKotlinDependencies.kt:// TODO: Use `compileOnlyApi` for transitively included compile-only dependencies.</ID>
     <ID>ForbiddenComment:SetupKotlinDependencies.kt:// TODO: With coil-bom:2.2.2 doesn't work as enforcedPlatform for Android and/or KMP</ID>
