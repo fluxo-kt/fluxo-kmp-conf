@@ -157,6 +157,10 @@ internal fun runDetektLibraryPublicApiCase(row: Map<String, String>, tempDir: Pa
             projectDir.resolve("detekt.yml")
                 .writeText("libraries:\n  $LIBRARY_RULE:\n    active: true\n")
         }
+    }.also {
+        check(it.task(":detektGenerateConfig") == null) {
+            "Analysis alone scheduled Detekt config generation.\n${it.output}"
+        }
     }
     analyse(consumerTurnsRuleOn = false)
     analyse(consumerTurnsRuleOn = true)
@@ -170,12 +174,15 @@ private const val LIBRARY_RULE = "LibraryEntitiesShouldNotBePublic"
  * only if work notes stay nonblocking and the module's unrelated rule setting reaches the engine.
  */
 internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Path) {
+    fun projectDir(detektOn: Boolean) =
+        tempDir.resolve("${row.getValue("id")}-detekt-config-$detektOn")
+
     fun output(detektOn: Boolean) = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-detekt-config-never-runs",
-        projectDir = tempDir.resolve(row.getValue("id") + "-detekt-config-$detektOn"),
-        tasks = listOf(if (detektOn) "detektMain" else "help"),
+        projectDir = projectDir(detektOn),
+        tasks = if (detektOn) listOf("detektMain", "detektGenerateConfig") else listOf("help"),
     ) {
         it.resolve("build.gradle.kts").writeText(
             markerKotlinJvmBuildScript(row).replace(
@@ -201,7 +208,13 @@ internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Pat
     }.output
     val warning = "has detekt.yml, but no Detekt runs here (enableDetekt = false)"
     check(warning in output(detektOn = false)) { "no warning for a detekt.yml no Detekt reads" }
-    check("has detekt.yml, but no Detekt runs here" !in output(detektOn = true)) {
+    val enabledOutput = output(detektOn = true)
+    check("has detekt.yml, but no Detekt runs here" !in enabledOutput) {
         "warned about detekt.yml although Detekt runs in the module"
+    }
+    // The generator must target the consumer file even when analysis reads an extra policy layer.
+    val config = projectDir(detektOn = true).toRealPath().resolve("detekt.yml")
+    check("file already exists at $config" in enabledOutput) {
+        "Detekt did not target the consumer's config at $config.\n$enabledOutput"
     }
 }
