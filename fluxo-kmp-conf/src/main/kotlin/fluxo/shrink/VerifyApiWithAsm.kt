@@ -141,7 +141,7 @@ private class VerifierClassVisitor(
                 val methodNameForTest = member.methodNameForTest(expected, name, descriptor)
                 val testDescr = methodTestDescriptor(methodNameForTest)
                 try {
-                    // Existance check passed.
+                    // Existence check passed.
                     iterator.remove()
 
                     // Verify modifiers.
