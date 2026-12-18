@@ -339,12 +339,14 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
     conf.kotlinConfig = kc
 
     if (kc.setupKsp) {
-        ctx.loadAndApplyPluginIfNotApplied(
-            id = KSP_PLUGIN_ID,
-            version = KSP_PLUGIN_VERSION,
-            project = project,
-            onBuildClasspath = true,
-        )
+        project.applyKspWithKotlinFloor(ctx.kotlinPluginVersion) {
+            ctx.loadAndApplyPluginIfNotApplied(
+                id = KSP_PLUGIN_ID,
+                version = KSP_PLUGIN_VERSION,
+                project = project,
+                onBuildClasspath = true,
+            )
+        }
         project.checkKspFitsKotlin(ctx.kotlinPluginVersion)
     }
     if (kc.setupKapt) applyKapt(conf)

@@ -241,28 +241,41 @@ internal fun Map<String, String>.kgpMinor(): KotlinVersion {
 }
 
 /**
- * Language/API version 2.1 is in the supported range, and Kotlin 2.4 deprecates it, which is a
- * compiler warning: under warnings-as-errors a Kotlin upgrade alone would turn the build red.
- * The plugin suppresses that warning and prints one build-end warning naming the module; on a
- * Kotlin where 2.1 is not deprecated nothing is printed.
+ * The oldest language/API version the row's Kotlin still compiles is deprecated from Kotlin 2.4
+ * on, which is a compiler warning: under warnings-as-errors a Kotlin upgrade alone would turn the
+ * build red. The plugin suppresses that warning and prints one build-end warning naming the
+ * module; on a Kotlin that deprecates no supported version nothing is printed.
+ *
+ * Each Kotlin minor deprecates the version three minors below it and rejects older ones (KGP
+ * 2.4 deprecates 2.1; KGP 2.5.0 marks `KOTLIN_2_2` deprecated and 2.1 and older error-level,
+ * read with javap 2026-12-18), so from Kotlin 2.4 on the case uses that version; below 2.4 it
+ * uses 2.1, the oldest version any supported row compiles, which nothing deprecates there.
  */
 private fun runDeprecatedLanguageVersionCase(row: Map<String, String>, tempDir: Path) {
+    val kgp = row.kgpMinor()
+    val deprecated = kgp >= FIRST_KOTLIN_DEPRECATING_2_1
+    val version = when {
+        deprecated -> KotlinVersion(kgp.major, kgp.minor - 3)
+        else -> OLDEST_TESTED_LANGUAGE_VERSION
+    }
+    val v = "${version.major}.${version.minor}"
     val (_, output) = runKotlinJvmVariant(
         row,
         tempDir,
-        "lv21",
-        "kotlinLangVersion = \"2.1\"",
-        "kotlinApiVersion = \"2.1\"",
+        "lv${version.major}${version.minor}",
+        "kotlinLangVersion = \"$v\"",
+        "kotlinApiVersion = \"$v\"",
     )
-    val deprecated = row.kgpMinor() >= FIRST_KOTLIN_DEPRECATING_2_1
-    check((DEPRECATED_VERSION_WARNING in output) == deprecated) {
-        "Expected the deprecated-version warning only when KGP deprecates 2.1:\n$output"
+    check(("Kotlin language/API version $v is deprecated" in output) == deprecated) {
+        "Expected the deprecated-version warning for $v only when KGP deprecates it:\n$output"
     }
 }
 
-private const val DEPRECATED_VERSION_WARNING = "Kotlin language/API version 2.1 is deprecated"
+/** The oldest language version any supported row compiles (Kotlin 2.1 is the floor). */
+@Suppress("MagicNumber")
+private val OLDEST_TESTED_LANGUAGE_VERSION = KotlinVersion(2, 1)
 
-/** The first Kotlin release that deprecates language version 2.1. */
+/** The first Kotlin release that deprecates a supported language version (2.1). */
 @Suppress("MagicNumber")
 private val FIRST_KOTLIN_DEPRECATING_2_1 = KotlinVersion(2, 4)
 

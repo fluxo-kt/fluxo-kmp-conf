@@ -6,9 +6,11 @@
 ### Fixed
 - Detekt analysis tasks on both lines keep TODOs and FIXMEs nonblocking, even when a project config enables the work-marker rule. Other rules keep their existing config precedence.
 - `detektGenerateConfig` and Detekt analysis can run in the same build. Analysis runs after generation when both are requested.
+- On Kotlin 2.5 with a Gradle older than 9.6 (seen on 9.0), a module whose build classpath lacks the sam-with-receiver plugin (`fkcSetupGradlePlugin`) no longer logs "Couldn't load plugin 'org.jetbrains.kotlin.plugin.sam.with.receiver'" and builds without it. Kotlin 2.5 publishes that plugin in one variant per Gradle version, and fluxo's dynamic plugin loading asked for none, so Gradle could not choose; it now asks for what Gradle asks for when it loads a plugin. When a variant still cannot be chosen, the error now shows Gradle's variant report instead of advice to add a repository.
 
 ### Changed
 - fluxo-kmp-conf and its settings plugin are no longer published to Maven Central, only to the Gradle Plugin Portal (and JitPack). The `plugins {}` block resolves them from `gradlePluginPortal()`, Gradle's default plugin repository; a build that resolves them only from `mavenCentral()` must add `gradlePluginPortal()` to `pluginManagement.repositories`. Versions already on Central stay there.
+- `setupKsp` applies KSP 2.3.16 by default (was 2.3.14). That KSP refuses Kotlin below 2.2.10 itself; on Kotlin 2.1 fluxo replaces its refusal with fluxo's message, which also names the KSP release built for your Kotlin.
 - A Maven Central release through Vanniktech now finishes once Central validates the upload, instead of waiting until Central has published it. Central's publishing queue has outlasted an hour, so the build failed after Central had already accepted the release and skipped every step after it (another repository's publish, the GitHub release). Upload defects still fail the build. If something after the publish needs the files on Central, wait for them there (for example, poll the POM URL until it answers 200).
 
 
