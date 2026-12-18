@@ -249,14 +249,17 @@ public fun KotlinMultiplatformExtension.watchosCompat(
     arm64: String? = DEFAULT_TARGET_NAME,
     simulatorArm64: String? = DEFAULT_TARGET_NAME,
 ) {
-    // Deprecated upstream (Kotlin native tier 3), but still a working target when asked for.
-    @Suppress("DEPRECATION")
+    // Deprecated upstream (Kotlin native tier 3; ERROR level from Kotlin 2.5), but still a working
+    // target on older KGP and when asked for: the method exists at runtime on every KGP line.
+    @Suppress("DEPRECATION", "DEPRECATION_ERROR")
     enableTarget(
         KmpTargetCode.WATCHOS_X64,
         name = x64,
         enableDefault = { watchosX64() },
         enableNamed = { watchosX64(it) },
     )
+    // Deprecated at ERROR level from Kotlin 2.5, still a working target (see `WATCHOS_X64` above).
+    @Suppress("DEPRECATION", "DEPRECATION_ERROR")
     enableTarget(
         KmpTargetCode.WATCHOS_ARM32,
         name = arm32,
@@ -287,8 +290,9 @@ public fun KotlinMultiplatformExtension.tvosCompat(
     arm64: String? = DEFAULT_TARGET_NAME,
     simulatorArm64: String? = DEFAULT_TARGET_NAME,
 ) {
-    // Deprecated upstream (Kotlin native tier 3), but still a working target when asked for.
-    @Suppress("DEPRECATION")
+    // Deprecated upstream (Kotlin native tier 3; ERROR level from Kotlin 2.5), but still a working
+    // target on older KGP and when asked for: the method exists at runtime on every KGP line.
+    @Suppress("DEPRECATION", "DEPRECATION_ERROR")
     enableTarget(
         KmpTargetCode.TVOS_X64,
         name = x64,
@@ -317,8 +321,9 @@ public fun KotlinMultiplatformExtension.macosCompat(
     x64: String? = DEFAULT_TARGET_NAME,
     arm64: String? = DEFAULT_TARGET_NAME,
 ) {
-    // Deprecated upstream (Kotlin native tier 3), but still a working target when asked for.
-    @Suppress("DEPRECATION")
+    // Deprecated upstream (Kotlin native tier 3; ERROR level from Kotlin 2.5), but still a working
+    // target on older KGP and when asked for: the method exists at runtime on every KGP line.
+    @Suppress("DEPRECATION", "DEPRECATION_ERROR")
     enableTarget(
         KmpTargetCode.MACOS_X64,
         name = x64,

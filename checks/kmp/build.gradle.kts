@@ -74,17 +74,11 @@ fkcSetupMultiplatform(
             iosArm64()
             iosSimulatorArm64()
 
-            watchosArm64()
-            watchosArm32()
-            watchosX64()
-            watchosSimulatorArm64()
-
-            tvosArm64()
-            tvosX64()
-            tvosSimulatorArm64()
-
-            macosArm64()
-            macosX64()
+            // The compat helpers skip the x64 and arm32 targets that the build's Kotlin no
+            // longer compiles (an ERROR-level deprecation from Kotlin 2.5).
+            watchosCompat()
+            tvosCompat()
+            macosCompat()
 
             linuxX64()
             linuxArm64()

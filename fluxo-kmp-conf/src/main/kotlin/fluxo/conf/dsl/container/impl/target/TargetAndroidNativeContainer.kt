@@ -54,6 +54,8 @@ internal abstract class TargetAndroidNativeContainer(
     class Arm32(context: ContainerContext, targetName: String) :
         TargetAndroidNativeContainer(context, targetName) {
 
+        // Deprecated upstream from Kotlin 2.5 (warning level), still a working target.
+        @Suppress("DEPRECATION")
         override fun KotlinMultiplatformExtension.createTarget() =
             createTarget(::androidNativeArm32)
     }
@@ -61,6 +63,8 @@ internal abstract class TargetAndroidNativeContainer(
     class Arm64(context: ContainerContext, targetName: String) :
         TargetAndroidNativeContainer(context, targetName) {
 
+        // Deprecated upstream from Kotlin 2.5 (warning level), still a working target.
+        @Suppress("DEPRECATION")
         override fun KotlinMultiplatformExtension.createTarget() =
             createTarget(::androidNativeArm64)
     }
@@ -68,6 +72,8 @@ internal abstract class TargetAndroidNativeContainer(
     class X64(context: ContainerContext, targetName: String) :
         TargetAndroidNativeContainer(context, targetName) {
 
+        // Deprecated upstream from Kotlin 2.5 (warning level), still a working target.
+        @Suppress("DEPRECATION")
         override fun KotlinMultiplatformExtension.createTarget() =
             createTarget(::androidNativeX64)
     }
@@ -75,6 +81,8 @@ internal abstract class TargetAndroidNativeContainer(
     class X86(context: ContainerContext, targetName: String) :
         TargetAndroidNativeContainer(context, targetName) {
 
+        // Deprecated upstream from Kotlin 2.5 (warning level), still a working target.
+        @Suppress("DEPRECATION")
         override fun KotlinMultiplatformExtension.createTarget() =
             createTarget(::androidNativeX86)
     }

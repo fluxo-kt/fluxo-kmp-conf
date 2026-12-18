@@ -49,8 +49,9 @@ internal abstract class TargetAppleTvosContainer<T : KNT>(
     class X64(context: ContainerContext, targetName: String) :
         TargetAppleTvosContainer<KNTS>(context, targetName) {
 
-        // Deprecated upstream (Kotlin native tier 3), but still a working target when asked for.
-        @Suppress("DEPRECATION")
+        // Deprecated upstream (Kotlin native tier 3; ERROR level from Kotlin 2.5), but still
+        // a working target on older KGP and when asked for: it exists at runtime on every KGP.
+        @Suppress("DEPRECATION", "DEPRECATION_ERROR")
         override fun KotlinMultiplatformExtension.createTarget() = createTarget(::tvosX64)
     }
 

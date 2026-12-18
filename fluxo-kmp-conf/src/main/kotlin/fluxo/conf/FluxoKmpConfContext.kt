@@ -157,16 +157,17 @@ internal abstract class FluxoKmpConfContext
 
         // Machine figures and bundled shrinkers go to info; the banner follows once the modes
         // it lists are known.
-        run {
-            var m = "$CPUs CPUs,  ${readableByteSize(XMX)} XMX"
-            val ram = TOTAL_OS_MEMORY
-            if (ram > 0) {
-                m += " from ${readableByteSize(ram)} RAM"
-            }
-            BUNDLED_R8_VERSION?.let { r8 -> m += ", Bundled R8 $r8" }
-            BUNDLED_PROGUARD_VERSION?.let { pg -> m += ", Bundled ProGuard $pg" }
-            logger.i(m)
-        }
+        logger.i(
+            buildString {
+                append("$CPUs CPUs,  ${readableByteSize(XMX)} XMX")
+                val ram = TOTAL_OS_MEMORY
+                if (ram > 0) {
+                    append(" from ${readableByteSize(ram)} RAM")
+                }
+                BUNDLED_R8_VERSION?.let { r8 -> append(", Bundled R8 $r8") }
+                BUNDLED_PROGUARD_VERSION?.let { pg -> append(", Bundled ProGuard $pg") }
+            },
+        )
 
         if (SHOW_DEBUG_LOGS) {
             onProjectInSyncRun {

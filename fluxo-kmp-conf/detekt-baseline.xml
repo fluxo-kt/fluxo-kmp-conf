@@ -79,110 +79,6 @@
     <ID>CyclomaticComplexMethod:SetupKotlinOptions.kt:@Suppress("LongParameterList", "ComplexMethod", "LongMethod") internal fun KotlinCommonCompilerOptions.setupKotlinOptions</ID>
     <ID>EnumWrapping:ExternalToolRunner.kt:ExternalToolRunner$LogToConsole</ID>
     <ID>EnumWrapping:KmpTargetCode.kt:KmpTargetCode</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:// TODO: Before Java 9, the runtime classes were packaged in a single jar file.</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:// TODO: Move into a separate file, loaded from resources</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// FIXME: Add automatic main class detection from the main jar manifest</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// FIXME: Benchmark and adjust best options for R8/ProGuard.</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// FIXME: Make all dirs to use the chain and id in chain!</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// FIXME: Setup JDK here from the toolchain or jvmTarget/jdk-release.</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// FIXME: When java toolchain used or JDK target is specified, read the specified JDK.</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// TODO: Can be cached for a JDK.</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// TODO: Debugging</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// TODO: Process output and print only main information if not verbose</ID>
-    <ID>ForbiddenComment:AbstractShrinkerTask.kt:AbstractShrinkerTask$// TODO: Shared obfuscation dictionaries</ID>
-    <ID>ForbiddenComment:AndroidTarget.kt:AndroidTarget$// FIXME: Implement API for source sets.</ID>
-    <ID>ForbiddenComment:AndroidTarget.kt:AndroidTarget.Configure$// TODO: Detect applied plugin (lib/app) and use appropriate container?</ID>
-    <ID>ForbiddenComment:ContainerImpl.kt:ContainerImpl$// TODO: Utilize version available from PluginDependency</ID>
-    <ID>ForbiddenComment:DependencyAnalysisPlugin.kt:// TODO: no need to declare transitive dependencies for the final app module</ID>
-    <ID>ForbiddenComment:DependencyGuardPlugin.kt:// TODO: Allow to customize configurations auto-filtration</ID>
-    <ID>ForbiddenComment:DependencyGuardPlugin.kt:// TODO: Allow to customize projects auto-filtration</ID>
-    <ID>ForbiddenComment:DependencyGuardPlugin.kt:// TODO: Update when resolved (https://github.com/dropbox/dependency-guard/issues/3)</ID>
-    <ID>ForbiddenComment:DependencyUtils.kt:// TODO: Support rich VersionConstraint</ID>
-    <ID>ForbiddenComment:FkcSetupAndroid.kt:// FIXME: Implement cleaner 2-levels lazy API: asAndroidApp { android { ... } }</ID>
-    <ID>ForbiddenComment:FkcSetupAndroid.kt:// FIXME: Implement cleaner 2-levels lazy API: asAndroidLib { android { ... } }</ID>
-    <ID>ForbiddenComment:FkcSetupGradlePlugin.kt:// TODO: Support for multiple plugins</ID>
-    <ID>ForbiddenComment:FkcSetupKotlin.kt:// TODO: Support JVM application with `application` plugin</ID>
-    <ID>ForbiddenComment:FluxoConfigurationExtensionAndroidImpl.kt:FluxoConfigurationExtensionAndroidImpl$// TODO: Avoid casting</ID>
-    <ID>ForbiddenComment:FluxoConfigurationExtensionKotlin.kt:FluxoConfigurationExtensionKotlin$// FIXME: koverReport settings</ID>
-    <ID>ForbiddenComment:FluxoConfigurationExtensionPublicationImpl.kt:FluxoConfigurationExtensionPublicationImpl$// TODO: Add validation for githubProject value.</ID>
-    <ID>ForbiddenComment:FluxoKmpConfContext.kt:FluxoKmpConfContext$// FIXME: Detekt and use here if CI (GitHub) debug logs are enabled.</ID>
-    <ID>ForbiddenComment:FluxoKmpConfContext.kt:FluxoKmpConfContext$// TODO: Better integration with `gradle-idea-ext-plugin` or `idea` plugins.</ID>
-    <ID>ForbiddenComment:FluxoKmpConfPlugin.kt:FluxoKmpConfPlugin$// FIXME: Prepare lazy APIs to avoid afterEvaluate in such cases.</ID>
-    <ID>ForbiddenComment:FluxoKmpConfPlugin.kt:FluxoKmpConfPlugin$// TODO: Support version catalog declarations if available</ID>
-    <ID>ForbiddenComment:FluxoPublicationConfig.kt:// TODO: Make an immutable resulting class</ID>
-    <ID>ForbiddenComment:GetSetOfRequestedKmpTargets.kt:// TODO: Support "metadata_only"/metadataOnly mode (see arkivanov/gradle-setup-plugin)</ID>
-    <ID>ForbiddenComment:KotlinConfigSetup.kt:// TODO: Add env flag for dynamic switch-on when needed</ID>
-    <ID>ForbiddenComment:KotlinConfigSetup.kt:// TODO: Detect if JVM toolchains are already enabled in the project.</ID>
-    <ID>ForbiddenComment:KotlinSourceSetsReportTask.kt:// TODO: Mark source sets with deprecated or 3rd tier targets</ID>
-    <ID>ForbiddenComment:LoadAndApplyPluginIfNotApplied.kt:// TODO: Check version for correctness</ID>
-    <ID>ForbiddenComment:MultiplatformSourceSetUtils.kt:// TODO: Create bundles once and reuse or at least make them lazy evaluatable.</ID>
-    <ID>ForbiddenComment:NodeGraphsRenderer.kt:NodeGraphsRenderer.LegendRenderer$// FIXME: This is not implemented yet.</ID>
-    <ID>ForbiddenComment:PropsAndEnv.kt:// FIXME: Called 3 times with same error when no git installed or global config error.</ID>
-    <ID>ForbiddenComment:PropsAndEnv.kt:// FIXME: Consider using `GIT_BRANCH` (JitPack) or similar env var instead!</ID>
-    <ID>ForbiddenComment:PropsAndEnv.kt:// FIXME: Consider using `GIT_COMMIT` (JitPack) or similar env var instead!</ID>
-    <ID>ForbiddenComment:PropsAndEnv.kt:// FIXME: Don't allow commit/branch for the release.</ID>
-    <ID>ForbiddenComment:PropsAndEnv.kt:// FIXME: Don't check tag for the snapshot publication.</ID>
-    <ID>ForbiddenComment:PropsAndEnv.kt:// TODO: Optimize, make lazy accessible via root project including current branch name</ID>
-    <ID>ForbiddenComment:RegisterShrinkerTask.kt:// FIXME: Avoid duplicate logging between similar tasks</ID>
-    <ID>ForbiddenComment:RegisterShrinkerTask.kt:// TODO: note dependency in the (root?) project classpath</ID>
-    <ID>ForbiddenComment:SetupAndroid.kt:// FIXME: Automatic per-app language support</ID>
-    <ID>ForbiddenComment:SetupAndroid.kt:// TODO: Support bundletool codeTransparency here.</ID>
-    <ID>ForbiddenComment:SetupAndroid.kt:// TODO: Test for libraries bytecode.</ID>
-    <ID>ForbiddenComment:SetupAndroidLint.kt:// TODO: Cache the Lint configuration file?</ID>
-    <ID>ForbiddenComment:SetupAndroidLint.kt:// TODO: Check variantName instead of the task name?</ID>
-    <ID>ForbiddenComment:SetupAndroidSigning.kt:// TODO: Support for ENV variables instead of file for more straightforward CI/CD</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Check 'reproducibleArtifacts' with shrinker enabled.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Create a marker task for the main processing chain with a stable name.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Ensure the obfuscation mapping incrementality and compatibility when double-shrinking.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Provide unporcessed artifacts alongside the processed ones as a variant.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Publish the debug non-shrunken artifacts alongside the release shrunken ones.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Run tests with minified artifacts.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Shrinkers loose JARs reproducibility,</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Support KMP JVM target minification with ProGuard.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Support auto-loading of the shrinking rules from the classpath for the ProGuard.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Support final artifact filtration step similar to the Android packaging options.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Support other shadowing/relocation processors in the chain.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Support shadow jar generation before shrinking artifacts.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// FIXME: Verify proper replacement of the original artifact with the processed one (map by file?).</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// TODO: Allow to call shrinker by task name even if it's disabled.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// TODO: Support Android minification with Fluxo processing chain.</ID>
-    <ID>ForbiddenComment:SetupArtifactsProcessing.kt:// TODO: Support auto-disabling kotlin null checks generation for the shrunken release builds.</ID>
-    <ID>ForbiddenComment:SetupCompose.kt:// TODO: Make Compose Compiler metrics in HTML automatically with Gradle.</ID>
-    <ID>ForbiddenComment:SetupKotlin.kt:// TODO: Check KSP setup for KMP modules</ID>
-    <ID>ForbiddenComment:SetupKotlinDependencies.kt:// TODO: Use `compileOnlyApi` for transitively included compile-only dependencies.</ID>
-    <ID>ForbiddenComment:SetupKotlinDependencies.kt:// TODO: With coil-bom:2.2.2 doesn't work as enforcedPlatform for Android and/or KMP</ID>
-    <ID>ForbiddenComment:SetupKotlinOptions.kt:// TODO: -Xwasm-use-new-exception-proposal</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// FIXME: Disambiguate existing javadoc and sources tasks</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// FIXME: provide sources for KMP publications</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Add support for multiple developers</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Add support for multiple licenses</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Avoid publication setup when possible</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Decorate the build logs with maven coordinates of published artifacts</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Distinguish between common and platform-specific publications</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Make configurable (+ sanitize/verify)</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Protect publication tasks from invalid GIT state (dirty, untracked files, etc.)</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Set RC/alpha/beta releases status to Ivy's: milestone/integration when it will be possible</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Should wrap `setupPublicationExtension` in afterEvaluate?</ID>
-    <ID>ForbiddenComment:SetupPublication.kt:// TODO: Take jar tasks from project outputs instead of tasks?</ID>
-    <ID>ForbiddenComment:SetupSpotless.kt:// TODO: Freshmark</ID>
-    <ID>ForbiddenComment:SetupSpotless.kt:// TODO: Git pre-commit hook</ID>
-    <ID>ForbiddenComment:SetupSpotless.kt:// TODO: Licenses</ID>
-    <ID>ForbiddenComment:SetupSpotless.kt:// TODO: Only if java plugin is enabled?</ID>
-    <ID>ForbiddenComment:SetupSpotless.kt:// TODO: Use ktlint directly?</ID>
-    <ID>ForbiddenComment:SetupSpotless.kt:// TODO: read base settings from .editorconfig ?</ID>
-    <ID>ForbiddenComment:SetupTestsReport.kt:// TODO: Support Gradle before 8.0 (set service parameter and usesService) ?</ID>
-    <ID>ForbiddenComment:SetupValidatePluginTasks.kt:// TODO: Multiset configuration</ID>
-    <ID>ForbiddenComment:SetupVanniktechPublication.kt:// TODO: Distinguish between common and platform-specific publications</ID>
-    <ID>ForbiddenComment:SetupVerification.kt:// FIXME: Setup Android Lint for non-Android targets in KMP</ID>
-    <ID>ForbiddenComment:SetupVerification.kt:// TODO: Test separate ktlint setup with gradle plugin</ID>
-    <ID>ForbiddenComment:ShrinkerKeepRulesFromApiTask.kt:ShrinkerKeepRulesFromApiTask$// FIXME: Warn on data classes in public API!</ID>
-    <ID>ForbiddenComment:ShrinkerKeepRulesFromApiTask.kt:ShrinkerKeepRulesFromApiTask$// TODO: Optionally keep $EntriesMappings and $DefaultImpls classes</ID>
-    <ID>ForbiddenComment:ShrinkerKeepRulesFromApiTask.kt:ShrinkerKeepRulesFromApiTask$// TODO: auto-detect synthetic methods that can be removed from the rules.</ID>
-    <ID>ForbiddenComment:ShrinkerTestBase.kt:// TODO: Optimized bytcode tests.</ID>
-    <ID>ForbiddenComment:ShrinkerVerificationTestTask.kt:ShrinkerVerificationTestTask.ShrinkerVerificationTest$// TODO: Verify the jar itself (artifact signature, reproducibility, etc.)</ID>
-    <ID>ForbiddenComment:TargetAndroidContainer.kt:TargetAndroidContainer$// FIXME: Implement API for source sets.</ID>
-    <ID>ForbiddenComment:TomlResultCatalog.kt:TomlResultCatalog$// TODO: Parse bundles</ID>
-    <ID>ForbiddenComment:VerifyApiWithReflection.kt:// TODO: Check parent classes and interfaces.</ID>
     <ID>ForbiddenPublicDataClass:FluxoPublicationConfig.kt:FluxoPublicationConfig</ID>
     <ID>FunctionExpressionBody:AbstractShrinkerTask.kt:AbstractShrinkerTask${ return arrayListOf&lt;String&gt;().apply { if (external) { maxHeapSize.orNull?.let { add("-Xmx:$it") } maxStackSize.orNull?.takeIf(String::isNotBlank)?.let { add("-Xss$it") } if (vmOptions.get()) { // FIXME: Benchmark and adjust best options for R8/ProGuard. add("-XX:+TieredCompilation") } cliArg( "-cp", toolJars.joinToString(File.pathSeparator) { it.normalizedPath() }, ) } when (checkNotNull(shrinker.get())) { ProGuard -&gt; { /** * @see proguard.ProGuard * @see proguard.ProGuard.main */ add("proguard.ProGuard") cliArg("-include", rootConfigurationFile, base = workDir) } R8 -&gt; { // R8 is not command line compatible with ProGuard // https://r8.googlesource.com/r8/#running-r8 /** * @see com.android.tools.r8.R8 * @see com.android.builder.dexing.runR8 */ add("com.android.tools.r8.R8") add("--release") // (default) vs --debug add("--classfile") // vs --dex (default) cliArg("--lib", javaHome) cliArg("--output", outJars.first(), base = workDir) // Only for DEX output // androidMinSdk.orNull?.let { cliArg("--min-api", it) } cliArg("--pg-conf", rootConfigurationFile, base = workDir) // Output the collective configuration to &lt;file&gt;. cliArg("--pg-conf-output", getFinalConfigFile(reportsDir, base = workDir)) cliArg("--pg-map-output", getMappingFile(base = workDir)) // Force disable minification of names. cliArg("--no-minification", dontobfuscate.orNull == true) // Force disable tree shaking of unreachable classes. cliArg("--no-tree-shaking", dontoptimize.orNull == true) // Compile with R8 in Proguard compatibility mode. // Opposite of non-compat mode, also called "full mode". // 'android.enableR8.fullMode' controls it for android builds. // https://r8.googlesource.com/r8/+/refs/heads/main/compatibility-faq.md#r8-full-mode cliArg("--pg-compat", r8Compat) } } } }</ID>
     <ID>FunctionExpressionBody:ApiVerifier.kt:{ return require( value = expected == actual, expected = expected, actual = actual, lazyMessage = lazyMessage, ) }</ID>
@@ -263,8 +159,8 @@
     <ID>FunctionSignature:StringUtils.kt:internal fun String.lowercaseFirstChar: String</ID>
     <ID>FunctionSignature:StringUtils.kt:internal fun String.uppercaseFirstChar: String</ID>
     <ID>FunctionSignature:TargetAndroidContainer.kt:TargetAndroidContainer$override fun KotlinMultiplatformExtension.createTarget</ID>
-    <ID>FunctionSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.X64$override fun KotlinMultiplatformExtension.createTarget</ID>
-    <ID>FunctionSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.X86$override fun KotlinMultiplatformExtension.createTarget</ID>
+    <ID>FunctionSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.X64$@Suppress("DEPRECATION") override fun KotlinMultiplatformExtension.createTarget</ID>
+    <ID>FunctionSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.X86$@Suppress("DEPRECATION") override fun KotlinMultiplatformExtension.createTarget</ID>
     <ID>FunctionSignature:TargetJvmContainer.kt:TargetJvmContainer.Configure$override fun jvm</ID>
     <ID>FunctionSignature:TestReportService.kt:TestReportService$fun registerTestResult</ID>
     <ID>FunctionSignature:TomlResultCatalog.kt:TomlResultCatalog$private fun parsePlugins: Map&lt;String, PluginDependency&gt;</ID>
@@ -299,8 +195,6 @@
     <ID>LongMethod:TestReportsMergeTask.kt:TestReportsMergeTask$@TaskAction fun merge</ID>
     <ID>LongParameterList:SetupDetekt.kt:DetektSettings</ID>
     <ID>MixedConditionOperators:ContainerImpl.kt:ContainerImpl$other is ContainerImpl &amp;&amp; name == other.name</ID>
-    <ID>MixedConditionOperators:DependencyPinningBundle.kt:alias.startsWith(ALIAS, ignoreCase = true) &amp;&amp; alias.run { val l = length l == ALIAS.length || l &gt; ALIAS.length &amp;&amp; this[ALIAS.length] == '.' }</ID>
-    <ID>MixedConditionOperators:DependencyPinningBundle.kt:l &gt; ALIAS.length &amp;&amp; this[ALIAS.length] == '.'</ID>
     <ID>MixedConditionOperators:KmpTargetCode.kt:target in KonanTarget.deprecatedTargets &amp;&amp; target !in KonanTarget.toleratedDeprecatedTargets</ID>
     <ID>MixedConditionOperators:SetupAndroidLint.kt:!notForAndroid &amp;&amp; !ctx.isTargetEnabled(KmpTargetCode.ANDROID)</ID>
     <ID>MultiLineIfElse:ShrinkerKeepRulesFromApiTask.kt:ShrinkerKeepRulesFromApiTask$",$m"</ID>
