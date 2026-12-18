@@ -11,6 +11,9 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+import org.jetbrains.kotlin.konan.target.Architecture
+import org.jetbrains.kotlin.konan.target.Family
+import org.jetbrains.kotlin.konan.target.HostManager
 
 /**
  * While Gradle writes dependency verification metadata, also resolves the Kotlin/Native, Node.js
@@ -55,15 +58,16 @@ private fun Project.resolveCrossHostToolchains(ctx: FluxoKmpConfContext) {
     // Kotlin/Native prebuilt archives come from the build's own repositories (Maven Central).
     // Resolved BEFORE the temporary repositories below: a project-level repository makes Gradle
     // ignore the settings repositories for this project.
-    // Only a project with native targets: a JVM or Android build must not fetch four Kotlin/Native
-    // archives. Several such projects resolve the same coordinates, which Gradle serves cached.
+    // Only a project with native targets: a JVM or Android build must not fetch every host's
+    // Kotlin/Native archives. Several such projects resolve the same coordinates, which Gradle
+    // serves cached.
     val hasNative = extensions.findByType(KotlinMultiplatformExtension::class.java)
         ?.targets?.any { it is KotlinNativeTarget } == true
     val konan = if (!hasNative) {
         0
     } else {
         val v = KOTLIN_PLUGIN_VERSION_STRING
-        resolve(KONAN_HOSTS.map { "org.jetbrains.kotlin:kotlin-native-prebuilt:$v:$it" })
+        resolve(konanHosts().map { "org.jetbrains.kotlin:kotlin-native-prebuilt:$v:$it" })
     }
     if (nodeVersions.isEmpty() && binaryenVersions.isEmpty()) {
         if (konan > 0) logger.l("Resolved $konan Kotlin/Native archives for verification metadata")
@@ -115,12 +119,33 @@ private fun Project.wasmNodeVersion(): String? =
 private fun Project.binaryenVersion(): String? =
     extensions.findByType(BinaryenEnvSpec::class.java)?.version?.orNull
 
-private val KONAN_HOSTS = listOf(
-    "linux-x86_64@tar.gz",
-    "macos-aarch64@tar.gz",
-    "macos-x86_64@tar.gz",
-    "windows-x86_64@zip",
-)
+/**
+ * The Kotlin/Native prebuilt archives (`<os>-<arch>@<ext>` classifiers) of every host the
+ * consumer's Kotlin supports, read from its own `HostManager`, never from a table: Kotlin 2.5.0
+ * dropped Intel macOS as a host and publishes no `macos-x86_64` archive (its `enabledByHost` lists
+ * linux_x64, mingw_x64 and macos_arm64; 2.4.21 also lists macos_x64), so a fixed list failed the
+ * whole metadata write with "Could not find kotlin-native-prebuilt-2.5.0-macos-x86_64.tar.gz".
+ * Only the archive naming is mapped here; a host with an unknown name is logged and skipped.
+ */
+private fun Project.konanHosts(): List<String> =
+    HostManager().enabledByHost.keys.mapNotNull { host ->
+        val os = when (host.family) {
+            Family.OSX -> "macos"
+            Family.LINUX -> "linux"
+            Family.MINGW -> "windows"
+            else -> null
+        }
+        val arch = when (host.architecture) {
+            Architecture.X64 -> "x86_64"
+            Architecture.ARM64 -> "aarch64"
+            else -> null
+        }
+        if (os == null || arch == null) {
+            logger.l("Kotlin/Native host $host has no known archive name, so it is not pinned")
+            return@mapNotNull null
+        }
+        "$os-$arch@" + if (host.family == Family.MINGW) "zip" else "tar.gz"
+    }.sorted()
 
 private val NODE_PLATFORMS = listOf(
     "darwin-arm64@tar.gz",
