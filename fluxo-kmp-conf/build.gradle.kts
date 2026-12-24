@@ -209,7 +209,7 @@ plugins.withId("maven-publish") {
 testing {
     suites {
         val compatibilityTest = register<org.gradle.api.plugins.jvm.JvmTestSuite>("compatibilityTest") {
-            useJUnitJupiter()
+            useJUnitJupiter(libs.versions.junit.jupiter.get())
             dependencies {
                 implementation(project())
                 implementation(gradleTestKit())
@@ -254,7 +254,7 @@ testing {
                     providers.gradleProperty("compatShard").orNull?.let {
                         systemProperty("fluxo.compat.shard", it)
                     }
-                    // `-PcompatCase=<text>`: run only the cases whose name contains it.
+                    // `-PcompatCase=<text>[,<text>]`: run only the cases whose name contains one.
                     providers.gradleProperty("compatCase").orNull?.let {
                         systemProperty("fluxo.compat.case", it)
                     }
@@ -370,7 +370,7 @@ testing {
         // seconds of real work, so they live outside `test`, where fluxo's per-case time limit
         // keeps the everyday loop fast (the limit's own advice for slow cases).
         val shrinkerTest = register<org.gradle.api.plugins.jvm.JvmTestSuite>("shrinkerTest") {
-            useJUnitJupiter()
+            useJUnitJupiter(libs.versions.junit.jupiter.get())
             dependencies { implementation(project()) }
             targets.configureEach { testTask.configure { shouldRunAfter(tasks.test) } }
         }

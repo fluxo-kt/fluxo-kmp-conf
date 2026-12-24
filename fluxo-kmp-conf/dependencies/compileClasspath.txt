@@ -7,7 +7,7 @@ com.android.tools.build:gradle-common-api:9.5.3
 com.android.tools.build:gradle:9.5.3
 com.android.tools.build:manifest-merger:32.5.3
 com.android.tools:common:32.5.3
-com.android.tools:r8:9.5.34
+com.android.tools:r8:9.6.3
 com.android:zipflinger:9.5.3
 com.autonomousapps.dependency-analysis:com.autonomousapps.dependency-analysis.gradle.plugin:3.21.0
 com.autonomousapps:dependency-analysis-gradle-plugin:3.21.0
@@ -24,10 +24,10 @@ com.github.gmazzo.buildconfig:com.github.gmazzo.buildconfig.gradle.plugin:6.1.2
 com.github.gmazzo.buildconfig:plugin:6.1.2
 com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.16
 com.google.errorprone:error_prone_annotations:2.49.0
-com.gradle.develocity:com.gradle.develocity.gradle.plugin:4.6.1
+com.gradle.develocity:com.gradle.develocity.gradle.plugin:4.6.2
 com.gradle.plugin-publish:com.gradle.plugin-publish.gradle.plugin:2.2.1
 com.gradle.publish:plugin-publish-plugin:2.2.1
-com.gradle:develocity-gradle-plugin:4.6.1
+com.gradle:develocity-gradle-plugin:4.6.2
 com.guardsquare:proguard-base:7.10.0
 com.guardsquare:proguard-core:9.4.1
 com.guardsquare:proguard-gradle:7.10.0
@@ -36,8 +36,8 @@ com.savvasdalkitsis.module-dependency-graph:com.savvasdalkitsis.module-dependenc
 com.savvasdalkitsis:module-dependency-graph:0.12
 com.squareup.moshi:moshi-adapters:1.15.2
 com.squareup.moshi:moshi:1.15.2
-com.squareup.okhttp3:okhttp-bom:4.12.0
-com.squareup.okhttp3:okhttp:4.12.0
+com.squareup.okhttp3:okhttp-bom:4.12.1
+com.squareup.okhttp3:okhttp:4.12.1
 com.squareup.okio:okio-jvm:3.18.2
 com.squareup.okio:okio:3.18.2
 com.squareup.retrofit2:retrofit:2.11.0
@@ -45,7 +45,7 @@ com.squareup:javawriter:2.5.0
 com.vanniktech.maven.publish:com.vanniktech.maven.publish.gradle.plugin:0.37.0
 com.vanniktech:gradle-maven-publish-plugin:0.37.0
 commons-io:commons-io:2.20.0
-dev.detekt:detekt-gradle-plugin:2.0.0-alpha.6
+dev.detekt:detekt-gradle-plugin:2.0.0-alpha.8
 dev.zacsweers.moshix:moshi-sealed-runtime:0.30.0
 io.github.ben-manes.versions:io.github.ben-manes.versions.gradle.plugin:0.67.0
 io.github.ben-manes:gradle-versions-plugin:0.67.0
@@ -69,9 +69,9 @@ org.jboss.xnio:xnio-api:3.8.16.Final
 org.jdom:jdom2:2.0.6.1
 org.jetbrains.compose.hot-reload:hot-reload-gradle-plugin:1.3.0
 org.jetbrains.compose:compose-gradle-plugin:1.13.0
-org.jetbrains.dokka:dokka-core:2.3.0
-org.jetbrains.dokka:dokka-gradle-plugin:2.3.0
-org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin:2.3.0
+org.jetbrains.dokka:dokka-core:2.3.1
+org.jetbrains.dokka:dokka-gradle-plugin:2.3.1
+org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin:2.3.1
 org.jetbrains.intellij.platform:intellij-platform-gradle-plugin:2.20.1
 org.jetbrains.intellij.plugins:structure-base:3.335
 org.jetbrains.intellij.plugins:structure-ide:3.335

@@ -19,7 +19,7 @@ import org.gradle.api.tasks.testing.TestResult
 @Suppress("LongParameterList")
 internal class ShrinkerVerifier(
     private val taskName: String,
-    private val mainJarFile: File,
+    mainJarFile: File,
     private val signatures: Map<String, ClassSignature>,
     private val logger: Logger,
     override val proc: TestResultProcessor,

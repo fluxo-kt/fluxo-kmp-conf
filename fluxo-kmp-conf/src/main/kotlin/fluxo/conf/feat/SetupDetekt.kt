@@ -3,8 +3,6 @@ package fluxo.conf.feat
 import dev.detekt.gradle.Detekt as Detekt2
 import dev.detekt.gradle.DetektCreateBaselineTask as Detekt2CreateBaselineTask
 import dev.detekt.gradle.extensions.DetektExtension as Detekt2Extension
-import dev.detekt.gradle.extensions.KotlinCompileTaskDetektExtension as Detekt2CompileExtension
-import dev.detekt.gradle.plugin.DetektKotlinCompilerPlugin as Detekt2KotlinCompilerPlugin
 import dev.detekt.gradle.plugin.DetektPlugin as Detekt2Plugin
 import dev.detekt.gradle.plugin.getSupportedKotlinVersion as getDetekt2CompilerVersion
 import fluxo.conf.DetektConfigTask
@@ -100,14 +98,22 @@ internal fun Project.setupDetekt(
     val context = conf.ctx
     val detekt2 = usesDetekt2(conf)
     if (!testsDisabled) {
-        val asCompilerPlugin = conf.enableDetektCompilerPlugin == true
+        val wantsCompilerPlugin = conf.enableDetektCompilerPlugin == true
+        val asCompilerPlugin = wantsCompilerPlugin && !detekt2
+        if (wantsCompilerPlugin && detekt2) {
+            logger.w(
+                "enableDetektCompilerPlugin has no effect in '$path': the module runs Detekt 2, " +
+                    "which no longer has a compiler plugin. Its Detekt tasks run as usual. " +
+                    "Remove the option, or apply id(\"io.gitlab.arturbosch.detekt\") in the " +
+                    "module to stay on Detekt 1.",
+            )
+        }
         logger.l("setup Detekt" + if (asCompilerPlugin) " as COMPILER PLUGIN" else "")
 
         // Both Detekt lines are always available in the classpath as implementation
         // dependencies.
         pluginManager.apply(
             when {
-                detekt2 && asCompilerPlugin -> Detekt2KotlinCompilerPlugin::class.java
                 detekt2 -> Detekt2Plugin::class.java
                 asCompilerPlugin -> DetektKotlinCompilerPlugin::class.java
                 else -> DetektPlugin::class.java
@@ -178,7 +184,7 @@ internal fun Project.setupDetekt(
         detekt2 -> setupDetekt2(settings, context)
         else -> setupDetekt1(settings, conf)
     }
-    setupDetektCompilerPolicy(settings, detekt2)
+    setupDetektCompilerPolicy(settings)
 
     if (!testsDisabled) {
         val analysisTasks: Provider<List<Task>> = when {
@@ -288,20 +294,11 @@ private class DetektSettings(
     }
 }
 
-private fun Project.setupDetektCompilerPolicy(s: DetektSettings, detekt2: Boolean) {
-    val plugin = if (detekt2) {
-        Detekt2KotlinCompilerPlugin::class.java
-    } else {
-        DetektKotlinCompilerPlugin::class.java
-    }
-    if (!plugins.hasPlugin(plugin)) return
+/** Detekt 1 only: Detekt 2 has no compiler plugin. */
+private fun Project.setupDetektCompilerPolicy(s: DetektSettings) {
+    if (!plugins.hasPlugin(DetektKotlinCompilerPlugin::class.java)) return
     tasks.withType<KotlinJvmCompile>().configureEach {
-        val config = if (detekt2) {
-            extensions.findByType(Detekt2CompileExtension::class.java)?.config
-        } else {
-            extensions.findByType(KotlinCompileTaskDetektExtension::class.java)?.config
-        }
-        config?.let {
+        extensions.findByType(KotlinCompileTaskDetektExtension::class.java)?.config?.let {
             s.applyConfigTo(this, it)
             // Detekt's Kotlin subplugin reads these files for its options and config digest.
             inputs.files(it)
@@ -325,7 +322,9 @@ private fun Project.setupDetektCompilerPolicy(s: DetektSettings, detekt2: Boolea
 private fun Project.usesDetekt2(conf: FluxoConfigurationExtensionImpl): Boolean {
     val (detekt2, reason) = when {
         DETEKT2_IDS.any(pluginManager::hasPlugin) -> true to "applied by the module"
+
         DETEKT1_IDS.any(pluginManager::hasPlugin) -> false to "applied by the module"
+
         AgpVersion.current(this)?.let { it < DETEKT2_MIN_AGP } == true ->
             false to "Detekt 2 needs AGP $DETEKT2_MIN_AGP or newer"
 
@@ -505,9 +504,6 @@ private fun Project.configureDetekt2Extension(s: DetektSettings) {
             }
         }
         baseline.convention(layout.file(provider { s.baseline }))
-        if (s.testsDisabled) {
-            enableCompilerPlugin.set(false)
-        }
     }
 }
 
@@ -750,10 +746,10 @@ private fun SourceTask.excludeGeneratedSources() {
  * `libraries` and output, plus javac's output (a real app's analysis went from false findings
  * on valid code, like Java-defined calls read as unreachable, to none).
  *
- * Replaced with `setFrom`, the one form that works: Detekt sets the classpath itself, so a
- * convention is never read, and adding to its classpath (`from`) collides with what Detekt put
- * there (17x the compiler errors in that app). A consumer that needs another classpath sets it
- * after fluxo's setup. Tasks without both compile tasks keep Detekt's classpath.
+ * Replaced with `setFrom`: adding to the libraries Detekt chose (`from`) collides with them (17x
+ * the compiler errors in that app). The analysis task reads them from `libraries` and ignores its
+ * old `classpath`; the baseline task still has only `classpath`. A consumer that needs other
+ * libraries sets them after fluxo's setup. Tasks without both compile tasks keep Detekt's own.
  */
 private fun Project.useCompileClasspathInAndroidDetekt2() {
     fun compileClasspathOf(task: Task, prefix: String): FileCollection? {
@@ -771,7 +767,7 @@ private fun Project.useCompileClasspathInAndroidDetekt2() {
         )
     }
     tasks.withType<Detekt2> {
-        compileClasspathOf(this, DETEKT_TASK_NAME)?.let { classpath.setFrom(it) }
+        compileClasspathOf(this, DETEKT_TASK_NAME)?.let { libraries.setFrom(it) }
     }
     tasks.withType<Detekt2CreateBaselineTask> {
         compileClasspathOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.setFrom(it) }

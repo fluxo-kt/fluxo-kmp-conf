@@ -13,206 +13,257 @@
     <ID>AbstractClassCanBeConcreteClass:TargetMingwContainer.kt:TargetMingwContainer$TargetMingwContainer</ID>
     <ID>AbstractClassCanBeConcreteClass:TargetWasmContainer.kt:TargetWasmContainer$TargetWasmContainer</ID>
     <ID>AbstractClassCanBeInterface:JvmFilesProvider.kt:JvmFilesProvider$JvmFilesProvider</ID>
-    <ID>ArgumentListWrapping:AbstractShrinkerTask.kt:AbstractShrinkerTask$( rootConfigFile, outJars, reportsDir, javaHome, external = false, )</ID>
-    <ID>BlankLineBetweenWhenConditions:FluxoKmpConfContext.kt:FluxoKmpConfContext$when { isIncludedBuild -&gt; "INCLUDED BUILD" project.disableTests().get() -&gt; "DISABLE_TESTS flag" start.excludedTaskNames.let { CHECK_TASK_NAME in it || TEST_TASK_NAME in it } -&gt; { "EXCLUDED_TASKS${start.excludedTaskNames}" } else -&gt; null }</ID>
-    <ID>BlankLineBetweenWhenConditions:KmpHierarchyTemplate.kt:when (it.platformType) { KotlinPlatformType.jvm, KotlinPlatformType.common, KotlinPlatformType.androidJvm -&gt; false else -&gt; true }</ID>
-    <ID>BlankLineBetweenWhenConditions:KmpTargetCode.kt:KmpTargetCode.Companion$when (family) { Family.ANDROID -&gt; ANDROID_NATIVE Family.MINGW -&gt; MINGW Family.LINUX -&gt; LINUX Family.OSX -&gt; OSX Family.IOS -&gt; IOS Family.TVOS -&gt; TVOS Family.WATCHOS -&gt; WATCHOS else -&gt; arrayOf() }</ID>
-    <ID>BlankLineBetweenWhenConditions:KmpTargetCode.kt:when { !native -&gt; KotlinSupport.FULL target == null || target in KonanTarget.deprecatedTargets &amp;&amp; target !in KonanTarget.toleratedDeprecatedTargets -&gt; KotlinSupport.UNSUPPORTED target in KonanTarget.deprecatedTargets -&gt; KotlinSupport.DEPRECATED else -&gt; KotlinSupport.FULL }</ID>
-    <ID>BlankLineBetweenWhenConditions:ParseJvmApiDump.kt:when (arrayLevels) { 0 -&gt; descriptorTypeFromNameConvert(name, javaName, isArray = false) else -&gt; "[".repeat(arrayLevels) + descriptorTypeFromNameConvert( name = name.substring(0, i + 2), javaName = javaName, isArray = true, ) }</ID>
-    <ID>BlankLineBetweenWhenConditions:ParseJvmApiDump.kt:when (name) { "boolean" -&gt; if (isArray || !javaName) "Z" else name "byte" -&gt; if (isArray || !javaName) "B" else name "char" -&gt; if (isArray || !javaName) "C" else name "short" -&gt; if (isArray || !javaName) "S" else name "int" -&gt; if (isArray || !javaName) "I" else name "long" -&gt; if (isArray || !javaName) "J" else name "float" -&gt; if (isArray || !javaName) "F" else name "double" -&gt; if (isArray || !javaName) "D" else name "void", "" -&gt; if (isArray || !javaName) "V" else name else -&gt; { val prefix = if (isArray || !javaName) "L" else "" val n = if (javaName) name else name.replace('.', '/') val suffix = if (isArray || !javaName) ";" else "" "$prefix$n$suffix" } }</ID>
-    <ID>BlankLineBetweenWhenConditions:RegisterShrinkerTask.kt:when (version) { null -&gt; version = prev else -&gt; { if (version != prev) { project.logger.l( "Override $shrinker version by libs.versions.toml " + "to $version from $prev", ) } coords = "${parts[0]}:${parts[1]}:$version" } }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupDetekt.kt:when { DETEKT2_IDS.any(pluginManager::hasPlugin) -&gt; true to "applied by the module" DETEKT1_IDS.any(pluginManager::hasPlugin) -&gt; false to "applied by the module" AgpVersion.current(this)?.let { it &lt; DETEKT2_MIN_AGP } == true -&gt; false to "Detekt 2 needs AGP $DETEKT2_MIN_AGP or newer" parseDetektLangVersion(conf.kotlinConfig.coreLibs) &gt;= DETEKT2_MIN_STDLIB -&gt; { conf.ctx.buildEndReport.hintOnDetekt2Failure(this) true to "stdlib ${conf.kotlinConfig.coreLibs}: Detekt 1 can't read stdlib " + "$DETEKT2_MIN_STDLIB_TEXT+, so its type-resolved rules would go silent" } else -&gt; false to "stdlib ${conf.kotlinConfig.coreLibs} is readable by Detekt 1" }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupJvmCompatibility.kt:when (this) { is KotlinJvmAndroidCompilation -&gt; compileJavaTaskProvider is KotlinWithJavaCompilation&lt;*, *&gt; -&gt; compileJavaTaskProvider // nullable for Kotlin-only JVM target in KMP-module is KotlinJvmCompilation -&gt; compileJavaTaskProvider else -&gt; null }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupKmpAndroidExtension.kt:when (val v = conf.androidCompileSdk) { is Int -&gt; compileSdk = v is String -&gt; compileSdkPreview = v else -&gt; conf.project.logger.e( "Unsupported `androidCompileSdk` type ${v::class.simpleName}; " + "expected Int or String preview. Ignored.", ) }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupKmpAndroidExtension.kt:when (val v = conf.androidMinSdk) { is Int -&gt; minSdk = v is String -&gt; minSdkPreview = v else -&gt; conf.project.logger.e( "Unsupported `androidMinSdk` type ${v::class.simpleName}; " + "expected Int or String preview. Ignored.", ) }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupPublication.kt:when { !isSigningEnabled -&gt; null else -&gt; tasks.withType&lt;Sign&gt; { // logger.v("setup signing task '$name' ('$path')") jarTasks.forEach { mustRunAfter(it) } } }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupTestsReport.kt:when { platform.equals("watchos", ignoreCase = true) -&gt; Family.WATCHOS platform.equals("tvos", ignoreCase = true) -&gt; Family.TVOS platform.equals("ios", ignoreCase = true) -&gt; Family.IOS platform.equals("darwin", ignoreCase = true) || platform.equals("apple", ignoreCase = true) || platform.equals("macos", ignoreCase = true) -&gt; Family.OSX platform.equals("android", ignoreCase = true) -&gt; Family.ANDROID platform.equals("linux", ignoreCase = true) -&gt; Family.LINUX platform.equals("mingw", ignoreCase = true) || platform.equals("win", ignoreCase = true) || platform.equals("windows", ignoreCase = true) -&gt; Family.MINGW else -&gt; throw IllegalArgumentException("Unsupported family: $platform") }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupTestsReport.kt:when { testsDisabled -&gt; null else -&gt; try { project.gradle.sharedServices.registerIfAbsent( TestReportService.NAME, TestReportService::class.java, ) { // TODO: Support Gradle before 8.0 (set service parameter and usesService) ? } } catch (e: Throwable) { project.logger.e("Failed to register TestReportService: $e", e) null } }</ID>
-    <ID>BlankLineBetweenWhenConditions:SetupVanniktechPublication.kt:when { mode == ConfigurationType.GRADLE_PLUGIN || plugins.hasPlugin(GRADLE_PLUGIN_PUBLISH_PLUGIN_ID) -&gt; configure(GradlePublishPlugin()) mode == ConfigurationType.KOTLIN_JVM || plugins.hasPlugin(KOTLIN_JVM_PLUGIN_ID) -&gt; setupVanniktechKotlinJvmPublication(p, config, conf) plugins.hasPlugin("java-gradle-plugin") -&gt; configure(GradlePlugin(vanniktechJavaDocOption(p, config, conf))) plugins.hasPlugin("java-library") || plugins.hasPlugin("java") -&gt; configure(JavaLibrary(vanniktechJavaDocOption(p, config, conf))) plugins.hasPlugin("java-platform") -&gt; configure(JavaPlatform()) plugins.hasPlugin("version-catalog") -&gt; configure(VersionCatalog()) else -&gt; p.logger.w("No compatible plugin found in project ${p.path} for publishing") }</ID>
-    <ID>BlankLineBetweenWhenConditions:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$when { !it.startsWith('"') -&gt; it // Required for R8 else -&gt; it.trim('"').replace("\\\\", "\\") }</ID>
-    <ID>BlankLineBetweenWhenConditions:ShrinkerTestBase.kt:ShrinkerTestBase$when { !addNoArgConstructorForR8Compat -&gt; expect // R8 compat always keeps no-argument constructor for kept classes! else -&gt; addNoArgConstructorsForR8Compat(expect) }</ID>
-    <ID>BlankLineBetweenWhenConditions:TestReportResult.kt:TestReportResult.Companion$when { !hasKmpTarget -&gt; null else -&gt; name.substringAfterLast('[', "") .trimEnd(']') .takeIf { it.isNotEmpty() } }</ID>
-    <ID>BlankLineBetweenWhenConditions:VerifyApiWithAsm.kt:VerifierClassVisitor$when (superName) { null, OBJECT_CLASS -&gt; interfaces?.asList() else -&gt; when { interfaces.isNullOrEmpty() -&gt; listOf(superName) else -&gt; MutableList(interfaces.size + 1) { if (it == 0) superName else interfaces[it - 1] } } }</ID>
-    <ID>BlankLineBetweenWhenConditions:VerifyApiWithAsm.kt:VerifierClassVisitor$when { interfaces.isNullOrEmpty() -&gt; listOf(superName) else -&gt; MutableList(interfaces.size + 1) { if (it == 0) superName else interfaces[it - 1] } }</ID>
-    <ID>BlankLineBetweenWhenConditions:VerifyApiWithReflection.kt:when (member) { is FieldSignature -&gt; verifyField(clazz, name, returnType, className, member) is MethodSignature -&gt; when (name) { "&lt;init&gt;" -&gt; verifyConstructor(declaredConstructors, className, member) else -&gt; verifyMethod(declaredMethods, name, returnType, className, member) } }</ID>
-    <ID>BlankLineBetweenWhenConditions:VerifyApiWithReflection.kt:when (methods.size) { 1 -&gt; methods.single() else -&gt; methods.firstOrNull { it.returnType.name == returnType } }</ID>
-    <ID>BlankLineBetweenWhenConditions:VerifyApiWithReflection.kt:when { methods.isNullOrEmpty() -&gt; null else -&gt; when (methods.size) { 1 -&gt; methods.single() else -&gt; methods.firstOrNull { it.returnType.name == returnType } } }</ID>
-    <ID>ClassSignature:ContainerContext.kt:ContainerContext</ID>
-    <ID>ClassSignature:ContainerImpl.kt:ContainerImpl : ContainerNamed</ID>
-    <ID>ClassSignature:CustomTypeContainer.kt:CustomTypeContainer&lt;T&gt; : ContainerImpl</ID>
-    <ID>ClassSignature:FluxoKmpConfContext.kt:FluxoKmpConfContext</ID>
-    <ID>ClassSignature:GraphNode.kt:GraphNode : RenderableNode</ID>
-    <ID>ClassSignature:JarState.kt:JarState : Serializable</ID>
-    <ID>ClassSignature:JvmFilesProvider.kt:JvmFilesProvider$FromGradleSourceSet : GradleJvmFilesProvider</ID>
-    <ID>ClassSignature:KmpConfigurationContainerDslImpl.kt:KmpConfigurationContainerDslImpl : KmpConfigurationContainerDslConfigureConfigureConfigureConfigureConfigureConfigureConfigureConfigureConfigureConfigureConfigure</ID>
-    <ID>ClassSignature:KmpTargetContainerImpl.kt:KmpTargetContainerImpl&lt;T : KotlinTarget&gt; : ContainerImplKmpTargetContainer</ID>
-    <ID>ClassSignature:NodeGraphsRenderer.kt:NodeGraphsRenderer$LegendRenderer</ID>
-    <ID>ClassSignature:RenderableNode.kt:RenderableNode : NamedComparable</ID>
-    <ID>ClassSignature:ShrinkerVerificationTestTask.kt:ShrinkerVerificationTestTask$ShrinkerVerificationTest : TestExecuter</ID>
-    <ID>ClassSignature:ShrinkerVerifier.kt:ShrinkerVerifier : ApiVerifierAutoCloseable</ID>
-    <ID>ClassSignature:SimpleNodeRenderer.kt:SimpleNodeRenderer : NodeRenderer</ID>
-    <ID>ClassSignature:TargetAndroidContainer.kt:TargetAndroidContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer : KmpTargetContainerImplAndroidNativeAndroidNativeTarget</ID>
-    <ID>ClassSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetAppleIosContainer.kt:TargetAppleIosContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetAppleIosContainer.kt:TargetAppleIosContainer&lt;T : KNT&gt; : KmpTargetContainerImplIosAppleIosTarget</ID>
-    <ID>ClassSignature:TargetAppleMacosContainer.kt:TargetAppleMacosContainer : KmpTargetContainerImplMacosAppleMacosTarget</ID>
-    <ID>ClassSignature:TargetAppleMacosContainer.kt:TargetAppleMacosContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetAppleTvosContainer.kt:TargetAppleTvosContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetAppleWatchosContainer.kt:TargetAppleWatchosContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetJsContainer.kt:TargetJsContainer : KmpTargetContainerImplCommonJsJsTarget</ID>
-    <ID>ClassSignature:TargetJsContainer.kt:TargetJsContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetJvmContainer.kt:TargetJvmContainer : KmpTargetContainerImplCommonJvmJvmTarget</ID>
-    <ID>ClassSignature:TargetJvmContainer.kt:TargetJvmContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetLinuxContainer.kt:TargetLinuxContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetLinuxContainer.kt:TargetLinuxContainer&lt;T : KNT&gt; : KmpTargetContainerImplLinuxLinuxTarget</ID>
-    <ID>ClassSignature:TargetMingwContainer.kt:TargetMingwContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TargetMingwContainer.kt:TargetMingwContainer&lt;T : KNT&gt; : KmpTargetContainerImplMingwMingwTarget</ID>
-    <ID>ClassSignature:TargetWasmContainer.kt:TargetWasmContainer$Configure : ConfigureContainerHolderAware</ID>
-    <ID>ClassSignature:TomlResultCatalog.kt:TomlResultCatalog</ID>
-    <ID>ClassSignature:VerifyApiWithAsm.kt:VerifierClassVisitor : ClassVisitorApiVerifier</ID>
+    <ID>ArgumentListWrapping:AbstractShrinkerTask.kt:AbstractShrinkerTask$external</ID>
+    <ID>ArgumentListWrapping:AbstractShrinkerTask.kt:AbstractShrinkerTask$javaHome</ID>
+    <ID>ArgumentListWrapping:AbstractShrinkerTask.kt:AbstractShrinkerTask$outJars</ID>
+    <ID>ArgumentListWrapping:AbstractShrinkerTask.kt:AbstractShrinkerTask$reportsDir</ID>
+    <ID>BlankLineBetweenWhenConditions:FluxoKmpConfContext.kt:FluxoKmpConfContext$ </ID>
+    <ID>BlankLineBetweenWhenConditions:KmpHierarchyTemplate.kt: </ID>
+    <ID>BlankLineBetweenWhenConditions:KmpTargetCode.kt:KmpTargetCode.Companion$ </ID>
+    <ID>BlankLineBetweenWhenConditions:ParseJvmApiDump.kt: </ID>
+    <ID>BlankLineBetweenWhenConditions:RegisterShrinkerTask.kt: </ID>
+    <ID>BlankLineBetweenWhenConditions:SetupJvmCompatibility.kt: </ID>
+    <ID>BlankLineBetweenWhenConditions:SetupKmpAndroidExtension.kt: </ID>
+    <ID>BlankLineBetweenWhenConditions:SetupPublication.kt: </ID>
+    <ID>BlankLineBetweenWhenConditions:SetupTestsReport.kt: </ID>
+    <ID>BlankLineBetweenWhenConditions:SetupVanniktechPublication.kt: </ID>
+    <ID>BlankLineBetweenWhenConditions:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$ </ID>
+    <ID>BlankLineBetweenWhenConditions:ShrinkerTestBase.kt:ShrinkerTestBase$ </ID>
+    <ID>BlankLineBetweenWhenConditions:TestReportResult.kt:TestReportResult.Companion$ </ID>
+    <ID>BlankLineBetweenWhenConditions:VerifyApiWithAsm.kt:VerifierClassVisitor$ </ID>
+    <ID>BlankLineBetweenWhenConditions:VerifyApiWithReflection.kt: </ID>
+    <ID>ClassSignature:ContainerContext.kt:ContainerContext$ </ID>
+    <ID>ClassSignature:ContainerContext.kt:ContainerContext$val</ID>
+    <ID>ClassSignature:ContainerImpl.kt:ContainerImpl$ </ID>
+    <ID>ClassSignature:ContainerImpl.kt:ContainerImpl$Named</ID>
+    <ID>ClassSignature:ContainerImpl.kt:ContainerImpl$val</ID>
+    <ID>ClassSignature:CustomTypeContainer.kt:CustomTypeContainer$ </ID>
+    <ID>ClassSignature:CustomTypeContainer.kt:CustomTypeContainer$ContainerImpl</ID>
+    <ID>ClassSignature:CustomTypeContainer.kt:CustomTypeContainer$context</ID>
+    <ID>ClassSignature:CustomTypeContainer.kt:CustomTypeContainer$private</ID>
+    <ID>ClassSignature:FluxoKmpConfContext.kt:FluxoKmpConfContext$ </ID>
+    <ID>ClassSignature:FluxoKmpConfContext.kt:FluxoKmpConfContext$val</ID>
+    <ID>ClassSignature:GraphNode.kt:GraphNode$ </ID>
+    <ID>ClassSignature:GraphNode.kt:GraphNode$RenderableNode</ID>
+    <ID>ClassSignature:GraphNode.kt:GraphNode$override</ID>
+    <ID>ClassSignature:GraphNode.kt:GraphNode$private</ID>
+    <ID>ClassSignature:JarState.kt:JarState$ </ID>
+    <ID>ClassSignature:JarState.kt:JarState$Serializable</ID>
+    <ID>ClassSignature:JarState.kt:JarState$private</ID>
+    <ID>ClassSignature:JvmFilesProvider.kt:JvmFilesProvider.FromGradleSourceSet$GradleJvmFilesProvider</ID>
+    <ID>ClassSignature:KmpTargetContainerImpl.kt:KmpTargetContainerImpl$KmpTargetContainer</ID>
+    <ID>ClassSignature:NodeGraphsRenderer.kt:NodeGraphsRenderer.LegendRenderer$ </ID>
+    <ID>ClassSignature:NodeGraphsRenderer.kt:NodeGraphsRenderer.LegendRenderer$private</ID>
+    <ID>ClassSignature:RenderableNode.kt:RenderableNode$Comparable</ID>
+    <ID>ClassSignature:RenderableNode.kt:RenderableNode$Named</ID>
+    <ID>ClassSignature:ShrinkerVerificationTestTask.kt:ShrinkerVerificationTestTask.ShrinkerVerificationTest$ </ID>
+    <ID>ClassSignature:ShrinkerVerificationTestTask.kt:ShrinkerVerificationTestTask.ShrinkerVerificationTest$TestExecuter</ID>
+    <ID>ClassSignature:ShrinkerVerificationTestTask.kt:ShrinkerVerificationTestTask.ShrinkerVerificationTest$private</ID>
+    <ID>ClassSignature:ShrinkerVerifier.kt:ShrinkerVerifier$AutoCloseable</ID>
+    <ID>ClassSignature:SimpleNodeRenderer.kt:SimpleNodeRenderer$ </ID>
+    <ID>ClassSignature:SimpleNodeRenderer.kt:SimpleNodeRenderer$private</ID>
+    <ID>ClassSignature:TargetAndroidContainer.kt:TargetAndroidContainer.Configure$AndroidTarget</ID>
+    <ID>ClassSignature:TargetAndroidContainer.kt:TargetAndroidContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer$ </ID>
+    <ID>ClassSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer$context</ID>
+    <ID>ClassSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer$name</ID>
+    <ID>ClassSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.Configure$AndroidNativeTarget</ID>
+    <ID>ClassSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetAppleIosContainer.kt:TargetAppleIosContainer$ </ID>
+    <ID>ClassSignature:TargetAppleIosContainer.kt:TargetAppleIosContainer$context</ID>
+    <ID>ClassSignature:TargetAppleIosContainer.kt:TargetAppleIosContainer$name</ID>
+    <ID>ClassSignature:TargetAppleIosContainer.kt:TargetAppleIosContainer.Configure$AppleIosTarget</ID>
+    <ID>ClassSignature:TargetAppleIosContainer.kt:TargetAppleIosContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetAppleMacosContainer.kt:TargetAppleMacosContainer$ </ID>
+    <ID>ClassSignature:TargetAppleMacosContainer.kt:TargetAppleMacosContainer$context</ID>
+    <ID>ClassSignature:TargetAppleMacosContainer.kt:TargetAppleMacosContainer$name</ID>
+    <ID>ClassSignature:TargetAppleMacosContainer.kt:TargetAppleMacosContainer.Configure$AppleMacosTarget</ID>
+    <ID>ClassSignature:TargetAppleMacosContainer.kt:TargetAppleMacosContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetAppleTvosContainer.kt:TargetAppleTvosContainer.Configure$AppleTvosTarget</ID>
+    <ID>ClassSignature:TargetAppleTvosContainer.kt:TargetAppleTvosContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetAppleWatchosContainer.kt:TargetAppleWatchosContainer.Configure$AppleWatchosTarget</ID>
+    <ID>ClassSignature:TargetAppleWatchosContainer.kt:TargetAppleWatchosContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetJsContainer.kt:TargetJsContainer$ </ID>
+    <ID>ClassSignature:TargetJsContainer.kt:TargetJsContainer$context</ID>
+    <ID>ClassSignature:TargetJsContainer.kt:TargetJsContainer$name</ID>
+    <ID>ClassSignature:TargetJsContainer.kt:TargetJsContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetJsContainer.kt:TargetJsContainer.Configure$JsTarget</ID>
+    <ID>ClassSignature:TargetJvmContainer.kt:TargetJvmContainer$ </ID>
+    <ID>ClassSignature:TargetJvmContainer.kt:TargetJvmContainer$context</ID>
+    <ID>ClassSignature:TargetJvmContainer.kt:TargetJvmContainer$name</ID>
+    <ID>ClassSignature:TargetJvmContainer.kt:TargetJvmContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetJvmContainer.kt:TargetJvmContainer.Configure$JvmTarget</ID>
+    <ID>ClassSignature:TargetLinuxContainer.kt:TargetLinuxContainer$ </ID>
+    <ID>ClassSignature:TargetLinuxContainer.kt:TargetLinuxContainer$context</ID>
+    <ID>ClassSignature:TargetLinuxContainer.kt:TargetLinuxContainer$name</ID>
+    <ID>ClassSignature:TargetLinuxContainer.kt:TargetLinuxContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetLinuxContainer.kt:TargetLinuxContainer.Configure$LinuxTarget</ID>
+    <ID>ClassSignature:TargetMingwContainer.kt:TargetMingwContainer$ </ID>
+    <ID>ClassSignature:TargetMingwContainer.kt:TargetMingwContainer$context</ID>
+    <ID>ClassSignature:TargetMingwContainer.kt:TargetMingwContainer$name</ID>
+    <ID>ClassSignature:TargetMingwContainer.kt:TargetMingwContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetMingwContainer.kt:TargetMingwContainer.Configure$MingwTarget</ID>
+    <ID>ClassSignature:TargetWasmContainer.kt:TargetWasmContainer.Configure$ContainerHolderAware</ID>
+    <ID>ClassSignature:TargetWasmContainer.kt:TargetWasmContainer.Configure$WasmTarget</ID>
+    <ID>ClassSignature:TomlResultCatalog.kt:TomlResultCatalog$ </ID>
+    <ID>ClassSignature:TomlResultCatalog.kt:TomlResultCatalog$project</ID>
+    <ID>ClassSignature:TomlResultCatalog.kt:TomlResultCatalog$toml</ID>
+    <ID>ClassSignature:VerifyApiWithAsm.kt:VerifierClassVisitor$ApiVerifier</ID>
     <ID>CompilerDiagnostics:SetupKotlinCompatibility.kt:this as? AbstractKotlinSourceSet</ID>
     <ID>CyclomaticComplexMethod:AbstractShrinkerTask.kt:AbstractShrinkerTask$@Suppress("LongMethod") private fun writeRootConfiguration</ID>
     <ID>CyclomaticComplexMethod:SetupDetekt.kt:@Suppress("LongMethod") internal fun Project.setupDetekt</ID>
     <ID>CyclomaticComplexMethod:SetupFinalizeAndroidDsl.kt:internal fun Project.setupFinalizeAndroidDsl</ID>
     <ID>CyclomaticComplexMethod:SetupKotlinOptions.kt:@Suppress("LongParameterList", "ComplexMethod", "LongMethod") internal fun KotlinCommonCompilerOptions.setupKotlinOptions</ID>
-    <ID>EnumWrapping:ExternalToolRunner.kt:ExternalToolRunner$LogToConsole</ID>
-    <ID>EnumWrapping:KmpTargetCode.kt:KmpTargetCode</ID>
+    <ID>EnumWrapping:ExternalToolRunner.kt:ExternalToolRunner.LogToConsole.Never$Never</ID>
+    <ID>EnumWrapping:ExternalToolRunner.kt:ExternalToolRunner.LogToConsole.OnlyWhenVerbose$OnlyWhenVerbose</ID>
     <ID>ForbiddenPublicDataClass:FluxoPublicationConfig.kt:FluxoPublicationConfig</ID>
-    <ID>FunctionExpressionBody:AbstractShrinkerTask.kt:AbstractShrinkerTask${ return arrayListOf&lt;String&gt;().apply { if (external) { maxHeapSize.orNull?.let { add("-Xmx:$it") } maxStackSize.orNull?.takeIf(String::isNotBlank)?.let { add("-Xss$it") } if (vmOptions.get()) { // FIXME: Benchmark and adjust best options for R8/ProGuard. add("-XX:+TieredCompilation") } cliArg( "-cp", toolJars.joinToString(File.pathSeparator) { it.normalizedPath() }, ) } when (checkNotNull(shrinker.get())) { ProGuard -&gt; { /** * @see proguard.ProGuard * @see proguard.ProGuard.main */ add("proguard.ProGuard") cliArg("-include", rootConfigurationFile, base = workDir) } R8 -&gt; { // R8 is not command line compatible with ProGuard // https://r8.googlesource.com/r8/#running-r8 /** * @see com.android.tools.r8.R8 * @see com.android.builder.dexing.runR8 */ add("com.android.tools.r8.R8") add("--release") // (default) vs --debug add("--classfile") // vs --dex (default) cliArg("--lib", javaHome) cliArg("--output", outJars.first(), base = workDir) // Only for DEX output // androidMinSdk.orNull?.let { cliArg("--min-api", it) } cliArg("--pg-conf", rootConfigurationFile, base = workDir) // Output the collective configuration to &lt;file&gt;. cliArg("--pg-conf-output", getFinalConfigFile(reportsDir, base = workDir)) cliArg("--pg-map-output", getMappingFile(base = workDir)) // Force disable minification of names. cliArg("--no-minification", dontobfuscate.orNull == true) // Force disable tree shaking of unreachable classes. cliArg("--no-tree-shaking", dontoptimize.orNull == true) // Compile with R8 in Proguard compatibility mode. // Opposite of non-compat mode, also called "full mode". // 'android.enableR8.fullMode' controls it for android builds. // https://r8.googlesource.com/r8/+/refs/heads/main/compatibility-faq.md#r8-full-mode cliArg("--pg-compat", r8Compat) } } } }</ID>
-    <ID>FunctionExpressionBody:ApiVerifier.kt:{ return require( value = expected == actual, expected = expected, actual = actual, lazyMessage = lazyMessage, ) }</ID>
-    <ID>FunctionExpressionBody:CliArgUtils.kt:{ return isEmpty() || any { it.isWhitespace() || when (it) { '*', '?', '[', ']', '(', ')', '$', '|', '\\', ';', '&amp;', '"', '\'' -&gt; true else -&gt; false } } }</ID>
-    <ID>FunctionExpressionBody:ContainerImpl.kt:ContainerImpl${ return this === other || other is ContainerImpl &amp;&amp; name == other.name }</ID>
-    <ID>FunctionExpressionBody:DomainObjectUtils.kt:{ return if (has(name)) named(name) else null }</ID>
-    <ID>FunctionExpressionBody:ExtensionUtils.kt:{ return try { extensions.findByType(clazz().java) != null } catch (_: NoClassDefFoundError) { false } }</ID>
-    <ID>FunctionExpressionBody:ExtensionUtils.kt:{ return try { uncheckedCast(findByType(clazz().java)) } catch (_: NoClassDefFoundError) { null } }</ID>
-    <ID>FunctionExpressionBody:FluxoCache.kt:FluxoCache${ return cache.computeIfAbsent(SerializedKey(key)) { logger?.d( "Allocating an additional ClassLoader for key={} Cache.size was {}", key, cache.size, ) URLClassLoader(state.jarUrls(), javaClass.classLoader) } }</ID>
-    <ID>FunctionExpressionBody:FluxoConfigurationExtensionPublicationImpl.kt:FluxoConfigurationExtensionPublicationImpl${ return projectName ?: project.rootProject.name.let { when { it.length &lt;= 1 -&gt; it.uppercase() else -&gt; it[0].uppercase() + it.substring(1) } } }</ID>
-    <ID>FunctionExpressionBody:FluxoKmpConfContext.kt:FluxoKmpConfContext.Companion${ return target.extensions.create(NAME, FluxoKmpConfContext::class.java, target) }</ID>
-    <ID>FunctionExpressionBody:GraphNode.kt:GraphNode${ return this === other || id == (other as? GraphNode)?.id }</ID>
-    <ID>FunctionExpressionBody:InternalTaskUtils.kt:{ return name.contains("Test", ignoreCase = true) }</ID>
-    <ID>FunctionExpressionBody:InternalUtils.kt:{ return TRUE_VALUES.any { it.equals(this, ignoreCase = true) } }</ID>
-    <ID>FunctionExpressionBody:InternalUtils.kt:{ return envVarValue(name) != null || stringPropValue(name).tryAsBoolean() }</ID>
-    <ID>FunctionExpressionBody:InternalUtils.kt:{ return envVarValue(name)?.takeIf { it.isNotEmpty() } ?: stringPropValue(name)?.takeIf { it.isNotEmpty() } }</ID>
-    <ID>FunctionExpressionBody:InternalUtils.kt:{ return providers.environmentVariable(name).orNull ?: System.getProperty(name) }</ID>
-    <ID>FunctionExpressionBody:KmpTargetCode.kt:KmpTargetCode.Companion${ return when (family) { Family.ANDROID -&gt; ANDROID_NATIVE Family.MINGW -&gt; MINGW Family.LINUX -&gt; LINUX Family.OSX -&gt; OSX Family.IOS -&gt; IOS Family.TVOS -&gt; TVOS Family.WATCHOS -&gt; WATCHOS else -&gt; arrayOf() } }</ID>
-    <ID>FunctionExpressionBody:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask${ return if (showOnlyTests) isTest else showTests || !isTest }</ID>
-    <ID>FunctionExpressionBody:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel${ return map.getOrPut(name) { val node = KotlinSourceSetGraphNode(name) fillNode(node, s) node } }</ID>
-    <ID>FunctionExpressionBody:LoadAndApplyPluginIfNotApplied.kt:{ return SEPARATOR.matcher(name).replaceAll(".") }</ID>
-    <ID>FunctionExpressionBody:MultiplatformSourceSetUtils.kt:{ return targets.mapNotNullTo(LinkedHashSet()) { when (it.platformType) { KotlinPlatformType.common -&gt; null else -&gt; bundleFor(it) } } }</ID>
-    <ID>FunctionExpressionBody:ParseJvmApiDump.kt:{ return this[clazz]?.also { check(it.modifiers == modifiers) { "Unexpected modifiers for $clazz: ${it.modifiers} != $modifiers" + "\n\t$line" + "\n\t$it" } check(it.type == type) { "Unexpected type for $clazz: ${it.type} != $type" + "\n\t$line" + "\n\t$it" } check(it.parents == parents) { "Unexpected parents for $clazz: ${it.parents} != $parents" + "\n\t$line" + "\n\t$it" } } ?: ClassSignature(clazz, type, modifiers, parents).also { this[clazz] = it } }</ID>
-    <ID>FunctionExpressionBody:ParseJvmApiDump.kt:{ return when (name) { "boolean" -&gt; if (isArray || !javaName) "Z" else name "byte" -&gt; if (isArray || !javaName) "B" else name "char" -&gt; if (isArray || !javaName) "C" else name "short" -&gt; if (isArray || !javaName) "S" else name "int" -&gt; if (isArray || !javaName) "I" else name "long" -&gt; if (isArray || !javaName) "J" else name "float" -&gt; if (isArray || !javaName) "F" else name "double" -&gt; if (isArray || !javaName) "D" else name "void", "" -&gt; if (isArray || !javaName) "V" else name else -&gt; { val prefix = if (isArray || !javaName) "L" else "" val n = if (javaName) name else name.replace('.', '/') val suffix = if (isArray || !javaName) ";" else "" "$prefix$n$suffix" } } }</ID>
-    <ID>FunctionExpressionBody:SetupJavadoc.kt:{ return tasks.namedOrNull(JAVADOC_TASK_NAME) ?: tasks.registerCompat&lt;Jar&gt;(JAVADOC_TASK_NAME, Jar::configureJavadocTask) }</ID>
-    <ID>FunctionExpressionBody:SetupKotlinCompatibility.kt:{ return when { isBlank() -&gt; null equals("last", ignoreCase = true) || equals("latest", ignoreCase = true) || equals("max", ignoreCase = true) || equals("+") -&gt; LATEST_KOTLIN_LANG_VERSION equals("current", ignoreCase = true) || isEmpty() -&gt; KOTLIN_LANG_VERSION else -&gt; KotlinLangVersion.fromVersion(this) } }</ID>
-    <ID>FunctionExpressionBody:ShrinkerKeepRulesFromApiTask.kt:{ return tasks.registerCompat&lt;ShrinkerKeepRulesFromApiTask&gt;(SHRINKER_KEEP_GEN_TASK_NAME) { group = FLUXO_TASK_GROUP description = "Generates shrinker (R8/ProGuard) keep rules from API reports" val project = project val projectDir = project.layout.projectDirectory val apiFiles = project.fileTree(projectDir.dir(API_DIR)).matching { include("**/*.api") } generatedDefinitions.setFrom(apiFiles) outputFile.set(projectDir.file("pg/keep-api-autogenerated.pro")) keepModifier.set(autoGenerateKeepModifier) }.also { bindToApiDumpTasks(task = it) } }</ID>
-    <ID>FunctionExpressionBody:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller${ return tryGetClassForName(clazz)?.also { v = v(it) logger.l("Using $shrinker $v from classpath (bundled)") } }</ID>
-    <ID>FunctionExpressionBody:ShrinkerTestBase.kt:ShrinkerTestBase${ return compileResults.computeIfAbsent("$name::$contents") { val kotlinSource = SourceFile.kotlin( name = name, contents = contents, trimIndent = trimIndent, ) compileCode(kotlinSource, stdout = stdout, verbose = verbose, tempDir = tempDir) } }</ID>
-    <ID>FunctionExpressionBody:SourceSetBundle.kt:SourceSetBundle${ return main == other || test == other || moreTests?.contains(other) == true }</ID>
-    <ID>FunctionSignature:AbstractShrinkerTask.kt:AbstractShrinkerTask$private fun getMappingFile: String</ID>
-    <ID>FunctionSignature:AbstractShrinkerTask.kt:AbstractShrinkerTask$private fun getSeedFile: String</ID>
-    <ID>FunctionSignature:AbstractShrinkerTask.kt:AbstractShrinkerTask$private fun getUsageFile: String</ID>
-    <ID>FunctionSignature:AndroidCompatibilityFixtures.kt:private fun bcvPluginDeclaration: String</ID>
-    <ID>FunctionSignature:BuildEndReport.kt:FailureText$override fun transform: String</ID>
-    <ID>FunctionSignature:CliArgUtils.kt:private fun &lt;T : Any?&gt; defaultToString: (T) -&gt; String</ID>
-    <ID>FunctionSignature:CompatibilityPublicationSupport.kt:internal fun pluginId: String</ID>
-    <ID>FunctionSignature:CompatibilityPublicationSupport.kt:internal fun pluginVersion: String</ID>
-    <ID>FunctionSignature:ComposeCompatibilityFixtures.kt:private fun composeKmpAndroidTargetAssertion: String</ID>
-    <ID>FunctionSignature:DependencyPinningBundle.kt:private fun pinDependencies</ID>
-    <ID>FunctionSignature:DependencyUtils.kt:public fun PluginDependency.toModuleDependency: String</ID>
-    <ID>FunctionSignature:FkcSetupRaw.kt:@JvmName("setupRaw") public fun Project.fkcSetupRaw</ID>
-    <ID>FunctionSignature:FluxoConfigurationExtension.kt:internal fun Project.fluxoConfiguration</ID>
-    <ID>FunctionSignature:FluxoConfigurationExtensionImpl.kt:FluxoConfigurationExtensionImpl$override fun asKmp</ID>
-    <ID>FunctionSignature:FluxoKmpConfContext.kt:FluxoKmpConfContext$fun markProjectInSync: Boolean</ID>
-    <ID>FunctionSignature:JvmFilesProvider.kt:JvmFilesProvider.GradleJvmFilesProvider$override fun jvmCompileFiles: JvmFiles</ID>
-    <ID>FunctionSignature:JvmFilesProvider.kt:JvmFilesProvider.GradleJvmFilesProvider$override fun jvmRuntimeFiles: JvmFiles</ID>
-    <ID>FunctionSignature:JvmFilesProvider.kt:JvmFilesProvider.JarFilterSpec$override fun isSatisfiedBy: Boolean</ID>
-    <ID>FunctionSignature:JvmTarget.kt:JvmTarget.Configure$public fun jvm</ID>
-    <ID>FunctionSignature:KmpConfigurationContainerDsl.kt:KmpConfigurationContainerDsl$public fun allDefaultTargets</ID>
-    <ID>FunctionSignature:KmpConfigurationContainerDslImpl.kt:KmpConfigurationContainerDslImpl$@Suppress("CyclomaticComplexMethod") override fun allDefaultTargets</ID>
-    <ID>FunctionSignature:KotlinConfigSetup.kt:@Suppress("CyclomaticComplexMethod") private fun Logger.logKotlinProjectCompatibility</ID>
-    <ID>FunctionSignature:KotlinJvmTargetCases.kt:private fun Path.mainClassMajor: Int</ID>
-    <ID>FunctionSignature:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$@Suppress("CyclomaticComplexMethod", "NestedBlockDepth") private fun fillNode</ID>
-    <ID>FunctionSignature:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$private fun graphNode: KotlinSourceSetGraphNode</ID>
-    <ID>FunctionSignature:KotlinUtils.kt:internal inline fun &lt;T, reified R, C&gt; C.mapToArray: Array&lt;R&gt;</ID>
-    <ID>FunctionSignature:LifecycleUtils.kt:internal fun Project.addToCheckAndTestDependencies</ID>
-    <ID>FunctionSignature:LoadAndApplyPluginIfNotApplied.kt:private fun ClassLoader.findPluginClassNames: List&lt;String&gt;</ID>
-    <ID>FunctionSignature:MainClassesProvider.kt:internal fun Project.onComposeDesktopApplication</ID>
-    <ID>FunctionSignature:MultiplatformSourceSetUtils.kt:@Suppress("EnumValuesSoftDeprecate") private fun &lt;E&gt; E.nativeSourceSets: Set&lt;SourceSetBundle&gt;</ID>
-    <ID>FunctionSignature:MultiplatformSourceSetUtils.kt:public fun KotlinSourceSetContainer.bundle: PropertyDelegateProvider&lt;Any?, ReadOnlyProperty&lt;Any?, SourceSetBundle&gt;&gt;</ID>
-    <ID>FunctionSignature:NodeGraphsRenderer.kt:NodeGraphsRenderer$private fun renderChildren</ID>
-    <ID>FunctionSignature:OutgoingArtifactJar.kt:private fun PublishArtifact.logRemoved</ID>
-    <ID>FunctionSignature:ParseJvmApiDump.kt:private fun Task.modifiersForClass</ID>
-    <ID>FunctionSignature:RegisterShrinkerTask.kt:internal fun getShrinkerVerifyTaskName: String</ID>
-    <ID>FunctionSignature:SetupArtifactsProcessing.kt:@Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount") internal fun setupArtifactsProcessing</ID>
-    <ID>FunctionSignature:SetupJvmCompatibility.kt:internal fun String.asJvmMajorVersion: Int</ID>
-    <ID>FunctionSignature:SetupPublication.kt:@Suppress("CyclomaticComplexMethod") internal fun MavenPom.setupPublicationPom</ID>
-    <ID>FunctionSignature:SetupPublication.kt:internal fun getIfSigningEnabled: Boolean</ID>
-    <ID>FunctionSignature:SetupPublication.kt:internal fun setupPublication</ID>
-    <ID>FunctionSignature:SetupSpotless.kt:@Suppress("CyclomaticComplexMethod", "LongMethod") internal fun Project.setupSpotless</ID>
-    <ID>FunctionSignature:ShrinkerTestBase.kt:ShrinkerTestBase$private fun ShrinkingResult.actualSeeds: String</ID>
-    <ID>FunctionSignature:ShrinkerTestBase.kt:ShrinkerTestBase$private fun String.seeds: String</ID>
-    <ID>FunctionSignature:StringUtils.kt:internal fun String.lowercaseFirstChar: String</ID>
-    <ID>FunctionSignature:StringUtils.kt:internal fun String.uppercaseFirstChar: String</ID>
-    <ID>FunctionSignature:TargetAndroidContainer.kt:TargetAndroidContainer$override fun KotlinMultiplatformExtension.createTarget</ID>
-    <ID>FunctionSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.X64$@Suppress("DEPRECATION") override fun KotlinMultiplatformExtension.createTarget</ID>
-    <ID>FunctionSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.X86$@Suppress("DEPRECATION") override fun KotlinMultiplatformExtension.createTarget</ID>
-    <ID>FunctionSignature:TargetJvmContainer.kt:TargetJvmContainer.Configure$override fun jvm</ID>
-    <ID>FunctionSignature:TestReportService.kt:TestReportService$fun registerTestResult</ID>
-    <ID>FunctionSignature:TomlResultCatalog.kt:TomlResultCatalog$private fun parsePlugins: Map&lt;String, PluginDependency&gt;</ID>
-    <ID>FunctionSignature:VerifyApiWithAsm.kt:internal fun ApiVerifier.verifyApiWithAsm</ID>
-    <ID>FunctionSignature:VerifyApiWithReflection.kt:private fun ApiVerifier.verifyClassType</ID>
-    <ID>FunctionSignature:VersionCatalogUtils.kt:@JvmName("vVararg") @LowPriorityInOverloadResolution internal fun FluxoVersionCatalog.v</ID>
-    <ID>FunctionSignature:VersionCatalogUtils.kt:internal fun FluxoVersionCatalog.v: String?</ID>
+    <ID>FunctionExpressionBody:AbstractShrinkerTask.kt:AbstractShrinkerTask${</ID>
+    <ID>FunctionExpressionBody:ApiVerifier.kt:{</ID>
+    <ID>FunctionExpressionBody:CliArgUtils.kt:{</ID>
+    <ID>FunctionExpressionBody:ContainerImpl.kt:ContainerImpl${</ID>
+    <ID>FunctionExpressionBody:DomainObjectUtils.kt:{</ID>
+    <ID>FunctionExpressionBody:ExtensionUtils.kt:{</ID>
+    <ID>FunctionExpressionBody:FluxoCache.kt:FluxoCache${</ID>
+    <ID>FunctionExpressionBody:FluxoConfigurationExtensionPublicationImpl.kt:FluxoConfigurationExtensionPublicationImpl${</ID>
+    <ID>FunctionExpressionBody:FluxoKmpConfContext.kt:FluxoKmpConfContext.Companion${</ID>
+    <ID>FunctionExpressionBody:GraphNode.kt:GraphNode${</ID>
+    <ID>FunctionExpressionBody:InternalTaskUtils.kt:{</ID>
+    <ID>FunctionExpressionBody:InternalUtils.kt:{</ID>
+    <ID>FunctionExpressionBody:KmpTargetCode.kt:KmpTargetCode.Companion${</ID>
+    <ID>FunctionExpressionBody:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask${</ID>
+    <ID>FunctionExpressionBody:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel${</ID>
+    <ID>FunctionExpressionBody:LoadAndApplyPluginIfNotApplied.kt:{</ID>
+    <ID>FunctionExpressionBody:MultiplatformSourceSetUtils.kt:{</ID>
+    <ID>FunctionExpressionBody:ParseJvmApiDump.kt:{</ID>
+    <ID>FunctionExpressionBody:SetupJavadoc.kt:{</ID>
+    <ID>FunctionExpressionBody:SetupKotlinCompatibility.kt:{</ID>
+    <ID>FunctionExpressionBody:ShrinkerKeepRulesFromApiTask.kt:{</ID>
+    <ID>FunctionExpressionBody:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller${</ID>
+    <ID>FunctionExpressionBody:ShrinkerTestBase.kt:ShrinkerTestBase${</ID>
+    <ID>FunctionExpressionBody:SourceSetBundle.kt:SourceSetBundle${</ID>
+    <ID>FunctionSignature:AbstractShrinkerTask.kt:AbstractShrinkerTask$ </ID>
+    <ID>FunctionSignature:AndroidCompatibilityFixtures.kt: </ID>
+    <ID>FunctionSignature:BuildEndReport.kt:FailureText$ </ID>
+    <ID>FunctionSignature:CliArgUtils.kt: </ID>
+    <ID>FunctionSignature:CompatibilityPublicationSupport.kt: </ID>
+    <ID>FunctionSignature:ComposeCompatibilityFixtures.kt: </ID>
+    <ID>FunctionSignature:DependencyUtils.kt: </ID>
+    <ID>FunctionSignature:FkcSetupRaw.kt: </ID>
+    <ID>FunctionSignature:FkcSetupRaw.kt:config</ID>
+    <ID>FunctionSignature:FluxoConfigurationExtension.kt: </ID>
+    <ID>FunctionSignature:FluxoConfigurationExtension.kt:action</ID>
+    <ID>FunctionSignature:FluxoConfigurationExtensionImpl.kt:FluxoConfigurationExtensionImpl$ </ID>
+    <ID>FunctionSignature:FluxoKmpConfContext.kt:FluxoKmpConfContext$ </ID>
+    <ID>FunctionSignature:JvmFilesProvider.kt:JvmFilesProvider.GradleJvmFilesProvider$ </ID>
+    <ID>FunctionSignature:JvmFilesProvider.kt:JvmFilesProvider.JarFilterSpec$ </ID>
+    <ID>FunctionSignature:JvmTarget.kt:JvmTarget.Configure$ </ID>
+    <ID>FunctionSignature:JvmTarget.kt:JvmTarget.Configure$configure</ID>
+    <ID>FunctionSignature:JvmTarget.kt:JvmTarget.Configure$targetName</ID>
+    <ID>FunctionSignature:KmpConfigurationContainerDsl.kt:KmpConfigurationContainerDsl$apple</ID>
+    <ID>FunctionSignature:KmpConfigurationContainerDsl.kt:KmpConfigurationContainerDsl$js</ID>
+    <ID>FunctionSignature:KmpConfigurationContainerDsl.kt:KmpConfigurationContainerDsl$linux</ID>
+    <ID>FunctionSignature:KotlinJvmTargetCases.kt: </ID>
+    <ID>FunctionSignature:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$ </ID>
+    <ID>FunctionSignature:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$name</ID>
+    <ID>FunctionSignature:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$node</ID>
+    <ID>FunctionSignature:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$s</ID>
+    <ID>FunctionSignature:KotlinUtils.kt: </ID>
+    <ID>FunctionSignature:KotlinUtils.kt:)</ID>
+    <ID>FunctionSignature:KotlinUtils.kt:transform</ID>
+    <ID>FunctionSignature:LifecycleUtils.kt: </ID>
+    <ID>FunctionSignature:LifecycleUtils.kt:checkOnly</ID>
+    <ID>FunctionSignature:LifecycleUtils.kt:path</ID>
+    <ID>FunctionSignature:LoadAndApplyPluginIfNotApplied.kt: </ID>
+    <ID>FunctionSignature:LoadAndApplyPluginIfNotApplied.kt:logger</ID>
+    <ID>FunctionSignature:LoadAndApplyPluginIfNotApplied.kt:pluginId</ID>
+    <ID>FunctionSignature:LoadAndApplyPluginIfNotApplied.kt:sequence</ID>
+    <ID>FunctionSignature:MainClassesProvider.kt: </ID>
+    <ID>FunctionSignature:MainClassesProvider.kt:action</ID>
+    <ID>FunctionSignature:MultiplatformSourceSetUtils.kt: </ID>
+    <ID>FunctionSignature:MultiplatformSourceSetUtils.kt:)</ID>
+    <ID>FunctionSignature:MultiplatformSourceSetUtils.kt:vararg</ID>
+    <ID>FunctionSignature:NodeGraphsRenderer.kt:NodeGraphsRenderer$ </ID>
+    <ID>FunctionSignature:NodeGraphsRenderer.kt:NodeGraphsRenderer$parent</ID>
+    <ID>FunctionSignature:NodeGraphsRenderer.kt:NodeGraphsRenderer$visited</ID>
+    <ID>FunctionSignature:OutgoingArtifactJar.kt: </ID>
+    <ID>FunctionSignature:OutgoingArtifactJar.kt:confName</ID>
+    <ID>FunctionSignature:OutgoingArtifactJar.kt:logger</ID>
+    <ID>FunctionSignature:OutgoingArtifactJar.kt:projectDir</ID>
+    <ID>FunctionSignature:ParseJvmApiDump.kt: </ID>
+    <ID>FunctionSignature:RegisterShrinkerTask.kt: </ID>
+    <ID>FunctionSignature:SetupArtifactsProcessing.kt: </ID>
+    <ID>FunctionSignature:SetupArtifactsProcessing.kt:conf</ID>
+    <ID>FunctionSignature:SetupJvmCompatibility.kt: </ID>
+    <ID>FunctionSignature:SetupPublication.kt: </ID>
+    <ID>FunctionSignature:SetupPublication.kt:conf</ID>
+    <ID>FunctionSignature:SetupPublication.kt:config</ID>
+    <ID>FunctionSignature:SetupPublication.kt:project</ID>
+    <ID>FunctionSignature:SetupSpotless.kt: </ID>
+    <ID>FunctionSignature:SetupSpotless.kt:ctx</ID>
+    <ID>FunctionSignature:SetupSpotless.kt:enableDiktat</ID>
+    <ID>FunctionSignature:ShrinkerTestBase.kt:ShrinkerTestBase$ </ID>
+    <ID>FunctionSignature:ShrinkerTestBase.kt:ShrinkerTestBase$r8</ID>
+    <ID>FunctionSignature:ShrinkerTestBase.kt:ShrinkerTestBase$sort</ID>
+    <ID>FunctionSignature:StringUtils.kt: </ID>
+    <ID>FunctionSignature:TargetAndroidContainer.kt:TargetAndroidContainer$ </ID>
+    <ID>FunctionSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.X64$ </ID>
+    <ID>FunctionSignature:TargetAndroidNativeContainer.kt:TargetAndroidNativeContainer.X86$ </ID>
+    <ID>FunctionSignature:TargetJvmContainer.kt:TargetJvmContainer.Configure$ </ID>
+    <ID>FunctionSignature:TargetJvmContainer.kt:TargetJvmContainer.Configure$configure</ID>
+    <ID>FunctionSignature:TargetJvmContainer.kt:TargetJvmContainer.Configure$targetName</ID>
+    <ID>FunctionSignature:TestReportService.kt:TestReportService$ </ID>
+    <ID>FunctionSignature:TestReportService.kt:TestReportService$logger</ID>
+    <ID>FunctionSignature:TestReportService.kt:TestReportService$result</ID>
+    <ID>FunctionSignature:TomlResultCatalog.kt:TomlResultCatalog$ </ID>
+    <ID>FunctionSignature:TomlResultCatalog.kt:TomlResultCatalog$logger</ID>
+    <ID>FunctionSignature:TomlResultCatalog.kt:TomlResultCatalog$table</ID>
+    <ID>FunctionSignature:VerifyApiWithAsm.kt: </ID>
+    <ID>FunctionSignature:VerifyApiWithAsm.kt:jar</ID>
+    <ID>FunctionSignature:VerifyApiWithAsm.kt:signature</ID>
+    <ID>FunctionSignature:VerifyApiWithReflection.kt: </ID>
+    <ID>FunctionSignature:VerifyApiWithReflection.kt:className</ID>
+    <ID>FunctionSignature:VerifyApiWithReflection.kt:classType</ID>
+    <ID>FunctionSignature:VerifyApiWithReflection.kt:clazz</ID>
+    <ID>FunctionSignature:VersionCatalogUtils.kt: </ID>
+    <ID>FunctionSignature:VersionCatalogUtils.kt:alias</ID>
+    <ID>FunctionSignature:VersionCatalogUtils.kt:allowFallback</ID>
+    <ID>FunctionSignature:VersionCatalogUtils.kt:v</ID>
+    <ID>FunctionSignature:VersionCatalogUtils.kt:vararg</ID>
     <ID>ImplicitDefaultLocale:AbstractShrinkerTask.kt:AbstractShrinkerTask$"%.03f".format(savedPercent)</ID>
-    <ID>ImportOrdering:WasmTarget.kt:import DEFAULT_COMMON_JS_CONFIGURATION as DEFAULT_CONF import fluxo.conf.dsl.container.KotlinTargetContainer import org.jetbrains.kotlin.gradle.dsl.KotlinTargetContainerWithWasmPresetFunctions import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmJsTargetDsl import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmTargetDsl import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmWasiTargetDsl</ID>
-    <ID>Kdoc:AbstractShrinkerTask.kt:AbstractShrinkerTask$/** * @see com.android.tools.r8.R8 * @see com.android.builder.dexing.runR8 */</ID>
-    <ID>Kdoc:AbstractShrinkerTask.kt:AbstractShrinkerTask$/** * @see proguard.ProGuard * @see proguard.ProGuard.main */</ID>
-    <ID>Kdoc:AppleSimulatorProbe.kt:/** * Pure logic for the Apple-simulator availability gate, split out of `FkcSetupMultiplatform.kt` so * it is unit-testable: that file references `org.jetbrains.kotlin.gradle.*` (`compileOnly`), whose * file-class `&lt;clinit&gt;` would `NoClassDefFoundError` under test. Keeping this surface KGP-free * (zero such imports) keeps it testable without a Gradle project or a real `xcrun`. */</ID>
-    <ID>Kdoc:CompatibilityJdkSupport.kt:/** * Per-fixture JDK pinning for the compatibility TestKit harness. * * Every fixture must run on the JDK its `compat/matrix.tsv` `jdkVersion` declares, independent of * the ambient daemon JDK. Without that, an unpinned consumer `jvmTarget` defaults to the daemon JDK * (`KotlinConfigSetup` `JRE_VERSION`), so `compileXxx` emits bytecode whose major version * tracks the daemon; a bytecode-reading task (BCV `androidApiBuild`, ASM-based) then throws * `Unsupported class file major version N` once the daemon outruns the wrapped tool's ASM ceiling * (BCV 0.18.1 ≤ Java 22 / major-66). That asymmetry — every other axis (Gradle/KGP/AGP) enforced, * only `jdkVersion` dead metadata — passed dev CI (JDK 21) yet failed release (JDK 23) on the same * commit, sinking v0.15.0's first tag. */</ID>
-    <ID>Kdoc:FluxoConfigurationExtensionImpl.kt:FluxoConfigurationExtensionImpl$/** @see fluxo.conf.FluxoKmpConfPlugin.configureContainers */</ID>
-    <ID>Kdoc:KmpHierarchyTemplate.kt:/** @see org.jetbrains.kotlin.gradle.plugin.KotlinHierarchyBuilder.common */</ID>
-    <ID>Kdoc:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$/** @see org.jetbrains.kotlin.gradle.plugin.KotlinCompilation.associateWith */</ID>
-    <ID>Kdoc:MultiplatformSourceSetUtils.kt:/** @see fluxo.conf.dsl.container.impl.target.TargetAndroidContainer.setup */</ID>
-    <ID>Kdoc:SetupAndroidLintPluginWithNoAndroid.kt:/** * @see com.android.build.api.dsl.Lint * @see com.android.build.gradle.internal.plugins.LintPlugin * @see com.android.build.gradle.LintPlugin */</ID>
-    <ID>Kdoc:SetupKotlin.kt:/** * @see org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsSetupTask * @see org.jetbrains.kotlin.gradle.targets.js.npm.PublicPackageJsonTask * @see org.jetbrains.kotlin.gradle.targets.js.npm.tasks.KotlinNpmInstallTask * @see org.jetbrains.kotlin.gradle.targets.js.typescript.TypeScriptValidationTask * @see org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockStoreTask */</ID>
-    <ID>Kdoc:SetupKotlinOptions.kt:/** @see ANDROID_SAFE_JVM_TARGET */</ID>
-    <ID>Kdoc:SetupKotlinOptions.kt:/** @see org.jetbrains.kotlin.config.LanguageFeature */</ID>
-    <ID>Kdoc:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$/** @see com.android.tools.r8.R8 */</ID>
-    <ID>Kdoc:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$/** @see com.android.tools.r8.Version.LABEL */</ID>
-    <ID>Kdoc:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$/** @see fluxo.shrink.ShrinkerTestBase.shrink */</ID>
-    <ID>Kdoc:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$/** @see proguard.ConfigurationParser.parse */</ID>
-    <ID>Kdoc:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$/** @see proguard.ProGuard.execute */</ID>
-    <ID>Kdoc:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$/** @see proguard.ProGuard.getVersion */</ID>
-    <ID>Kdoc:ShrinkerVersions.kt:/** Cannot use [com.android.tools.r8.Version.LABEL] directly here * as it will be inlined during compilation. */</ID>
+    <ID>ImportOrdering:WasmTarget.kt:import</ID>
+    <ID>Kdoc:AbstractShrinkerTask.kt:AbstractShrinkerTask$/**</ID>
+    <ID>Kdoc:FluxoConfigurationExtensionImpl.kt:FluxoConfigurationExtensionImpl$/**</ID>
+    <ID>Kdoc:KmpHierarchyTemplate.kt:/**</ID>
+    <ID>Kdoc:KotlinSourceSetsReportTask.kt:KotlinSourceSetsReportTask.KotlinSourceSetsModel$/**</ID>
+    <ID>Kdoc:MultiplatformSourceSetUtils.kt:/**</ID>
+    <ID>Kdoc:SetupAndroidLintPluginWithNoAndroid.kt:/**</ID>
+    <ID>Kdoc:SetupKotlinOptions.kt:/**</ID>
+    <ID>Kdoc:ShrinkerReflectiveCaller.kt:ShrinkerReflectiveCaller$/**</ID>
+    <ID>Kdoc:ShrinkerVersions.kt:/**</ID>
     <ID>LongMethod:SetupDetekt.kt:private fun Project.setupDetekt1: DomainObjectCollection&lt;Detekt&gt;</ID>
     <ID>LongMethod:TestReportsMergeTask.kt:TestReportsMergeTask$@TaskAction fun merge</ID>
     <ID>LongParameterList:SetupDetekt.kt:DetektSettings</ID>
-    <ID>MixedConditionOperators:ContainerImpl.kt:ContainerImpl$other is ContainerImpl &amp;&amp; name == other.name</ID>
-    <ID>MixedConditionOperators:KmpTargetCode.kt:target in KonanTarget.deprecatedTargets &amp;&amp; target !in KonanTarget.toleratedDeprecatedTargets</ID>
-    <ID>MixedConditionOperators:SetupAndroidLint.kt:!notForAndroid &amp;&amp; !ctx.isTargetEnabled(KmpTargetCode.ANDROID)</ID>
-    <ID>MultiLineIfElse:ShrinkerKeepRulesFromApiTask.kt:ShrinkerKeepRulesFromApiTask$",$m"</ID>
+    <ID>MultiLineIfElse:ShrinkerKeepRulesFromApiTask.kt:ShrinkerKeepRulesFromApiTask$"</ID>
     <ID>MultiLineIfElse:ShrinkerKeepRulesFromApiTask.kt:ShrinkerKeepRulesFromApiTask$m</ID>
-    <ID>MultiLineIfElse:SourceSetBundle.kt:SourceSetBundleBase$return false</ID>
-    <ID>MultilineLoop:VerifyApiWithAsm.kt:VerifierClassVisitor$with(description) { when (modifier) { "public" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_PUBLIC) "protected" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_PROTECTED) "private" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_PRIVATE) "static" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_STATIC) "final" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_FINAL) "synchronized" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_SYNCHRONIZED) "bridge" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_BRIDGE) "native" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_NATIVE) "abstract" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_ABSTRACT) "strictfp" -&gt; verifyModifier(access, type, modifier, Opcodes.ACC_STRICT) // Somehow, `ACC_SYNTHETIC` (for "synthetic") is invisible in ASM. // Maybe removed by the shrinker? } }</ID>
-    <ID>NoUnusedImports:SetupPublication.kt:fluxo.conf.pub.SetupPublication.kt</ID>
-    <ID>PropertyName:KotlinVersionTable.kt:@Volatile internal var KOTLIN_PLUGIN_VERSION: KotlinVersion = KotlinVersion.CURRENT</ID>
-    <ID>PropertyName:KotlinVersionTable.kt:@Volatile internal var KOTLIN_PLUGIN_VERSION_STRING: String = KOTLIN_PLUGIN_VERSION.toString()</ID>
-    <ID>PropertyName:LoggerUtils.kt:@Volatile internal var SHOW_DEBUG_LOGS = false</ID>
+    <ID>MultiLineIfElse:SourceSetBundle.kt:SourceSetBundleBase$return</ID>
+    <ID>MultilineLoop:VerifyApiWithAsm.kt:VerifierClassVisitor$with</ID>
+    <ID>PropertyName:KotlinVersionTable.kt:KOTLIN_PLUGIN_VERSION</ID>
+    <ID>PropertyName:KotlinVersionTable.kt:KOTLIN_PLUGIN_VERSION_STRING</ID>
+    <ID>PropertyName:LoggerUtils.kt:SHOW_DEBUG_LOGS</ID>
     <ID>SpreadOperator:GradleFileUtils.kt:(*dirs.ioFiles())</ID>
     <ID>TooManyFunctions:SetupDetekt.kt:fluxo.conf.feat.SetupDetekt.kt</ID>
-    <ID>TrailingCommaOnCallSite:AndroidCompatibilityFixtures.kt:( "agpVersion" )</ID>
-    <ID>TrailingCommaOnCallSite:AndroidCompatibilityFixtures.kt:( "kgpVersion" )</ID>
-    <ID>TrailingCommaOnCallSite:KmpCompatibilityFixtures.kt:( "kgpVersion" )</ID>
-    <ID>TrailingCommaOnCallSite:KotlinJvmCompatibilityFixtures.kt:( "kgpVersion" )</ID>
-    <ID>TrailingCommaOnCallSite:MergeDetektBaselinesReflectiveTest.kt:MergeDetektBaselinesReflectiveTest$( """ &lt;?xml version='1.0' encoding='UTF-8'?&gt; &lt;SmellBaseline&gt; &lt;ManuallySuppressedIssues&gt; &lt;ID/&gt; &lt;ID&gt; &lt;/ID&gt; &lt;ID&gt;ValidManual:File${'$'}h1&lt;/ID&gt; &lt;/ManuallySuppressedIssues&gt; &lt;CurrentIssues&gt; &lt;ID&gt;&lt;/ID&gt; &lt;ID&gt;ValidCurrent:File${'$'}h2&lt;/ID&gt; &lt;/CurrentIssues&gt; &lt;/SmellBaseline&gt; """.trimIndent() )</ID>
-    <ID>TrailingCommaOnDeclarationSite:DependencyHandlerUtils.kt:( dh: DependencyHandler, dependencyNotation: Any )</ID>
-    <ID>TrailingCommaOnDeclarationSite:KmpHierarchyTemplate.kt:KotlinPlatformType.jvm, KotlinPlatformType.common, KotlinPlatformType.androidJvm -&gt; false</ID>
-    <ID>TrailingCommaOnDeclarationSite:OsUtils.kt:OS</ID>
+    <ID>TrailingCommaOnCallSite:AndroidCompatibilityFixtures.kt: </ID>
+    <ID>TrailingCommaOnCallSite:KmpCompatibilityFixtures.kt: </ID>
+    <ID>TrailingCommaOnCallSite:KotlinJvmCompatibilityFixtures.kt: </ID>
+    <ID>TrailingCommaOnCallSite:MergeDetektBaselinesReflectiveTest.kt:MergeDetektBaselinesReflectiveTest$ </ID>
+    <ID>TrailingCommaOnDeclarationSite:DependencyHandlerUtils.kt: </ID>
+    <ID>TrailingCommaOnDeclarationSite:KmpHierarchyTemplate.kt: </ID>
+    <ID>TrailingCommaOnDeclarationSite:OsUtils.kt:OS$ </ID>
     <ID>UnusedPrivateFunction:LazyForwardingEquality.kt:LazyForwardingEquality$private fun readObjectNoData: Unit</ID>
     <ID>UnusedPrivateFunction:SetupAndroid.kt:private fun Project.configureMonkeyLauncherTasks</ID>
-    <ID>UnusedPrivateProperty:ShrinkerVerifier.kt:ShrinkerVerifier$private val mainJarFile: File</ID>
     <ID>UnusedVariable:TestReportsMergeTask.kt:i</ID>
     <ID>UseCheckNotNull:Agp9KmpDefaultsCase.kt:check(packaged != null) { "No Android resources in $aar" }</ID>
+    <ID>UseEmptyCounterpart:SetupKotlinOptions.kt:listOf( // Experimental context receivers are deprecated and will be superseded by context parameters. // https://github.com/Kotlin/KEEP/blob/context-parameters/proposals/context-parameters.md. // "-Xcontext-receivers", )</ID>
     <ID>UseOrEmpty:CompatibilityJdkSupport.kt:File(it).listFiles()?.asSequence() ?: emptySequence()</ID>
     <ID>UseOrEmpty:MergeSarifTask.kt:this[key] as List&lt;Json&gt;? ?: emptyList()</ID>
     <ID>ValueParameterComment:BinaryCompatibilityValidatorConfig.kt:BinaryCompatibilityValidatorConfig$// https://github.com/Kotlin/binary-compatibility-validator/issues/149#issuecomment-1768063785</ID>

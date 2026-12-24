@@ -101,9 +101,9 @@ listOf("kotlinYarn", "kotlinWasmYarn").forEach { extensionName ->
             // a bare pin would also move karma's and rimraf's glob 7 / minimatch 3 to the new majors,
             // whose API differs, though no advisory covers those old majors. `**/` matches any depth: a top-level-only path
             // (`mocha/glob`) left the vulnerable copies in place.
-            resolution("**/mocha/glob", "14.0.2")
-            resolution("**/mocha/minimatch", "11.0.1")
-            resolution("**/karma-webpack/minimatch", "11.0.1")
+            resolution("**/mocha/glob", "14.0.9")
+            resolution("**/mocha/minimatch", "11.0.22")
+            resolution("**/karma-webpack/minimatch", "11.0.22")
         }
     }
 }

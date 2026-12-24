@@ -35,6 +35,9 @@ complexity:
     ignoreAnnotatedFunctions: ['Preview']
 
 style:
+  StringShouldBeRawString:
+    # Messages and generated build scripts here read better with a few escaped quotes.
+    active: false
   LoopWithTooManyJumpStatements:
     maxJumpCount: 2
   MaxLineLength:

@@ -124,13 +124,14 @@ fluxo-bcv-js = "1.3.1"
 # Dokka is a documentation engine for Kotlin/Java
 # https://github.com/Kotlin/dokka/releases
 # https://mvnrepository.com/artifact/org.jetbrains.dokka/dokka-gradle-plugin?repo=space-kotlin-dokka-dev
-dokka = "2.3.0"
+dokka = "2.3.1"
 
 # https://github.com/detekt/detekt/releases
 detekt = "1.23.8"
 # Detekt 2 (`dev.detekt`) runs on modules whose stdlib is 2.2+, which Detekt 1's embedded
-# Kotlin 2.0 can't read; its rule packs use the `detekt2-` keys below.
-detekt2 = "2.0.0-alpha.6"
+# Kotlin 2.0 can't read; its rule packs use the `detekt2-` keys below. Raise the packs with it:
+# a pack built for another Detekt 2 alpha crashes every Detekt task that loads it.
+detekt2 = "2.0.0-alpha.8"
 
 # https://github.com/pinterest/ktlint/releases
 ktlint = "1.8.0"
@@ -168,7 +169,11 @@ kotlin-metadata-jvm = "2.5.0"
 # R8 is a Google's code shrinker, obfuscator, and optimizer. Targeted for Android.
 # https://mvnrepository.com/artifact/com.android.tools/r8?repo=google
 # https://maven.google.com/web/index.html#com.android.tools:r8
-r8 = "9.5.34"
+r8 = "9.6.3"
+
+# JUnit for this repo's own test suites (`useJUnitJupiter`); without it Gradle picks an old one.
+# https://github.com/junit-team/junit-framework/releases
+junit-jupiter = "6.1.3"
 
 # ASM is a Java bytecode analysis and manipulation framework.
 # https://mvnrepository.com/artifact/org.ow2.asm/asm
@@ -180,7 +185,7 @@ asm = "9.11.1"
 
 # KMP I/O library.
 # https://square.github.io/okhttp/changelogs/changelog_4x/
-okhttp = "4.12.0"
+okhttp = "4.12.1"
 
 # KMP I/O library.
 # https://square.github.io/okio/changelog/
@@ -255,8 +260,8 @@ detekt-libraries = { module = "io.gitlab.arturbosch.detekt:detekt-rules-librarie
 detekt2-formatting = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt2" }
 detekt2-libraries = { module = "dev.detekt:detekt-rules-libraries", version.ref = "detekt2" }
 #detekt2-ruleauthors = { module = "dev.detekt:detekt-rules-ruleauthors", version.ref = "detekt2" }
-detekt2-compose = { module = "io.nlopez.compose.rules:detekt", version = "0.6.7" }
-detekt2-faire = { module = "com.faire:faire-detekt-rules", version = "0.5.8" }
+detekt2-compose = { module = "io.nlopez.compose.rules:detekt", version = "0.7.0" }
+detekt2-faire = { module = "com.faire:faire-detekt-rules", version = "0.5.10" }
 detekt2-compiler = { module = "com.braisgabin.detekt:kotlin-compiler-wrapper", version = "0.1.1" }
 
 # endregion
@@ -283,17 +288,12 @@ r8 = { module = "com.android.tools:r8", version.ref = "r8" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 
 # Testing Kotlin and Java annotation processors, compiler plugins, and code generation.
-# Each kctfork release is tightly paired with a specific `kotlin-compiler-embeddable`
-# version: bumping past the Kotlin minor we build with triggers a binary-metadata
-# mismatch on `compileTestKotlin` ("Module was compiled with an incompatible version
-# of Kotlin"). Track the kctfork release whose bundled Kotlin equals our build Kotlin.
-# Pairings (verified against upstream release notes):
-#   0.6.x → Kotlin 2.0.x · 0.7.x → 2.1.0 · 0.8.x → 2.2.0 · 0.9.x → 2.2.20
-#   0.10.x+ → drops K1+KSP1 · 0.12.x → 2.3.x
-# Bump only in lockstep with the build-Kotlin bump.
+# Bump only together with the build Kotlin, to the newest kctfork whose POM depends on that same
+# Kotlin: one built with a newer minor fails `compileTestKotlin` ("Module was compiled with an
+# incompatible version of Kotlin").
 # https://github.com/ZacSweers/kotlin-compile-testing/releases
 # https://github.com/tschuchortdev/kotlin-compile-testing/releases.
-kotlin-compile-testing = { module = "dev.zacsweers.kctfork:core", version = "0.14.0" }
+kotlin-compile-testing = { module = "dev.zacsweers.kctfork:core", version = "0.16.0" }
 
 # Starting from Kotlin 2.1.0, KGP doesn't depend on the `kotlin-compiler-embeddable` dependency.
 # Other plugins can bring incompatible versions of the compiler.
@@ -338,7 +338,7 @@ undertow-core = { module = "io.undertow:undertow-core", version.ref = "undertow"
 
 # Checks the plugin's classes against the oldest supported Kotlin, AGP and Gradle (`checkFloorLinkage`).
 # https://github.com/mojohaus/animal-sniffer/releases
-animal-sniffer = { module = "org.codehaus.mojo:animal-sniffer", version = "1.28" }
+animal-sniffer = { module = "org.codehaus.mojo:animal-sniffer", version = "1.30.0" }
 
 # endregion
 
@@ -398,7 +398,7 @@ gradle-plugin-publish = { id = "com.gradle.plugin-publish", version = "2.2.1" }
 # https://scans.gradle.com/plugin/
 # https://plugins.gradle.org/plugin/com.gradle.develocity
 # NOTE: Don't forget to edit a version in all `settings.gradle.kts` files as well!
-develocity = { id = "com.gradle.develocity", version = "4.6.1" }
+develocity = { id = "com.gradle.develocity", version = "4.6.2" }
 
 # Gradle Versions Plugin: provides a task to determine, which dependencies have updates.
 # https://github.com/ben-manes/gradle-versions-plugin/releases

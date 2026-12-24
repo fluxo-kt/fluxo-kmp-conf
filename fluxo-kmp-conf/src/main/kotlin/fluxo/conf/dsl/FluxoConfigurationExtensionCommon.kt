@@ -123,6 +123,9 @@ public interface FluxoConfigurationExtensionCommon {
      * Flag to turn on the Detekt compiler plugin.
      * IT MAY BE HIGHLY UNSTABLE!
      *
+     * Detekt 1 only: Detekt 2 has no compiler plugin, so a module on it gets a warning and runs
+     * its usual Detekt tasks.
+     *
      * Can be disabled by the [setupVerification] flag.
      *
      * Inherited from the parent project if not set.
