@@ -232,10 +232,12 @@ Uses [SemVer](http://semver.org/) for versioning.
 
 ### License
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 
-This project is licensed under the Apache License, Version 2.0 — see the
-[license](LICENSE) file for details.
+Open source under the [MIT + No Capture License (MITNC-1.1)](LICENSE) from version 0.24.0. Use, change, ship and
+sell it freely, unless you are an AI lab that section 2(a) of the license excludes. Every copy
+keeps the license text. You can still show the code to an AI service for your own work.
+Versions up to 0.23.1 stay under Apache 2.0, and so does the adapted code listed in [NOTICE](NOTICE).
 
 [plugin]: https://plugins.gradle.org/plugin/io.github.fluxo-kt.fluxo-kmp-conf
 

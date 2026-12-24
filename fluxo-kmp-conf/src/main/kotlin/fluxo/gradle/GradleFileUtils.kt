@@ -1,3 +1,9 @@
+/*
+ * Adapted from `fileUtils.kt` of JetBrains Compose Multiplatform and changed since.
+ * Copyright 2020-2023 JetBrains s.r.o. and respective authors and developers.
+ * That code is licensed under the Apache License, Version 2.0, see NOTICE.
+ */
+
 @file:Suppress("TooManyFunctions")
 
 package fluxo.gradle

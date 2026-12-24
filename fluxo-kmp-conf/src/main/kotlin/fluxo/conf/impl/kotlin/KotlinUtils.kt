@@ -1,3 +1,9 @@
+/*
+ * Adapted from `projectExtensions.kt` of JetBrains Compose Multiplatform and changed since.
+ * Copyright 2020-2021 JetBrains s.r.o. and respective authors and developers.
+ * That code is licensed under the Apache License, Version 2.0, see NOTICE.
+ */
+
 package fluxo.conf.impl.kotlin
 
 import com.google.devtools.ksp.gradle.KspExtension

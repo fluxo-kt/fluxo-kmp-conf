@@ -39,7 +39,12 @@ public data class FluxoPublicationConfig(
     public var publicationUrl: String? = projectUrl,
     public var isSnapshot: Boolean = version.contains("SNAPSHOT", ignoreCase = true),
 
-    /** VCS tag or branch name for publication */
+    /**
+     * VCS tag or branch name for publication.
+     *
+     * fluxo fills it in after the `publicationConfig { }` block, so reading it there gives `null`
+     * unless the block has set it.
+     */
     public var scmTag: String? = if (isSnapshot) DEFAULT_BRANCH_NAME else "v$version",
 
     /**
@@ -55,6 +60,8 @@ public data class FluxoPublicationConfig(
      */
     public var repositoryUrl: String? = null,
 
+    // The default for consumers' modules, unrelated to the license of this plugin itself: changing
+    // it would silently relicense every library that relies on it.
     public var licenseName: String? = "The Apache License, Version 2.0",
     public var licenseUrl: String? = "https://www.apache.org/licenses/LICENSE-2.0.txt",
 

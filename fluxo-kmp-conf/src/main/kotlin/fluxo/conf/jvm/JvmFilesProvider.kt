@@ -1,3 +1,9 @@
+/*
+ * Adapted from `JvmApplicationRuntimeFiles.kt` of JetBrains Compose Multiplatform and changed since.
+ * Copyright 2020-2022 JetBrains s.r.o. and respective authors and developers.
+ * That code is licensed under the Apache License, Version 2.0, see NOTICE.
+ */
+
 package fluxo.conf.jvm
 
 import fluxo.conf.impl.MAIN_SOURCE_SET_NAME

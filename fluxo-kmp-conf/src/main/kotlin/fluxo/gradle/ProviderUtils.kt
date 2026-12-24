@@ -1,3 +1,9 @@
+/*
+ * Adapted from `providerUtils.kt` of JetBrains Compose Multiplatform and changed since.
+ * Copyright 2020-2023 JetBrains s.r.o. and respective authors and developers.
+ * That code is licensed under the Apache License, Version 2.0, see NOTICE.
+ */
+
 package fluxo.gradle
 
 import fluxo.conf.impl.uncheckedCast

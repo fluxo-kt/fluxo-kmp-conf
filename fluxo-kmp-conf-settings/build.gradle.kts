@@ -29,7 +29,16 @@ fkcSetupGradlePlugin(
         developerId = "amal"
         developerName = "Art Shendrik"
         developerEmail = "artyom.shendrik@gmail.com"
+        licenseName = "MIT + No Capture License (MITNC-1.1)"
+        // The tag, not a branch: a published version keeps the terms it shipped with.
+        licenseUrl = "https://github.com/fluxo-kt/fluxo-kmp-conf/blob/v" +
+            "${libs.versions.version.get()}/LICENSE"
     }
+}
+
+// The license requires its full text in every copy, and the published jars are copies.
+tasks.withType<Jar>().configureEach {
+    metaInf { from("../LICENSE") }
 }
 
 // The main plugin's compatibility suite resolves both plugins from one local repository.
