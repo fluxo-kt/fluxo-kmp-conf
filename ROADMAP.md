@@ -5,13 +5,7 @@
 Implement now, high priority. A done item leaves this list; `CHANGELOG.md` describes it.
 
 - [ ] Isolated Projects: single-module consumers are one change away (root plugin's
-  `gradle.extensions` marker read); see `docs/isolated-projects.md`. That file is
-  wrong that JS and Wasm modules can never use them (Gradle 9.9.4, 2026-12-24): a
-  single-module KMP build with a JS target passes on Kotlin 2.5.0 (2.4.20 fails),
-  a multi-module one on 2.5.20-Beta1 with the `org.jetbrains.kotlin.ecosystem`
-  settings plugin and `kotlin.npmIsolatedProjectsSupport=Preview`. Test with
-  `-Dorg.gradle.isolated-projects.diagnostics=true`: without it, a violation inside
-  a caught exception leaves the build green.
+  `gradle.extensions` marker read); see `docs/isolated-projects.md`.
 - [ ] Absorb the maintainer's other Gradle projects' build logic: every project (Android app, JVM, KMP)
   configures through fluxo-kmp-conf alone, generic needs become plugin features, nothing project-internal
   leaks in.

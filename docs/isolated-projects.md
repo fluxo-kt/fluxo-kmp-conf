@@ -16,7 +16,9 @@ Measured on Gradle 9.8.0 with `-Dorg.gradle.unsafe.isolated-projects=true --conf
 
 Isolated Projects stop the build at the first violation of this kind, even with `--configuration-cache-problems=warn`. So everything after the root's `allprojects` block is known from the code, not from a run. The inventory below comes from that reading.
 
-Kotlin's own support: KGP supports Isolated Projects for JVM, Android and multiplatform builds since 2.1.20. JS and Wasm targets are not supported yet ([KT-80311](https://youtrack.jetbrains.com/issue/KT-80311), linked from [KT-54105](https://youtrack.jetbrains.com/issue/KT-54105)). A fluxo module with JS or Wasm targets therefore can't use Isolated Projects whatever fluxo does.
+Kotlin's own support: KGP supports Isolated Projects for JVM, Android and multiplatform builds since 2.1.20. Its JS and Wasm support is a preview ([KT-80311](https://youtrack.jetbrains.com/issue/KT-80311)). Measured on Gradle 9.9.4 without fluxo (read 2026-12-24), with a JS target: a single-module KMP build configures cleanly on Kotlin 2.5.0 and fails on 2.4.20; a multi-module one fails on 2.5.0 and passes on 2.5.20-Beta1 with the `org.jetbrains.kotlin.ecosystem` settings plugin and `kotlin.npmIsolatedProjectsSupport=Preview`.
+
+Run every Isolated Projects check with `-Dorg.gradle.isolated-projects.diagnostics=true`: without it, a violation inside a caught exception (`runCatching`, a compat wrapper) leaves the build green.
 
 ## Blockers, by kind
 
