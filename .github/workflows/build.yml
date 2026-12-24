@@ -393,32 +393,29 @@ jobs:
 # TODO: CI Improvements
 #  https://github.com/ajalt/clikt/blob/master/.github/workflows/build.yml
 
-  # `main`'s branch protection lists required checks by exact job name in GitHub settings, not
-  # in this repo, so renaming or removing a job silently stops it gating merges. The public
-  # branch endpoint returns that list without an admin token; compare it with the job names
-  # this run produced (matrix legs expanded) plus the other workflows' job names.
-  requiredChecksExist:
-    name: Required checks exist
-    needs: [buildAndCheck, integrationChecks]
+  # The only check of this workflow that `main`'s branch protection requires (GitHub settings
+  # match checks by exact name). Never require a matrix job there: its name carries a JDK version
+  # or a shard number, so every bump would block `main` until someone edits the settings.
+  # `always()` and the explicit comparison matter: GitHub counts a skipped required check as
+  # passed, and this job would be skipped whenever a job it needs fails.
+  ciPassed:
+    name: CI passed
+    needs: [buildAndCheck, integrationChecks, codeql]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: .github/workflows
       - env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN: ${{ github.run_id }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          required=$(curl --retry 5 --retry-connrefused --retry-max-time 300 -fsS "https://api.github.com/repos/$REPO/branches/main" \
-            | jq -r '.protection.required_status_checks.contexts[]?' | sort -u)
-          known=$( { gh api --paginate "repos/$REPO/actions/runs/$RUN/jobs" --jq '.jobs[].name'
-            yq -N '.jobs | to_entries | .[] | (.value.name // .key)' .github/workflows/*.yml; } | sort -u)
-          missing=$(comm -23 <(printf '%s\n' "$required") <(printf '%s\n' "$known"))
-          [ -z "$missing" ] && exit 0
-          printf '::error::main requires checks no job produces any more (renamed or removed job?):\n%s\n' "$missing"
-          echo "Fix: rename the job back, or update main's required checks in the same change:"
-          echo "  gh api -X PATCH repos/$REPO/branches/main/protection/required_status_checks --input <json>"
-          exit 1
+          jobs=$(yq '.jobs | keys | .[]' .github/workflows/build.yml | grep -vx "$GITHUB_JOB" | sort)
+          needed=$(jq -r 'keys[]' <<<"$NEEDS" | sort)
+          unlisted=$(comm -23 <(echo "$jobs") <(echo "$needed"))
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
+          [ -z "$unlisted" ] || echo "::error::Add these jobs to the needs list of $GITHUB_JOB, or main merges without them: ${unlisted//$'\n'/, }"
+          [ -z "$failed" ] || echo "::error::Jobs that did not succeed: ${failed//$'\n'/, }"
+          [ -z "$unlisted$failed" ]
