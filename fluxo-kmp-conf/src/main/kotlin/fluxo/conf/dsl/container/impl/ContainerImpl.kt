@@ -23,7 +23,7 @@ internal abstract class ContainerImpl(
     final override fun hashCode(): Int = name.hashCode()
 
     final override fun equals(other: Any?): Boolean {
-        return this === other || other is ContainerImpl && name == other.name
+        return this === other || (other is ContainerImpl && name == other.name)
     }
 
     // endregion

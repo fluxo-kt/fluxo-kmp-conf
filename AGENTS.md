@@ -63,7 +63,7 @@ Read `docs/supported-version-matrix.md` whole BEFORE you call any code dead, del
 | Fast lint with the gate's verdict | `./gradlew :plugin:detektAll :plugin:verifyCompatibilityStatic` (every source set's typed Detekt task, as `check` runs them, plus the unsafe-API guard: its pattern list in `fluxo-kmp-conf/build.gradle.kts` grows, so a new hit is found only by running it). NEVER list Detekt tasks by name: a new source set's task is silently skipped and CI goes red on findings no local run showed; plain `detekt` skips type-resolution rules |
 | Update **all** baselines (api, detekt, lint, depGuard) | `./updateBaseline` — runs root + every CI `checks/*`; for the local-only `checks/intellij-platform` run `./gradlew dependencyGuardBaseline check` there after any dependency or pin change, or its baseline drifts unseen |
 | Per-area baselines | `./gradlew apiDump dependencyGuardBaseline detektBaselineMerge updateLintBaseline --continue` |
-| Run one compat case | `./gradlew :plugin:compatibilityTest --tests '<class>' -PcompatCase=<part of the case name>` (other cases are skipped; `--tests` alone can't select a dynamic case) |
+| Run one compat case | `./gradlew :plugin:compatibilityTest --tests '<class>' -PcompatCase=<part of the case name>[,<another>]` (other cases are skipped; `--tests` alone can't select a dynamic case) |
 | Limit KMP targets | `KMP_TARGETS=<csv> ./gradlew …` (codes in `KmpTargetCode.kt`) or `KMP_TARGETS_ALL=true` |
 | Disable shrinker | `DISABLE_R8=true …` (aliases in `PropsAndEnv.kt`) |
 | Force release semantics | `RELEASE=true …` |

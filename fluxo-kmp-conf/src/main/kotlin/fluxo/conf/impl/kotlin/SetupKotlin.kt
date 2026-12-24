@@ -66,6 +66,8 @@ import org.jetbrains.kotlin.gradle.targets.js.KotlinWasmTargetType
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmTargetDsl
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import setupBackgroundNativeTests
+import skipAppleTestsHostCannotRun
+import skipTestLinksNoRunUses
 
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 internal fun configureKotlinJvm(
@@ -325,6 +327,11 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
     project.setupJavacDefaults()
     // Per module, not in the JS target defaults: a consumer's own `js { … }` block replaces those.
     project.pinBrowserTestMocha()
+    // Per module too: a target declared on its own never passes through `allDefaultTargets()`.
+    if (this is KotlinMultiplatformExtension) {
+        skipAppleTestsHostCannotRun()
+        skipTestLinksNoRunUses()
+    }
     project.setupBenchmarks(conf.ctx)
     project.resolveCrossHostToolchainsWhenWritingMetadata(conf.ctx)
 
@@ -359,7 +366,9 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
     }
     if (conf.setupKotlinOptions) {
         conf.explicitApi?.let { explicitApi = it }
-        coreLibrariesVersion = kc.coreLibs
+        // Only a version chosen through fluxo, never the one read from Kotlin: from Kotlin 2.5.20
+        // reading the property makes it final, so writing even the same value back fails.
+        conf.chosenCoreLibraries()?.let { coreLibrariesVersion = it }
 
         conf.setupCompose()
         setupModuleKotlinOptions(conf)
@@ -546,7 +555,7 @@ private fun KotlinTarget.disableIfFilteredOut(conf: FluxoConfigurationExtensionI
         return
     }
 
-    /**
+    /*
      * @see org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsSetupTask
      * @see org.jetbrains.kotlin.gradle.targets.js.npm.PublicPackageJsonTask
      * @see org.jetbrains.kotlin.gradle.targets.js.npm.tasks.KotlinNpmInstallTask

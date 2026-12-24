@@ -9,14 +9,11 @@ import fluxo.conf.dsl.container.impl.KmpTargetCode
 import fluxo.conf.dsl.container.impl.KotlinSupport
 import fluxo.conf.dsl.container.impl.kotlinSupport
 import fluxo.conf.dsl.fluxoConfiguration
+import fluxo.conf.impl.kotlin.AppleTestTools
 import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION_STRING
-import fluxo.conf.impl.kotlin.appleSimulatorPlatform
 import fluxo.conf.impl.kotlin.isSimulatorTestTask
-import fluxo.conf.impl.kotlin.simctlReportsRuntime
 import fluxo.conf.impl.withType
-import java.util.concurrent.ConcurrentHashMap
 import org.gradle.api.Project
-import org.gradle.api.logging.Logging
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.ExecutionTaskHolder
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTargetWithTests
@@ -123,63 +120,22 @@ internal fun KotlinMultiplatformExtension.skipAppleTestsHostCannotRun() {
         // anything (`macosArm64("native")`), and a newer Kotlin's Apple family needs no change here.
         val konan = konanTarget
         if (!konan.family.isAppleFamily) return@withType
+        val konanName = konan.name
         val targetId = targetName.replaceFirstChar { it.uppercase() }
+        val tools = AppleTestTools.of(project)
         project.tasks.configureEach {
             if (isSimulatorTestTask(name, targetName, targetId)) {
-                onlyIf("full Xcode (xcrun xcodebuild) for $targetName tests") { hasXcode() }
+                usesService(tools)
+                onlyIf("full Xcode (xcrun xcodebuild) for $targetName tests") {
+                    tools.get().hasXcode
+                }
                 onlyIf("available simulator runtime for $targetName") {
-                    hasRunnableAppleSimulatorRuntime(konan.name)
+                    tools.get().hasSimulatorRuntime(konanName)
                 }
             }
         }
     }
 }
-
-// Probed once per build JVM: Xcode can't appear mid-build, and the probe is a slow external process.
-// It runs the exact command the K/N linker fails on, rather than reading `xcode-select -p`, so a
-// broken Xcode selection is caught too. Gradle's logger, not a captured `Project`: `onlyIf` actions
-// must stay configuration-cache safe.
-private val xcodeAvailable: Boolean by lazy {
-    val ok = runCatching {
-        ProcessBuilder("xcrun", "xcodebuild", "-version")
-            .redirectErrorStream(true)
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .start()
-            .waitFor() == 0
-    }.getOrDefault(false)
-    if (!ok) {
-        Logging.getLogger("fluxo-kmp-conf").warn(
-            "w: Apple test tasks are SKIPPED: this host has no full Xcode (`xcrun xcodebuild` " +
-                "fails; `xcode-select -p` likely names CommandLineTools). Apple tests did not " +
-                "run here; install Xcode or rely on a macOS CI runner for them.",
-        )
-    }
-    ok
-}
-
-private fun hasXcode(): Boolean = xcodeAvailable
-
-// Probed once per platform per build: `simctl` is a slow external process and runtime availability
-// can't change mid-build. Pure task/platform/output logic lives in `AppleSimulatorProbe.kt`.
-private val appleSimulatorRuntimeCache = ConcurrentHashMap<String, Boolean>()
-
-private fun hasRunnableAppleSimulatorRuntime(konanTargetName: String): Boolean {
-    val platform = appleSimulatorPlatform(konanTargetName) ?: return true
-    // `computeIfAbsent`, not `getOrPut`: the latter is get-then-put and would fork `simctl` more than
-    // once per platform under concurrent native-test configuration; this guarantees a single probe.
-    return appleSimulatorRuntimeCache.computeIfAbsent(platform) {
-        val output = runCatching {
-            ProcessBuilder("xcrun", "simctl", "list", "runtimes", "available", "--json")
-                .redirectErrorStream(true)
-                .start()
-                .inputStream
-                .bufferedReader()
-                .use { it.readText() }
-        }.getOrDefault("")
-        simctlReportsRuntime(output, platform)
-    }
-}
-
 
 /**
  * KGP disables each native test run this host can't execute (`KotlinNativeTestRunFactories`: a

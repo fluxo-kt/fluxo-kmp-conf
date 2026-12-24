@@ -3,7 +3,7 @@ package fluxo.compat
 import java.io.File
 import java.nio.file.Path
 
-/**
+/*
  * Per-fixture JDK pinning for the compatibility TestKit harness.
  *
  * Every fixture must run on the JDK its `compat/matrix.tsv` `jdkVersion` declares, independent of
@@ -34,12 +34,15 @@ internal fun pinInnerJdk(projectDir: Path, major: Int) {
     val home = resolveCompatJdkHome(major).absolutePath.replace('\\', '/')
     val lines = listOf(
         "org.gradle.java.home=$home",
-        "org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8",
+        COMPAT_DAEMON_JVM_ARGS,
     )
     val file = projectDir.resolve("gradle.properties").toFile()
     val text = if (file.exists()) file.readText() else ""
     lines.filter { it !in text }.forEach { file.appendText("\n$it\n") }
 }
+
+internal const val COMPAT_DAEMON_JVM_ARGS =
+    "org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
 /**
  * Every row is executed by a TestKit fixture, so `jdkVersion` must name exactly one JDK major;

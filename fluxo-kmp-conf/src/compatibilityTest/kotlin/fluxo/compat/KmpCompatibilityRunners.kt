@@ -43,6 +43,11 @@ internal fun kmpConsumerCases(
         add("stdlib-split" to { runKmpStdlibSplitCase(row, tempDir) })
         add("npm-tool-version" to { runKmpNpmToolVersionCase(row, tempDir) })
         add("bare-setup" to { runKmpBareSetupCase(row, tempDir) })
+        // The fake `xcrun` is a shell script.
+        if (!System.getProperty("os.name").startsWith("Windows")) {
+            add("apple-test-tools" to { runAppleTestToolsCase(row, tempDir) })
+        }
+        add("cross-host-toolchains" to { runCrossHostToolchainsCase(row, tempDir) })
         add("browser-tests" to { runKmpBrowserTestsCase(row, tempDir) })
         add("playwright" to { runKmpPlaywrightCase(row, tempDir) })
         for (kgp in KGP_ABI_LINES + row.getValue("kgpVersion")) {
@@ -400,7 +405,7 @@ private fun runKmpAllTargetsCase(row: Map<String, String>, tempDir: Path) {
 private const val AGP_MISSING = "Android Gradle Plugin (AGP) is not found in the classpath"
 
 /** The next Kotlin release line, Beta included: removals land in its first Beta. */
-private const val NEXT_KOTLIN = "2.5.0-Beta1"
+private const val NEXT_KOTLIN = "2.5.20-Beta1"
 
 internal fun runKmpCommonOnlyConsumer(row: Map<String, String>, tempDir: Path) {
     runConsumerCase(

@@ -1,9 +1,10 @@
 package fluxo.conf.impl.kotlin
 
-/**
- * Pure logic for the Apple-simulator availability gate, split out of `FkcSetupMultiplatform.kt` so
- * it is unit-testable: that file references `org.jetbrains.kotlin.gradle.*` (`compileOnly`), whose
- * file-class `<clinit>` would `NoClassDefFoundError` under test. Keeping this surface KGP-free
+/*
+ * Pure logic for the Apple-simulator availability gate, kept apart from `AppleTestTools` and
+ * `FkcSetupMultiplatform.kt` so it is unit-testable: the latter references
+ * `org.jetbrains.kotlin.gradle.*` (`compileOnly`), whose file-class `<clinit>` would
+ * `NoClassDefFoundError` under test. Keeping this surface KGP-free
  * (zero such imports) keeps it testable without a Gradle project or a real `xcrun`.
  */
 

@@ -14,6 +14,10 @@ import org.gradle.api.Project
 import org.gradle.api.logging.Logger
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 
+/** The Kotlin standard library version set through fluxo, or `null` to keep the Kotlin plugin's. */
+internal fun FluxoConfigurationExtensionImpl.chosenCoreLibraries(): String? = kotlinCoreLibraries
+    ?.takeIf { it.isNotBlank() && it != "0" && it != ctx.kotlinPluginVersion.toString() }
+
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 internal fun FluxoConfigurationExtensionImpl.KotlinConfig(
     project: Project,
@@ -21,9 +25,7 @@ internal fun FluxoConfigurationExtensionImpl.KotlinConfig(
 ): KotlinConfig {
     val context = ctx
     val pluginVersion = context.kotlinPluginVersion
-    val coreLibs = kotlinCoreLibraries
-        ?.takeIf { it.isNotBlank() && it != "0" && it != pluginVersion.toString() }
-        ?: k.coreLibrariesVersion
+    val coreLibs = chosenCoreLibraries() ?: k.coreLibrariesVersion
 
     // Fail fast on a kotlin-stdlib newer than the compiler: otherwise the resulting
     // version-mismatch warning only becomes fatal under allWarningsAsErrors on CI/release,
@@ -149,10 +151,7 @@ internal fun FluxoConfigurationExtensionImpl.KotlinConfig(
 }
 
 @Suppress("CyclomaticComplexMethod")
-private fun Logger.logKotlinProjectCompatibility(
-    kc: KotlinConfig,
-    pluginVersion: KotlinVersion,
-) {
+private fun Logger.logKotlinProjectCompatibility(kc: KotlinConfig, pluginVersion: KotlinVersion) {
     val msg = buildString(capacity = 64) {
         append("compatibility: Kotlin ")
 

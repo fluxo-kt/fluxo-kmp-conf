@@ -9,7 +9,7 @@ import org.gradle.api.Named
 internal interface RenderableNode : Named, Comparable<RenderableNode> {
     val id: Any
     val children: Collection<RenderableNode>
-    val attrs: Map<String, Any?> get() = mapOf()
+    val attrs: Map<String, Any?> get() = emptyMap()
     val isConstraint: Boolean get() = false
     val isUnresolvableResult: Boolean get() = false
 

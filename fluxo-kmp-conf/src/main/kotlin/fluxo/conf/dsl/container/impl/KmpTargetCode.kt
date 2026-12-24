@@ -55,7 +55,6 @@ internal enum class KmpTargetCode {
     ANDROID_X64,
     ;
 
-
     internal companion object {
         internal const val DEPRECATED_TARGET_MSG =
             org.jetbrains.kotlin.konan.target.DEPRECATED_TARGET_MESSAGE
@@ -157,7 +156,7 @@ internal enum class KmpTargetCode {
                 Family.TVOS -> TVOS
                 Family.WATCHOS -> WATCHOS
 
-                else -> arrayOf()
+                else -> emptyArray()
             }
         }
     }
@@ -181,9 +180,9 @@ internal fun KmpTargetCode.kotlinSupport(): KotlinSupport {
     val target = if (native) KonanTarget.predefinedTargets[name.lowercase()] else null
     return when {
         !native -> KotlinSupport.FULL
-        target == null || target in KonanTarget.deprecatedTargets &&
-            target !in KonanTarget.toleratedDeprecatedTargets -> KotlinSupport.UNSUPPORTED
-        target in KonanTarget.deprecatedTargets -> KotlinSupport.DEPRECATED
-        else -> KotlinSupport.FULL
+        target == null -> KotlinSupport.UNSUPPORTED
+        target !in KonanTarget.deprecatedTargets -> KotlinSupport.FULL
+        target in KonanTarget.toleratedDeprecatedTargets -> KotlinSupport.DEPRECATED
+        else -> KotlinSupport.UNSUPPORTED
     }
 }

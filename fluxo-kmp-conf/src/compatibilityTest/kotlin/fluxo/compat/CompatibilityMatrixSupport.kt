@@ -28,15 +28,15 @@ internal fun selectedRows(vararg fixtures: String): List<Map<String, String>> {
  * to shard k when the hash of its name is k-1 mod n, so every case runs in exactly one leg
  * whatever classes a leg selects (`String.hashCode` is specified, so stable across JVMs), and a
  * heavy row's cases spread over all legs. Unset, every case runs.
- * `-PcompatCase=<text>` runs only those whose name contains the text and skips the rest, so one
- * case can be iterated on alone: Gradle's `--tests` matches the factory method, never a dynamic
- * test's name.
+ * `-PcompatCase=<text>[,<text>]` runs only those whose name contains one of the texts and skips
+ * the rest, so one case can be iterated on alone: Gradle's `--tests` matches the factory method,
+ * never a dynamic test's name.
  */
 internal fun compatTest(name: String, run: () -> Unit): DynamicTest = dynamicTest(name) {
     assumeTrue(Math.floorMod(name.hashCode(), SHARD.second) == SHARD.first - 1) {
         "In another shard than ${SHARD.first}/${SHARD.second}"
     }
-    assumeTrue(CASE.isEmpty() || CASE in name) { "Not selected by -PcompatCase=$CASE" }
+    assumeTrue(CASE.split(',').any { it in name }) { "Not selected by -PcompatCase=$CASE" }
     run()
 }
 

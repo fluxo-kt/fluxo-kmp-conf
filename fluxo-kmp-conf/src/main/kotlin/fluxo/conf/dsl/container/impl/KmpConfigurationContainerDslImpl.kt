@@ -24,12 +24,9 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinHierarchyTemplate
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
-import skipAppleTestsHostCannotRun
-import skipTestLinksNoRunUses
 
-internal class KmpConfigurationContainerDslImpl(
-    override val holder: ContainerHolder,
-) : KmpConfigurationContainerDsl,
+internal class KmpConfigurationContainerDslImpl(override val holder: ContainerHolder) :
+    KmpConfigurationContainerDsl,
     TargetJvmContainer.Configure,
     TargetAndroidContainer.Configure,
     TargetJsContainer.Configure,
@@ -85,16 +82,13 @@ internal class KmpConfigurationContainerDslImpl(
     override fun allDefaultTargets(
         jvm: Boolean,
         android: Boolean,
-
         apple: Boolean,
         ios: Boolean,
         watchos: Boolean,
         tvos: Boolean,
         macos: Boolean,
-
         linux: Boolean,
         mingw: Boolean,
-
         js: Boolean,
         wasm: Boolean,
         wasmWasi: Boolean,
@@ -132,9 +126,6 @@ internal class KmpConfigurationContainerDslImpl(
             // https://kotlinlang.org/docs/whatsnew1920.html#set-up-the-target-hierarchy.
             @OptIn(ExperimentalKotlinGradlePluginApi::class)
             applyDefaultHierarchyTemplate(KotlinHierarchyTemplate.fluxoKmpConf)
-
-            skipAppleTestsHostCannotRun()
-            skipTestLinksNoRunUses()
         }
     }
 }
