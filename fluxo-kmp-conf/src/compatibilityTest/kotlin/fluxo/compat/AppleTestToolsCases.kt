@@ -58,11 +58,17 @@ internal fun runAppleTestToolsCase(row: Map<String, String>, tempDir: Path) {
     }
 
     val ios = """{"runtimes":[{"platform":"iOS"}]}"""
-    build(xcode = false, runtimes = "{}").expect(macosRuns = false, iosRuns = false)
-    build(xcode = false, runtimes = "{}").expect(macosRuns = false, iosRuns = false)
-    build(xcode = true, runtimes = "{}").expect(macosRuns = true, iosRuns = false)
-    build(xcode = true, runtimes = ios).expect(macosRuns = true, iosRuns = true)
-    check(daemons.size == 1) { "Several daemons, so these builds prove nothing: $daemons" }
+    // Only builds sharing one daemon can show a stale answer, and Gradle stops an idle daemon when
+    // the machine runs short of memory, so a sequence that lost its daemon starts again.
+    repeat(SAME_DAEMON_ATTEMPTS) {
+        daemons.clear()
+        build(xcode = false, runtimes = "{}").expect(macosRuns = false, iosRuns = false)
+        build(xcode = false, runtimes = "{}").expect(macosRuns = false, iosRuns = false)
+        build(xcode = true, runtimes = "{}").expect(macosRuns = true, iosRuns = false)
+        build(xcode = true, runtimes = ios).expect(macosRuns = true, iosRuns = true)
+        if (daemons.size == 1) return
+    }
+    error("Several daemons in every attempt, so these builds prove nothing: $daemons")
 }
 
 private fun writeAppleToolsProject(projectDir: Path, kgp: String) {
@@ -100,4 +106,5 @@ private fun writeAppleToolsProject(projectDir: Path, kgp: String) {
     )
 }
 
+private const val SAME_DAEMON_ATTEMPTS = 3
 private const val DAEMON_MARKER = "FLUXO_COMPAT_DAEMON="
