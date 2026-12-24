@@ -229,6 +229,10 @@ private val SPOTLESS_EXCLUDED_DIRS = arrayOf(
     "**/.gradle-cache",
     "**/.idea",
     "**/.run",
+    // Kotlin 2.4.20+ generates Swift packages here on macOS. With the configuration cache off,
+    // Gradle fails a Spotless task that reads where another project's generator task writes
+    // ("Current thread does not hold the state lock for project").
+    "**/.swiftpm-locks",
     "**/_",
     "**/build",
     "**/generated",
