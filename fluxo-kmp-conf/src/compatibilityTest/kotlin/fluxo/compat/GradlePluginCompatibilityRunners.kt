@@ -58,6 +58,9 @@ private fun runPortalMetadataCase(row: Map<String, String>, tempDir: Path) {
         rootProjectName = "compat-gradle-plugin-consumer",
         projectDir = tempDir.resolve(row.getValue("id") + "-portal-" + complete),
         tasks = listOf("checkPluginPortalMetadata"),
+        // Without the cache Gradle resolves task inputs while the task runs, where reading a
+        // project fails from Gradle 10: `assertNoOwnDeprecations` sees that only here.
+        arguments = listOf("--no-configuration-cache"),
         expectFailure = if (complete) emptyList() else listOf("Plugin Portal would reject"),
         assertTasksSucceed = complete,
     ) {

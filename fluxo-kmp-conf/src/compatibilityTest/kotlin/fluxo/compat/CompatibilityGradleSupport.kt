@@ -87,7 +87,8 @@ internal fun compatRunner(
             sanitizedEnvironment() + TRIPWIRE_ENVIRONMENT +
                 ("ANDROID_USER_HOME" to compatAndroidUserHome.toString()) + environment,
         )
-        .withArguments(arguments + tripwireArguments(projectDir, row))
+        // The case's own arguments last: of two opposite flags Gradle takes the later one.
+        .withArguments(tripwireArguments(projectDir, row) + arguments)
         .forwardOutput()
 }
 

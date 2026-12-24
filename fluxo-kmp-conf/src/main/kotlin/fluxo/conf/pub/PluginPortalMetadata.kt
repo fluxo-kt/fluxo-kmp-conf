@@ -21,13 +21,17 @@ import org.gradle.work.DisableCachingByDefault
  */
 internal fun Project.setupPluginPortalMetadataCheck(conf: FluxoConfigurationExtensionImpl) {
     val gradlePlugin = gradlePluginExt
-    val projectVersion = provider { version.toString() }
     val task = tasks.register(TASK_NAME, CheckPluginPortalMetadataTask::class.java) {
         group = VERIFICATION_GROUP
         description = "Checks the Plugin Portal metadata of every declared plugin."
-        problems.set(
-            provider {
-                if (conf.enablePublication != true) return@provider emptyList()
+    }
+    // Read after the build script, so later declarations count, but never through a provider the
+    // task resolves: without the configuration cache that happens while the task runs, where
+    // fluxo's settings may no longer read the project (an error from Gradle 10).
+    afterEvaluate {
+        task.configure {
+            if (conf.enablePublication != true) return@configure
+            problems.set(
                 pluginPortalProblems(
                     declarations = gradlePlugin.plugins.map {
                         PortalDeclaration(
@@ -41,10 +45,10 @@ internal fun Project.setupPluginPortalMetadataCheck(conf: FluxoConfigurationExte
                     },
                     website = gradlePlugin.website.orNull,
                     vcsUrl = gradlePlugin.vcsUrl.orNull,
-                    version = projectVersion.get(),
-                )
-            },
-        )
+                    version = version.toString(),
+                ),
+            )
+        }
     }
     tasks.named(CHECK_TASK_NAME) { dependsOn(task) }
     tasks.named { it == PUBLISH_PLUGINS_TASK_NAME }.configureEach { dependsOn(task) }
