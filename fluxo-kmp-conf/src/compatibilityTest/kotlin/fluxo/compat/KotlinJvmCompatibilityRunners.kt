@@ -42,6 +42,7 @@ internal fun kotlinJvmConsumerCases(
     add("build-config" to { runGeneratedBuildConfigCase(row, tempDir) })
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
         add("spotless-editorconfig" to { runSpotlessEditorConfigCase(row, tempDir) })
+        add("spotless-guard" to { runSpotlessWithDependencyGuardCase(row, tempDir) })
         add("dokka" to { runDokkaCase(row, tempDir) })
         add("kotlin-defaults-switch" to { runKotlinDefaultsSwitchCase(row, tempDir) })
         add("publication-setup-failure" to { runPublicationSetupFailureCase(row, tempDir) })

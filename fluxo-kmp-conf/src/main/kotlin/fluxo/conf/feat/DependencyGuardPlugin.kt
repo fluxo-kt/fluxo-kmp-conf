@@ -3,7 +3,7 @@
 package fluxo.conf.feat
 
 import com.android.build.api.variant.AndroidComponentsExtension
-import com.dropbox.gradle.plugins.dependencyguard.DependencyGuardConfiguration
+import com.diffplug.gradle.spotless.SpotlessTask
 import com.dropbox.gradle.plugins.dependencyguard.DependencyGuardPlugin
 import com.dropbox.gradle.plugins.dependencyguard.DependencyGuardPluginExtension
 import fluxo.conf.FluxoKmpConfContext
@@ -35,6 +35,7 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
 
     onProjectInSyncRun(forceIf = isCalled) {
         val root = rootProject
+        root.allprojects { orderSpotlessAfterDependencyGuard() }
         loadAndApplyPluginIfNotApplied(project = root)
 
         // Nothing more is possible for the root project.
@@ -100,6 +101,28 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
 }
 
 /**
+ * dependency-guard declares the whole project directory as its output, though it writes only to
+ * `dependencies/`, and Spotless reads its sources from the project directory, nested modules
+ * included. Gradle fails a build where one task reads another's output without a declared order,
+ * so `check` failed whenever a Spotless task really ran. The output can't be narrowed: the task
+ * builds its file paths from the same property. Remove this once dependency-guard declares only
+ * the files it writes.
+ */
+private fun Project.orderSpotlessAfterDependencyGuard() {
+    pluginManager.withPlugin(DEPS_GUARD_PLUGIN_ID) {
+        val guards = listOf(
+            tasks.named(DEPS_GUARD_TASK_NAME),
+            tasks.named(DEPS_GUARD_BASELINE_TASK_NAME),
+        )
+        for (enclosing in generateSequence(this@orderSpotlessAfterDependencyGuard) { it.parent }) {
+            enclosing.tasks.withType(SpotlessTask::class.java).configureEach {
+                mustRunAfter(guards)
+            }
+        }
+    }
+}
+
+/**
  * Guards what an Android module ships to a store: the runtime classpath of each `release`
  * build-type variant, the same store-build rule as `guardReleasePackaging`. Non-debuggable
  * alone is not that rule: a minified QA build type (`initWith(debug)`, signed for testers)
@@ -146,29 +169,21 @@ private fun FluxoKmpConfContext.loadAndApplyPluginIfNotApplied(project: Project)
 private fun Project.dependencyGuard(action: Action<in DependencyGuardPluginExtension>) =
     extensions.configure(DEPS_GUARD_EXTENSION_NAME, action)
 
-private val COMMON_CONFIGURATION = Action<DependencyGuardConfiguration> {
-    artifacts = true
-    modules = true
-}
-
-private val RELEASE_CONFIGURATION = Action<DependencyGuardConfiguration> {
-    COMMON_CONFIGURATION.execute(this)
-    allowedFilter = { dependency -> !isTestLibrary(dependency) }
-}
-
 private val TEST_MARKERS = arrayOf("test", "benchmark", "mock", "jmh")
 private val NON_GUARD_MARKERS = TEST_MARKERS + arrayOf("metadata", "scriptdef", "compilerplugin")
 
 /** @see DependencyGuardPlugin.DEPENDENCY_GUARD_EXTENSION_NAME */
 private const val DEPS_GUARD_EXTENSION_NAME = "dependencyGuard"
 
-/**
- * @see DependencyGuardPlugin.DEPENDENCY_GUARD_TASK_NAME
- * @see DependencyGuardPlugin.DEPENDENCY_GUARD_BASELINE_TASK_NAME
- */
+/** @see DependencyGuardPlugin.DEPENDENCY_GUARD_TASK_NAME */
+private const val DEPS_GUARD_TASK_NAME = "dependencyGuard"
+
+/** @see DependencyGuardPlugin.DEPENDENCY_GUARD_BASELINE_TASK_NAME */
+private const val DEPS_GUARD_BASELINE_TASK_NAME = "dependencyGuardBaseline"
+
 private val DEPS_GUARD_TASK_NAMES = arrayOf(
-    DEPS_GUARD_EXTENSION_NAME,
-    DEPS_GUARD_EXTENSION_NAME + "Baseline",
+    DEPS_GUARD_TASK_NAME,
+    DEPS_GUARD_BASELINE_TASK_NAME,
     CHECK_TASK_NAME,
 )
 
