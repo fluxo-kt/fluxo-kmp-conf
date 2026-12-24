@@ -13,10 +13,10 @@ import org.gradle.api.services.BuildServiceParameters
  * The settings part of fluxo-kmp-conf: puts the plugins fluxo applies by id (KSP, fluxo-bcv-js,
  * plugin-publish, dependency analysis) on each project's own build classpath before it is evaluated
  * ([addFluxoTools]); applies the catalog's `pinned` bundles to the root build classpath, which
- * loads before the main plugin can act ([pinRootClasspathFromCatalogs]); and fills the settings
- * a consumer left undeclared ([applyFluxoSettingsDefaults]). A separate artifact because settings
- * plugins load into the settings class loader, where the main plugin's classes couldn't see the
- * Kotlin plugin.
+ * loads before the main plugin can act ([pinRootClasspathFromCatalogs]), and warns where they
+ * can't apply ([reportOldPinnedModulesInSettings]); and fills the settings a consumer left
+ * undeclared ([applyFluxoSettingsDefaults]). A separate artifact because settings plugins load
+ * into the settings class loader, where the main plugin's classes couldn't see the Kotlin plugin.
  *
  * `gradle.lifecycle.beforeProject` is the Isolated-Projects-safe hook, so a project never reads
  * another project's state: each records its own class loader after evaluation, and its children
@@ -49,6 +49,7 @@ public class FluxoKmpConfSettingsPlugin : Plugin<Settings> {
             probe = settings.buildscript,
             rootDir = settings.rootDir,
         )
+        val settingsClasspath = settings.buildscript.classpathVersionsInUse()
         gradle.lifecycle.beforeProject {
             val project = this
             if (project.path == ":") project.pinRootClasspathFromCatalogs()
@@ -59,6 +60,7 @@ public class FluxoKmpConfSettingsPlugin : Plugin<Settings> {
         }
         gradle.lifecycle.afterProject {
             toolState().loaders[path] = buildscript.classLoader
+            if (path == ":") reportOldPinnedModulesInSettings(settingsClasspath)
         }
     }
 }

@@ -6,9 +6,9 @@ import fluxo.conf.impl.logDependency
 import fluxo.log.d
 import fluxo.log.l
 import fluxo.log.v
+import fluxo.settings.isOlderVersion
 import fluxo.settings.isPinnedBundleAlias
 import fluxo.vc.b
-import java.math.BigInteger
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.ModuleIdentifier
@@ -60,11 +60,7 @@ internal fun FluxoKmpConfContext.prepareDependencyPinningBundle() {
     }
 }
 
-private fun pinDependencies(
-    pinnedDeps: PinnedDeps,
-    project: Project,
-    buildscript: Boolean,
-) {
+private fun pinDependencies(pinnedDeps: PinnedDeps, project: Project, buildscript: Boolean) {
     if (buildscript) {
         project.buildscript.configurations.configureEach {
             pinDependencies(pinnedDeps, project, conf = this)
@@ -91,7 +87,7 @@ private fun FluxoKmpConfContext.reportUnpinnableRootClasspath(
         .mapNotNull { it.moduleVersion }
         .mapNotNull { m ->
             val pinned = pinnedDeps[m.module]?.first
-            if (pinned != null && isOlder(m.version, pinned)) m to pinned else null
+            if (pinned != null && isOlderVersion(m.version, pinned)) m to pinned else null
         }
         .forEach { (module, pinned) ->
             val line = "classpath(\"${module.module}:$pinned\") // in use: ${module.version}"
@@ -106,11 +102,7 @@ private fun FluxoKmpConfContext.reportUnpinnableRootClasspath(
         }
 }
 
-private fun pinDependencies(
-    pinnedDeps: PinnedDeps,
-    project: Project,
-    conf: Configuration,
-) {
+private fun pinDependencies(pinnedDeps: PinnedDeps, project: Project, conf: Configuration) {
     val path = project.path + "::${conf.name}"
     conf.resolutionStrategy.eachDependency d@{
         val module = requested.module
@@ -143,19 +135,6 @@ private fun FluxoKmpConfContext.collectPinnedDependencies(
         pinnedDeps[dep.module] = Pair(dep.versionConstraint.toString(), reason)
     }
 }
-
-/** Compares the numeric parts in order ("1.80.2" < "1.86", "33.4.0-jre" < "33.7.2-jre"). */
-private fun isOlder(version: String, than: String): Boolean {
-    val a = version.split(NON_DIGITS).filter { it.isNotEmpty() }.map { it.toBigInteger() }
-    val b = than.split(NON_DIGITS).filter { it.isNotEmpty() }.map { it.toBigInteger() }
-    for (i in 0 until maxOf(a.size, b.size)) {
-        val c = (a.getOrNull(i) ?: BigInteger.ZERO).compareTo(b.getOrNull(i) ?: BigInteger.ZERO)
-        if (c != 0) return c < 0
-    }
-    return false
-}
-
-private val NON_DIGITS = Regex("[^0-9]+")
 
 private const val DEBUG_PINS = false
 

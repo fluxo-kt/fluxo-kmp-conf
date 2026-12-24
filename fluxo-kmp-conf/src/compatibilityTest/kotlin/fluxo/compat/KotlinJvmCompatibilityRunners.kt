@@ -24,6 +24,7 @@ internal fun kotlinJvmConsumerCases(
     add("consumer-settings-win" to { runConsumerSettingsWinCase(row, tempDir) })
     addAll(kotlinJvmTargetCases(row, tempDir))
     add("root-classpath-pin" to { runRootClasspathPinCase(row, tempDir) })
+    add("settings-classpath-pin" to { runSettingsClasspathPinCase(row, tempDir) })
     add("fetched-tool" to { runFetchedToolCase(row, tempDir) })
     add("tool-injection" to { runToolInjectionCase(row, tempDir) })
     add("bundled-tool-versions" to { runBundledToolVersionCase(row, tempDir) })
@@ -172,6 +173,41 @@ private fun runRootClasspathPinCase(row: Map<String, String>, tempDir: Path) {
     }.output
     check("okio:3.6.0 -> 3.18.2" in output) { "Root pin not applied:\n$output" }
     check("// in use: " !in output) { "Pin warning although the pin applied:\n$output" }
+}
+
+/**
+ * A plugin applied in the settings script loads before any pin applies, so fluxo can only warn
+ * and print the block that raises the module. Kover brings FreeMarker 2.3.32 there. The second
+ * build adds that printed block and must be silent, which proves both that the advice works and
+ * that the warning reads the version really in use.
+ */
+private fun runSettingsClasspathPinCase(row: Map<String, String>, tempDir: Path) {
+    val constraint = "classpath(\"org.freemarker:freemarker:2.3.35\")"
+    fun build(name: String, fix: String): String = runKotlinJvmVariant(
+        row,
+        tempDir,
+        "settings-pin-$name",
+        tasks = listOf("help"),
+        settings = { script ->
+            val kover = "id(\"org.jetbrains.kotlinx.kover.aggregation\") version \"0.9.11\""
+            script.replaceFirst("\nplugins { ", "\n$fix\nplugins { $kover; ") + """
+
+            dependencyResolutionManagement {
+                versionCatalogs {
+                    create("libs") {
+                        library("freemarker", "org.freemarker:freemarker:2.3.35")
+                        bundle("pinned", listOf("freemarker"))
+                    }
+                }
+            }
+            """.trimIndent()
+        },
+    ).second
+
+    val warned = build("old", fix = "")
+    check("$constraint // in use: 2.3.32" in warned) { "No settings pin warning:\n$warned" }
+    val fixed = build("fixed", "buildscript { dependencies { constraints { $constraint } } }")
+    check("// in use: " !in fixed) { "Warning although the printed block is there:\n$fixed" }
 }
 
 /**
