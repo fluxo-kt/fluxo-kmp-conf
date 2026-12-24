@@ -53,9 +53,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # JDK 21 needed by IntelliJ Platform 2026.* targets (S12). JDK 23 keeps
-        # early-warning coverage for newer daemon/toolchain behavior.
-        java: ['21', '23']
+        # JDK 21 needed by IntelliJ Platform 2026.* targets (S12). JDK 25 keeps
+        # early-warning coverage for newer daemon/toolchain behavior and is the publish daemon.
+        # Use only JDKs the runner images carry: any other is downloaded on every run, so an
+        # outage or a compromise of its vendor stops or reaches the release.
+        java: ['21', '25']
         # Ubuntu only: the plugin's own build has no OS-specific output, and macOS runners took
         # about twice ubuntu's time for the same evidence (the release job still builds on
         # macOS). Windows matters for consumers, so it runs consumer compat fixtures in
@@ -363,6 +365,15 @@ jobs:
           languages: java-kotlin
           build-mode: manual
           dependency-caching: restore
+
+      # CodeQL fails the compile on a Kotlin it does not know: bundle 2.27.7 stops below 2.4.30.
+      # Its Kotlin 2.5 support is merged but unreleased, so only this job compiles on an older
+      # one. Delete this step once the CodeQL changelog lists the catalogue's Kotlin version:
+      # https://github.com/github/codeql/blob/main/java/ql/lib/CHANGELOG.md
+      - name: Use the newest Kotlin CodeQL can read
+        run: |
+          sed -i -E 's/^kotlin = "[^"]*"/kotlin = "2.4.21"/' gradle/libs.versions.toml
+          grep -q '^kotlin = "2.4.21"' gradle/libs.versions.toml
 
       - name: Compile plugin for CodeQL
         timeout-minutes: 20

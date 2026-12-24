@@ -85,19 +85,20 @@ jobs:
         with:
           persist-credentials: false
 
-      # 23 is the publish daemon (last = default JAVA_HOME); 17 is installed for the
+      # Only JDKs the runner image carries, so a release downloads none (reason: `build.yml` matrix).
+      # 25 is the publish daemon (last = default JAVA_HOME); 17 is installed for the
       # `compatibilityTest` leg of `build assemble check`, whose fixtures pin per-row JDK via the
       # `org.gradle.java.home` property, resolving the home from JAVA_HOME_17_<arch>. Without 17 here
       # the release verify build fails loudly in `resolveCompatJdkHome` — the inverse of the silent
       # daemon-JDK drift that broke v0.15.0.
-      - name: Set up JDKs (23 publish daemon, 17 and 21 for compat inner builds)
+      - name: Set up JDKs (25 publish daemon, 17 and 21 for compat inner builds)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: |
             17
             21
-            23
+            25
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
