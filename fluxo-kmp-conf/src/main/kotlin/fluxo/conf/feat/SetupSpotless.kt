@@ -3,6 +3,7 @@ package fluxo.conf.feat
 import com.diffplug.gradle.spotless.FormatExtension
 import com.diffplug.gradle.spotless.SpotlessExtension
 import com.diffplug.gradle.spotless.SpotlessPlugin
+import com.diffplug.spotless.SpotlessCache
 import com.diffplug.spotless.kotlin.DiktatStep
 import com.diffplug.spotless.kotlin.KtLintStep
 import fluxo.conf.FluxoKmpConfContext
@@ -13,6 +14,7 @@ import fluxo.log.l
 import fluxo.log.reportProblem
 import fluxo.vc.v
 import org.gradle.api.Project
+import org.gradle.api.file.FileContents
 
 // TODO: Git pre-commit hook
 //  https://medium.com/@mmessell/apply-spotless-formatting-with-git-pre-commit-hook-1c484ea68c34
@@ -90,7 +92,9 @@ internal fun Project.setupSpotless(
 
         // Spotless rejects a path to a missing file, which failed `check` in every build without
         // a root `.editorconfig`; null keeps ktlint's own defaults.
-        val editorConfigPath = rootProject.file(".editorconfig").takeIf { it.isFile }
+        val editorConfig = rootProject.layout.projectDirectory.file(".editorconfig")
+        val editorConfigPath = editorConfig.asFile.takeIf { it.isFile }
+        dropFormatterCachesOnEdit(providers.fileContents(editorConfig))
         kotlin {
             targetTree("**/*.kt", "**/*.kts")
 
@@ -204,6 +208,17 @@ internal fun Project.setupSpotless(
             }
         }
     }
+}
+
+/**
+ * Makes an `.editorconfig` edit reach the next build. ktlint keeps the parsed file in a static
+ * field, and Spotless keeps ktlint's class loader for the life of the Gradle daemon, so without
+ * dropping that loader even a new configuration formats by the old rules. `clearOnce` does
+ * nothing while the content is unchanged. Reading the content here also makes it an input of the
+ * configuration cache, whichever way the consumer's Spotless reads the file.
+ */
+private fun dropFormatterCachesOnEdit(editorConfig: FileContents) {
+    SpotlessCache.clearOnce(editorConfig.asText.getOrElse(""))
 }
 
 // No trailing slash: the pattern then matches the directory itself, so the walk prunes it

@@ -26,7 +26,7 @@ internal fun runBundledToolVersionCase(row: Map<String, String>, tempDir: Path) 
         projectDir.resolve("build.gradle.kts").writeText(
             markerKotlinJvmBuildScript(row)
                 .replaceFirst("plugins {\n", "plugins {\n$DECLARED\n")
-                .replace("setupVerification = false", VERIFICATION_ON),
+                .replace("setupVerification = false", SPOTLESS_ON),
         )
         writeKotlinJvmSources(projectDir)
     }.output
@@ -49,4 +49,4 @@ private val DECLARED = """
     id("io.github.ben-manes.versions") version "0.55.0" apply false
 """.trimIndent()
 
-private const val VERIFICATION_ON = "setupVerification = true\n    enableSpotless = true"
+internal const val SPOTLESS_ON = "setupVerification = true\n    enableSpotless = true"
