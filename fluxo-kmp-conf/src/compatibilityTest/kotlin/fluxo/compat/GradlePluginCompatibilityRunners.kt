@@ -38,6 +38,7 @@ internal fun gradlePluginCases(row: Map<String, String>): List<Pair<String, (Pat
     }
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
         cases += "publication" to { dir -> runPublicationWithoutVanniktechCase(row, dir) }
+        cases += "no-central" to { dir -> runNoMavenCentralCase(row, dir) }
         cases += "snapshot" to { dir -> runSnapshotVersionCase(row, dir) }
         cases += "portal-metadata" to { dir -> runPortalMetadataCase(row, dir) }
     }
@@ -153,6 +154,40 @@ private fun runSnapshotVersionCase(row: Map<String, String>, tempDir: Path) {
         "No POM at the commit-stamped version $stamped; published: $published"
     }
 }
+
+/**
+ * Gradle resolves plugins from the Plugin Portal, so a Gradle plugin module gets no Maven
+ * Central tasks from fluxo even with the Vanniktech plugin applied. A build that wants Central
+ * asks Vanniktech for it, which also proves the task listing shows those tasks when they exist.
+ */
+private fun runNoMavenCentralCase(row: Map<String, String>, tempDir: Path) {
+    fun taskList(suffix: String, extra: String) = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-gradle-plugin-consumer",
+        projectDir = tempDir.resolve(row.getValue("id") + suffix),
+        tasks = listOf("tasks"),
+        arguments = listOf("--all"),
+    ) {
+        val script = gradlePluginBuildScript(row)
+            .replace(
+                "id(\"com.gradle.plugin-publish\")",
+                "id(\"com.vanniktech.maven.publish\") version \"0.37.0\"\n    " +
+                    "id(\"com.gradle.plugin-publish\")",
+            )
+            .replace("enablePublication = false", "publicationConfig()")
+        it.resolve("build.gradle.kts").writeText(script + extra)
+        writeCompatPluginSource(it)
+    }.output
+
+    val default = taskList("-no-central", "")
+    check("publishPlugins" in default) { "No Plugin Portal task:\n$default" }
+    check(CENTRAL_TASK !in default) { "Maven Central set up for a Gradle plugin:\n$default" }
+    val asked = taskList("-asked", "\nmavenPublishing { publishToMavenCentral() }\n")
+    check(CENTRAL_TASK in asked) { "The build asked for Maven Central, no task:\n$asked" }
+}
+
+private const val CENTRAL_TASK = "publishToMavenCentral"
 
 /**
  * Publication on, the version given only to fluxo, and the Vanniktech plugin (fluxo's default

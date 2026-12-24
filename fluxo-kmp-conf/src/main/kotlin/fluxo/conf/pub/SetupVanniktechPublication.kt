@@ -28,6 +28,7 @@ import fluxo.conf.impl.kotlin.KOTLIN_MPP_PLUGIN_ID
 import fluxo.conf.impl.kotlin.mppExtOrNull
 import fluxo.conf.impl.withType
 import fluxo.log.l
+import fluxo.log.logDecision
 import fluxo.log.w
 import org.gradle.api.Project
 import org.gradle.api.publish.PublishingExtension
@@ -131,17 +132,30 @@ internal fun MavenPublishBaseExtension.setupVanniktechPublication(
         signAllPublications()
     }
 
-    when (mode) {
-        ConfigurationType.GRADLE_PLUGIN -> {
-            p.gradlePluginExt.apply {
-                (config.projectUrl ?: config.publicationUrl)
-                    ?.let { website.set(it) }
-                config.publicationUrl?.let { vcsUrl.set(it) }
-            }
-            publishToCentral(config)
+    if (mode == ConfigurationType.GRADLE_PLUGIN) {
+        p.gradlePluginExt.apply {
+            (config.projectUrl ?: config.publicationUrl)
+                ?.let { website.set(it) }
+            config.publicationUrl?.let { vcsUrl.set(it) }
         }
+    }
 
-        ConfigurationType.IDEA_PLUGIN -> {}
+    when {
+        mode == ConfigurationType.IDEA_PLUGIN -> {}
+
+        // Gradle resolves plugins from the Plugin Portal by default, so a copy on Central has no
+        // reader, can never be deleted and spends the monthly limits Central counts for the
+        // whole organization.
+        mode == ConfigurationType.GRADLE_PLUGIN ||
+            plugins.hasPlugin(GRADLE_PLUGIN_PUBLISH_PLUGIN_ID) ||
+            plugins.hasPlugin("java-gradle-plugin") ->
+            conf.ctx.logDecision(
+                p,
+                setting = "Maven Central publication",
+                value = "off",
+                reason = "Gradle plugins are published to the Plugin Portal",
+                howToChange = "call `mavenPublishing { publishToMavenCentral() }` to add it",
+            )
 
         // Vanniktech 0.34+ dropped the `host` parameter (OSSRH retired 2025-06-30);
         // Central Portal is the sole publish target.

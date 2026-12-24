@@ -42,6 +42,10 @@ public interface FluxoConfigurationExtensionPublication : ArtifactProcessingChai
      * fluxo publishes with Gradle's `maven-publish` (no Maven Central tasks) and says so under
      * `FLUXO_EXPLAIN`.
      *
+     * Libraries get Maven Central tasks. Gradle plugins get none: Gradle resolves them from the
+     * Plugin Portal. A plugin that must be on Maven Central as well asks for it in its own build
+     * script: `mavenPublishing { publishToMavenCentral() }`.
+     *
      * [Vanniktech's maven-publish plugin](https://github.com/vanniktech/gradle-maven-publish-plugin)
      */
     public var useVanniktechPublish: Boolean?

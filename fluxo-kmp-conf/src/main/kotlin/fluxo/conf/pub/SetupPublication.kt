@@ -143,7 +143,7 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
             setting = "publication",
             value = "Gradle maven-publish",
             reason = "the Vanniktech maven-publish plugin isn't applied",
-            howToChange = "apply `id(\"$VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID\")` for Maven Central",
+            howToChange = "apply `id(\"$VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID\")` to use it",
         )
     }
     if (conf.useVanniktechPublish != false && hasVanniktech) {
