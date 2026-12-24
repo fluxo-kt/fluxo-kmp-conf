@@ -3,7 +3,6 @@ package fluxo.util
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.sign
 import org.jetbrains.annotations.Blocking
 
 @Blocking
@@ -37,20 +36,15 @@ internal fun readableByteSize(bytes: Long): String {
     //       1855425871872:     1.7 TB
     // 9223372036854775807:     8.0 EB   (Long.MAX_VALUE)
 
-    // based on https://stackoverflow.com/a/3758880
-    val absB = if (bytes == Long.MIN_VALUE) Long.MAX_VALUE else abs(bytes)
-    if (absB < 1024) {
+    if (bytes in -1023..1023) {
         return "$bytes B"
     }
-    var value = absB
-    val chars = "KMGTPE"
-    var ix = 0
-    for (i in 40 downTo 0 step 10) {
-        if (absB > 0xfffccccccccccccL shr i) {
-            value = value shr 10
-            ix += 1
-        }
+    var value = bytes / 1024.0
+    var unit = 0
+    // From 1023.95 on, one decimal rounds up to "1024.0", which reads better as "1.0" of the next.
+    while (abs(value) >= 1023.95) {
+        value /= 1024
+        unit++
     }
-    value *= bytes.sign
-    return "%.1f %cB".format(Locale.US, value / 1024.0, chars[ix])
+    return "%.1f %cB".format(Locale.US, value, "KMGTPE"[unit])
 }
