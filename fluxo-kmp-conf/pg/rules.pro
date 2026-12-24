@@ -39,6 +39,8 @@
 -dontwarn java.util.zip.ZipFile
 -dontwarn kotlin.**
 -dontwarn org.conscrypt.**
+# Named by `SpotlessTask`, the plugin never calls it.
+-dontwarn org.eclipse.jgit.**
 -dontwarn org.jetbrains.**
 
 # Kotlin metadata warnings
