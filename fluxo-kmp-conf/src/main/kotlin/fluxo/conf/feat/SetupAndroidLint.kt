@@ -1,7 +1,6 @@
 package fluxo.conf.feat
 
 import com.android.build.api.dsl.CommonExtension
-import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryExtension
 import com.android.build.api.dsl.Lint
 import com.android.build.gradle.internal.lint.AndroidLintAnalysisTask
 import com.android.build.gradle.internal.lint.AndroidLintTask
@@ -65,7 +64,8 @@ internal fun Project.setupAndroidLint(
     notForAndroid: Boolean = false,
 ) {
     val ctx = conf.ctx
-    val disableLint = testsDisabled || !notForAndroid && !ctx.isTargetEnabled(KmpTargetCode.ANDROID)
+    val disableLint = testsDisabled ||
+        (!notForAndroid && !ctx.isTargetEnabled(KmpTargetCode.ANDROID))
     val isBaselineRequested = conf.ctx.hasStartTaskCalled(BASELINE_LINT_TASK_NAME)
     configureAndroidLintExtension(conf, disableLint, isBaselineRequested, notForAndroid)
     wireAndroidLintTaskGraph(conf, ignoredBuildTypes, ignoredFlavors, disableLint)
@@ -75,14 +75,11 @@ internal fun Project.setupAndroidLint(
  * Parallel of [setupAndroidLint] for the AGP-9 KMP+Android plugin
  * (`com.android.kotlin.multiplatform.library`).
  *
- * The new plugin does NOT register a top-level `android` Gradle extension; lint is exposed
- * via [KotlinMultiplatformAndroidLibraryExtension.lint] (same `Lint` DSL type as the legacy
- * `CommonExtension.lint`), so the inner [Lint.configureAndroidLintExtension] body is reused
- * verbatim — only the extension lookup differs. The shared post-extension task wiring is
- * delegated to [wireAndroidLintTaskGraph], which is plugin-agnostic.
- *
- * Idempotent and CC-safe: configuration runs inside a `configureEach` callback against the
- * KMP+Android target (which itself implements [KotlinMultiplatformAndroidLibraryExtension]).
+ * The new plugin does NOT register a top-level `android` Gradle extension. Its Lint settings have
+ * the same `Lint` DSL type as the legacy `CommonExtension.lint`, so the inner
+ * [Lint.configureAndroidLintExtension] body is reused verbatim; [configureKmpAndroidLint] finds
+ * the block that holds them, which depends on the AGP version. The shared post-extension task
+ * wiring is delegated to [wireAndroidLintTaskGraph], which is plugin-agnostic.
  */
 @Suppress("UnstableApiUsage")
 internal fun Project.setupKmpAndroidLint(

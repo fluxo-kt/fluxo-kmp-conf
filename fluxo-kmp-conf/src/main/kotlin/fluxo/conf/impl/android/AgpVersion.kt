@@ -29,6 +29,14 @@ internal object AgpVersion {
     val AGP_9_0: KotlinVersion = KotlinVersion(major = 9, minor = 0, patch = 0)
 
     /**
+     * AGP `9.6.0`, where a KMP Android module takes its Lint settings from the top-level `lint`
+     * block of `com.android.lint`. The `lint` of its Android target only forwards there, and AGP
+     * warns that it is obsolete as soon as anything reads it.
+     */
+    @Suppress("MagicNumber")
+    val AGP_9_6: KotlinVersion = KotlinVersion(major = 9, minor = 6, patch = 0)
+
+    /**
      * Reads AGP version from the [project]'s buildscript classloader. Returns `null` if AGP is
      * not on the classpath OR if reflective access fails.
      *

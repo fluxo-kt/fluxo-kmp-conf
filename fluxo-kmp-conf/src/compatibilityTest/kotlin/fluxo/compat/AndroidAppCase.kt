@@ -135,7 +135,7 @@ internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path
             // One failure lists both problems; the blocker leaves `staging` alone.
             expectFailure = when {
                 shipping -> listOf(BLOCKER, "names a development build")
-                else -> listOf()
+                else -> emptyList()
             },
         ) { projectDir ->
             // Declared after `fkcSetup*()`: a blocker must count wherever the script sets it.

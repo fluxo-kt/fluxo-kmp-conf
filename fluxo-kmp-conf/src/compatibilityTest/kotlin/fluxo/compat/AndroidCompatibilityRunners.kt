@@ -352,12 +352,14 @@ private fun runJdkOnlyApiFailsCase(
         tasks = listOf("assemble"),
         arguments = arguments,
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS + ANDROID_NOISE,
-        expectFailure = listOf("Unresolved reference 'constant'"),
+        expectFailure = listOf("Unresolved reference 'ProcessHandle'"),
     ) {
         writeProject(it)
-        // `java.lang.constant` (JDK 12) is not part of the Android API.
+        // `ProcessHandle` (JDK 9) is on neither jar Kotlin compiles Android code against:
+        // `android.jar`, or build-tools' `core-lambda-stubs.jar`, which gains JDK classes over
+        // time (`java.lang.constant` in 37.0.0), so pick one no stub needs.
         it.resolve(sourceDir).resolve("JdkOnly.kt").writeText(
-            "package compat\n\nfun jdkOnly(): Any = java.lang.constant.ClassDesc.of(\"x\")\n",
+            "package compat\n\nfun jdkOnly(): Any = java.lang.ProcessHandle.current()\n",
         )
     }
 }

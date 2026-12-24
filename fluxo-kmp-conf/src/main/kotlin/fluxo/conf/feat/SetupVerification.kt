@@ -90,8 +90,7 @@ private fun Project.setupAndroidVerification(
     // The AGP-9 KMP+Android plugin (`com.android.kotlin.multiplatform.library`) does NOT
     // register a top-level `android` Gradle extension — `setupAndroidLint` configures lint via
     // that extension's `lint` block, so it's only valid for legacy `com.android.{library,
-    // application}`. For the KMP+Android case, lint is exposed via
-    // `KotlinMultiplatformAndroidLibraryExtension.lint` and routed through `setupKmpAndroidLint`.
+    // application}`. `setupKmpAndroidLint` handles the KMP+Android case.
     withAnyPlugin(ANDROID_LIB_PLUGIN_ID, ANDROID_APP_PLUGIN_ID) {
         setupAndroidLint(conf, ignoredBuildTypes, ignoredFlavors, testsDisabled)
         if (!testsDisabled) runAndroidTestSuitesFromCheck(ignoredBuildTypes + ignoredFlavors)
