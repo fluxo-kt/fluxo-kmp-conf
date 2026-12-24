@@ -3,6 +3,8 @@
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-24
+
 ### Added
 - The settings plugin warns when the settings build classpath holds a module older than its version in a `pinned` catalog bundle, and prints the `buildscript { … }` lines for `settings.gradle.kts` that raise it. Gradle loads the plugins applied in the settings script before any pin applies, so a security minimum never reached them: Kover's aggregation plugin, for example, brings FreeMarker 2.3.32 whatever your pin says.
 
@@ -784,7 +786,8 @@ _Stabilization release._
 
 ## Notes
 
-[Unreleased]: https://github.com/fluxo-kt/fluxo-kmp-conf/compare/v0.23.1...HEAD
+[Unreleased]: https://github.com/fluxo-kt/fluxo-kmp-conf/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.24.0
 [0.23.1]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.23.1
 [0.23.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.23.0
 [0.22.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.22.0

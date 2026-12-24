@@ -34,7 +34,7 @@ Built with:<br>
 ```kotlin
 // in `settings.gradle.kts`, after `pluginManagement {}`.
 plugins {
-  id("io.github.fluxo-kt.fluxo-kmp-conf.settings") version "0.23.1" // <-- add here
+  id("io.github.fluxo-kt.fluxo-kmp-conf.settings") version "0.24.0" // <-- add here
 }
 ```
 
@@ -42,7 +42,7 @@ plugins {
 // in the root `build.gradle.kts`.
 plugins {
   kotlin("multiplatform") version "2.5.0"
-  id("io.github.fluxo-kt.fluxo-kmp-conf") version "0.23.1" // <-- and here
+  id("io.github.fluxo-kt.fluxo-kmp-conf") version "0.24.0" // <-- and here
 }
 ```
 
