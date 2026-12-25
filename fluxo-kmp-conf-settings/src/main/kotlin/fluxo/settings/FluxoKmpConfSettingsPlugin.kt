@@ -57,6 +57,12 @@ public class FluxoKmpConfSettingsPlugin : Plugin<Settings> {
             project.addFluxoTools(tools, repositories) { id ->
                 state.onAncestorClasspath(project.path, id)
             }
+            // Gradle finishes the root before it starts a module, so by now the root has applied
+            // the main plugin, or doesn't use it. An older main plugin registers no service: it
+            // reaches the modules itself and refuses to be applied to one.
+            if (project.path != ":" && project.isMainPluginInBuild()) {
+                project.pluginManager.apply(MAIN_PLUGIN_ID)
+            }
         }
         gradle.lifecycle.afterProject {
             toolState().loaders[path] = buildscript.classLoader
@@ -66,7 +72,10 @@ public class FluxoKmpConfSettingsPlugin : Plugin<Settings> {
 }
 
 private fun Project.toolState() =
-    gradle.sharedServices.registerIfAbsent("fluxoTools", ToolState::class.java) {}.get()
+    gradle.sharedServices.registerIfAbsent(SETTINGS_PLUGIN_SERVICE, ToolState::class.java) {}.get()
+
+private fun Project.isMainPluginInBuild() =
+    gradle.sharedServices.registrations.findByName(MAIN_PLUGIN_SERVICE) != null
 
 /** Each evaluated project's build class loader, shared by all projects. */
 internal abstract class ToolState : BuildService<BuildServiceParameters.None> {

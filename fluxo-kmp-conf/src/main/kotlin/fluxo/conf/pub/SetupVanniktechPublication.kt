@@ -243,3 +243,6 @@ private fun MavenPublishBaseExtension.publishToCentral(config: FluxoPublicationC
         validateDeployment = DeploymentValidation.VALIDATED,
     )
 }
+
+internal const val VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID = "com.vanniktech.maven.publish"
+internal const val VANNIKTECH_MAVEN_PUBLISH_BASE_PLUGIN_ID = "com.vanniktech.maven.publish.base"

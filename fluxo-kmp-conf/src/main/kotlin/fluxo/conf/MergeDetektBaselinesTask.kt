@@ -81,7 +81,7 @@ internal abstract class MergeDetektBaselinesTask : DefaultTask() {
     @get:Input
     abstract val neverBaselined: SetProperty<String>
 
-    private val rootProjectDir: File = project.rootProject.projectDir
+    private val rootProjectDir: File = project.rootDir
 
     @TaskAction
     fun merge() {

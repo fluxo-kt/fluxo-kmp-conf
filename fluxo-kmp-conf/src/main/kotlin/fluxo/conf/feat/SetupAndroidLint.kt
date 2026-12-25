@@ -46,9 +46,12 @@ private val CONFIG_FILE_NAMES = arrayOf(
     LINT_XML_CONFIG_FILE_NAME, // "lint.xml"
 )
 
-internal fun FluxoKmpConfContext.registerLintMergeRootTask(): TaskProvider<MergeSarifTask>? {
-    if (testsDisabled) return null
-    return rootProject.tasks.registerCompat<MergeSarifTask>(MERGE_LINT_TASK_NAME) {
+internal fun FluxoKmpConfContext.registerLintMergeRootTask(): TaskProvider<MergeSarifTask> {
+    val sources = build.lintReports
+    return project.tasks.registerCompat<MergeSarifTask>(MERGE_LINT_TASK_NAME) {
+        readFrom(sources)
+        baselines.from(project.provider { sources.baselineRules.keys.toList() })
+        lintBaselineRules.putAll(project.provider { sources.baselineRules.toMap() })
         group = JavaBasePlugin.VERIFICATION_GROUP
         description = "Merges every module's Lint report; fails on calls above minSdk (NewApi)"
         output.set(project.layout.buildDirectory.file("lint-merged.sarif"))
@@ -125,10 +128,7 @@ internal fun Project.wireAndroidLintTaskGraph(
         // Judged by the root `mergeLintSarif` with every other Lint verdict, once, at the end.
         val baseline = layout.projectDirectory.file(BASELINE_FILE_NAME)
         val extra = conf.lintRulesNeverBaselined.sorted()
-        conf.ctx.mergeLintTask?.configure {
-            baselines.from(baseline)
-            lintBaselineRules.put(baseline.asFile.path, extra)
-        }
+        conf.ctx.build.lintReports.baselineRules[baseline.asFile.path] = extra
     }
     if (conf.ctx.hasStartTaskCalled(BASELINE_LINT_TASK_NAME)) {
         wireLintBaselineMerge(conf.verifyLintBaseline, conf.lintRulesNeverBaselined)
@@ -207,23 +207,26 @@ private fun Project.wireLintBaselineMerge(dropNeverBaselined: Boolean, extra: Se
 private fun Project.configureAndroidLintTasks(
     conf: FluxoConfigurationExtensionImpl,
     disableIgnoredVariants: AndroidVariantTask.() -> Unit,
-) = tasks.withType<AndroidLintTask> {
-    disableIgnoredVariants()
+) {
+    // Registered here: Gradle allows no registration while it configures a Lint task.
+    val lintReports = conf.ctx.lintReports
+    tasks.withType<AndroidLintTask> {
+        disableIgnoredVariants()
 
-    val taskName = name
-    val mergeLintTask = conf.ctx.mergeLintTask
-    // A skipped variant's task is disabled above, but depending on it would still compile that
-    // variant, so it stays out of the merge.
-    if (mergeLintTask != null && enabled && taskName.startsWith("lintReport")) {
-        if (SHOW_DEBUG_LOGS) {
-            logger.v("Setup merging of sarif Lint reports for task $taskName")
-        }
-        val lintTask = this
-        val strict = conf.failOnLintIssues
-        mergeLintTask.configure {
-            input.from(lintTask.sarifReportOutputFile)
-            if (strict) strictInput.from(lintTask.sarifReportOutputFile)
-            dependsOn(lintTask)
+        val taskName = name
+        // A skipped variant's task is disabled above, but depending on it would still compile
+        // that variant, so it stays out of the merge.
+        if (lintReports != null && enabled && taskName.startsWith("lintReport")) {
+            if (SHOW_DEBUG_LOGS) {
+                logger.v("Setup merging of sarif Lint reports for task $taskName")
+            }
+            val lintTask = this
+            val strict = conf.failOnLintIssues
+            lintReports.configure {
+                input.from(lintTask.sarifReportOutputFile)
+                if (strict) strictInput.from(lintTask.sarifReportOutputFile)
+                dependsOn(lintTask)
+            }
         }
     }
 }
@@ -278,7 +281,7 @@ internal fun Lint.configureAndroidLintExtension(
     // ordinary run points at it only when it exists; creating one stays explicit through
     // updateLintBaseline. The baseline is read on local runs too: with `abortOnError` on,
     // a local run without it would fail on the whole registered backlog that CI accepts.
-    val rootProjectDir = p.rootProject.layout.projectDirectory
+    val rootProjectDir = p.isolated.rootProject.projectDirectory
     var hasBaseline = false
     val baselineFile = p.layout.projectDirectory.file(BASELINE_FILE_NAME).asFile
     if (reBaseline || baselineFile.exists()) {

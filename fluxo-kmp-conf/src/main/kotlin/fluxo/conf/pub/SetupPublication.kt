@@ -202,7 +202,7 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
  */
 private fun FluxoKmpConfContext.checkUniqueCoordinates(p: Project, config: FluxoPublicationConfig) {
     val coordinates = "${config.group}:${config.projectName}"
-    val other = claimPublishedCoordinates(coordinates, p.path) ?: return
+    val other = build.claimPublishedCoordinates(coordinates, p.path) ?: return
     val message = "$other and ${p.path} both publish $coordinates, so one overwrites the other " +
         "in the repository. A module inherits `projectName` (the artifactId) from its parent: " +
         "set `projectName` in the fkcSetup* config of each published module."
@@ -521,7 +521,7 @@ internal fun FluxoKmpConfContext.setupPublishingRepositories(
             p.logger.l("'$LOCAL_REPO_NAME' maven repository added for tests and local development")
             maven {
                 name = LOCAL_REPO_NAME
-                url = p.uri(p.rootProject.file(LOCAL_REPO_PATH))
+                url = p.uri(p.rootDir.resolve(LOCAL_REPO_PATH))
             }
         }
         if (mavenRemoteRepo) {
@@ -545,10 +545,30 @@ internal fun FluxoKmpConfContext.setupPublishingRepositories(
     // Use the local repository publication as a check.
     // `publishAllPublicationsToLocalDevRepository`.
     if (testLocalRepo) {
+        p.replaceLocalSnapshotOnPublish()
         p.tasks.named(CHECK_TASK_NAME) {
             val repoName = LOCAL_REPO_NAME.uppercaseFirstChar()
             dependsOn("publishAllPublicationsTo${repoName}Repository")
         }
+    }
+}
+
+/**
+ * Every `check` publishes to the local repository, and Maven gives each snapshot publish new
+ * timestamped files, so without this the folder grows by a whole copy of the library per run.
+ * Only the version being published goes: releases and other versions stay for whoever uses them.
+ */
+private fun Project.replaceLocalSnapshotOnPublish() {
+    val repository = rootDir.resolve(LOCAL_REPO_PATH)
+    tasks.withType(PublishToMavenRepository::class.java).configureEach {
+        // Read when the build is stored or run: a publication gets its coordinates late.
+        val previous = provider {
+            val isLocal = this.repository.name == LOCAL_REPO_NAME
+            listOf(publication)
+                .filter { isLocal && it.version.endsWith("-SNAPSHOT") }
+                .map { "${it.groupId.replace('.', '/')}/${it.artifactId}/${it.version}" }
+        }
+        doFirst { previous.get().forEach { repository.resolve(it).deleteRecursively() } }
     }
 }
 

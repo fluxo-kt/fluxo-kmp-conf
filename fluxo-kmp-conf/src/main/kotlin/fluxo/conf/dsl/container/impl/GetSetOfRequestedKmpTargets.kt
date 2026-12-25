@@ -1,20 +1,20 @@
 package fluxo.conf.dsl.container.impl
 
-import fluxo.conf.FluxoKmpConfContext
+
 import fluxo.conf.dsl.container.impl.KmpTargetCode.Companion as Code
 import isSplitTargetsEnabled
 import org.gradle.api.GradleException
+import org.gradle.api.Project
 import requestedKmpTargets
 
 @Throws(GradleException::class)
 @Suppress("NestedBlockDepth")
-internal fun FluxoKmpConfContext.getSetOfRequestedKmpTargets(): Set<KmpTargetCode> {
-    val project = rootProject
-    val targets = project.requestedKmpTargets()
+internal fun Project.getSetOfRequestedKmpTargets(isCI: Boolean): Set<KmpTargetCode> {
+    val targets = requestedKmpTargets()
     val sequence = targets?.splitToSequence(',')
 
     // TODO: Support "metadata_only"/metadataOnly mode (see arkivanov/gradle-setup-plugin)
-    val isSplitTargetsEnabled = project.isSplitTargetsEnabled() ||
+    val isSplitTargetsEnabled = isSplitTargetsEnabled() ||
         Code.SPLIT_TARGETS_PROP.equals(targets, ignoreCase = true)
     if ((sequence == null || targets.isEmpty()) && !isSplitTargetsEnabled) {
         return emptySet()

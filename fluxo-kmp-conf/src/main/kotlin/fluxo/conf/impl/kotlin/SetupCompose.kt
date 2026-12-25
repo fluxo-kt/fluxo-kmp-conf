@@ -28,7 +28,7 @@ internal fun FluxoConfigurationExtensionImpl.setupCompose() {
         else -> null
     }
 
-    val rootProjectDir = project.rootProject.layout.projectDirectory
+    val rootProjectDir = project.isolated.rootProject.projectDirectory
     val stabilityConfFile: File? = sequenceOf(
         project.layout.projectDirectory.file(COMPOSE_STABILITY_CONFIG_FILE_NAME).asFile,
     ).plus(CONFIG_FILE_NAMES.asSequence().map { rootProjectDir.file(it).asFile })

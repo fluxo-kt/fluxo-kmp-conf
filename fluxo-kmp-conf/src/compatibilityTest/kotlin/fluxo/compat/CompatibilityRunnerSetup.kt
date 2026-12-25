@@ -52,14 +52,22 @@ internal fun tripwireArguments(projectDir: Path, row: Map<String, String>): List
             }
         }
         beforeSettings { pluginManagement.repositories.fluxoOnlyFromLocal() }
-        allprojects {
+        // The hook Isolated Projects allow, so those cases run under the same tripwires. Gradle
+        // isolates the action: it can use nothing of this script, not even a function.
+        gradle.lifecycle.beforeProject {
+            val local = java.io.File("${localMavenRepoPath()}").toURI().toString().trimEnd('/')
             buildscript.repositories {
-                maven(fluxoLocalRepo)
-                fluxoOnlyFromLocal()
+                maven(local)
+                all {
+                    if (this is MavenArtifactRepository && url.toString().trimEnd('/') != local) {
+                        content {
+                            excludeModule("io.github.fluxo-kt", "fluxo-kmp-conf")
+                            excludeGroup("${pluginId()}")
+                        }
+                    }
+                }
             }
-        }
-        rootProject {
-            pluginManager.withPlugin("${pluginId()}") {
+            if (path == ":") pluginManager.withPlugin("${pluginId()}") {
                 val conf = extensions.getByName("fluxoConfiguration")
                 conf.javaClass.getMethod("setAllWarningsAsErrors", java.lang.Boolean::class.java)
                     .invoke(conf, true)

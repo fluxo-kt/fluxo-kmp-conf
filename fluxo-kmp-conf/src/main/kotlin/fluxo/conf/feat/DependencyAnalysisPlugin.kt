@@ -24,7 +24,7 @@ internal fun FluxoKmpConfContext.prepareDependencyAnalysisPlugin() {
         return
     }
 
-    rootProject.logger.l("prepareDependencyAnalysisPlugin")
+    project.logger.l("prepareDependencyAnalysisPlugin")
     val result = loadAndApplyPluginIfNotApplied(
         id = DEPS_ANALYSIS_PLUGIN_ID,
         className = DEPS_ANALYSIS_CLASS_NAME,
@@ -36,7 +36,7 @@ internal fun FluxoKmpConfContext.prepareDependencyAnalysisPlugin() {
         return
     }
 
-    rootProject.configureExtension<DependencyAnalysisExtension>(name = "dependencyAnalysis") {
+    project.configureExtension<DependencyAnalysisExtension>(name = "dependencyAnalysis") {
         // https://github.com/autonomousapps/dependency-analysis-android-gradle-plugin/wiki/Customizing-plugin-behavior
         structure {
             bundle("kotlin-stdlib") {

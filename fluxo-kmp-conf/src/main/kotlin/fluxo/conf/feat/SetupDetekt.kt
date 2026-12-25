@@ -65,9 +65,12 @@ private const val MERGE_DETEKT_TASK_NAME = "mergeDetektSarif"
 internal const val CONFIG_DIR_NAME = "config"
 
 // https://detekt.dev/docs/introduction/reporting/#merging-reports
-internal fun FluxoKmpConfContext.registerDetektMergeRootTask(): TaskProvider<MergeSarifTask>? {
-    if (testsDisabled) return null
-    return rootProject.tasks.registerCompat<MergeSarifTask>(MERGE_DETEKT_TASK_NAME) {
+internal fun FluxoKmpConfContext.registerDetektMergeRootTask(): TaskProvider<MergeSarifTask> {
+    val sources = build.detektReports
+    return project.tasks.registerCompat<MergeSarifTask>(MERGE_DETEKT_TASK_NAME) {
+        readFrom(sources)
+        detektBaselines.from(project.provider { sources.baselineRules.keys.toList() })
+        detektBaselineRules.putAll(project.provider { sources.baselineRules.toMap() })
         group = JavaBasePlugin.VERIFICATION_GROUP
         description = "Merges all Detekt reports from all modules to the root one"
         output.set(project.layout.buildDirectory.file("detekt-merged.sarif"))
@@ -138,10 +141,8 @@ internal fun Project.setupDetekt(
     }
     // A hand-added entry escapes the merge's drop; the root verdict reports it with the rest.
     if (!testsDisabled && neverBaselined.isNotEmpty()) {
-        context.mergeDetektTask?.configure {
-            detektBaselines.from(detektBaselineFile)
-            detektBaselineRules.put(detektBaselineFile.asFile.path, neverBaselined.sorted())
-        }
+        context.build.detektReports
+            .baselineRules[detektBaselineFile.asFile.path] = neverBaselined.sorted()
     }
     val detektMergeStarted = mergeDetektBaselinesTask != null
     val testStarted = context.startTaskNames.any { name ->
@@ -149,7 +150,7 @@ internal fun Project.setupDetekt(
     }
 
     val baselineIntermediateDir = project.layout.buildDirectory.dir("intermediates/detekt")
-    val rootProjectDir = rootProject.layout.projectDirectory
+    val rootProjectDir = isolated.rootProject.projectDirectory
     val hasLibrariesRules = conf.enablePublication == true
     val configTask = tasks.registerCompat<DetektConfigTask>(DetektConfigTask.TASK_NAME) {
         workNotePolicy.set(layout.buildDirectory.file("fluxo/detekt-work-notes.yml"))
@@ -439,7 +440,7 @@ private fun Project.setupDetekt1(
     }
 
     if (!s.testsDisabled) {
-        conf.ctx.mergeDetektTask?.configure {
+        conf.ctx.detektReports?.configure {
             // Detekt's report property is empty when a consumer's `sarif.required = false`,
             // and an empty one fails `check` while Gradle builds the task graph.
             for (task in detektTasks) {
@@ -566,7 +567,7 @@ private fun Project.setupDetekt2(
 
     if (!s.testsDisabled) {
         val analysisTasks = detekt2AnalysisTasks()
-        ctx.mergeDetektTask?.configure {
+        ctx.detektReports?.configure {
             for (task in analysisTasks.get()) {
                 val sarif = task.reports.sarif
                 if (task.enabled && sarif.required.get()) {

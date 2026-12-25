@@ -13,7 +13,7 @@ import loadKmmCodeCompletion
  * `platform.Foundation` compiled on Linux x86-64 without it, on Kotlin 2.2.21 and 2.4.20.
  */
 internal fun FluxoKmpConfContext.warnIfCodeCompletionFlagSet() {
-    if (!rootProject.loadKmmCodeCompletion()) {
+    if (!project.loadKmmCodeCompletion()) {
         return
     }
     buildEndReport.warn {

@@ -40,7 +40,7 @@ internal fun Project.setupAndroidApiFloorLint(conf: FluxoConfigurationExtensionI
     val sarif = File(workDir, "lint-results.sarif")
     val sdkHome = providers.environmentVariable("ANDROID_HOME")
         .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
-    val mergeLintTask = conf.ctx.mergeLintTask
+    val lintReports = conf.ctx.lintReports
 
     val task = tasks.register("apiFloorLint", JavaExec::class.java) {
         group = "verification"
@@ -53,7 +53,7 @@ internal fun Project.setupAndroidApiFloorLint(conf: FluxoConfigurationExtensionI
         val descriptor = File(workDir, "project.xml")
         args("--project", descriptor.path, "--check", "NewApi", "--quiet", "--sarif", sarif.path)
         // Without the root verdict, this task is the only place to fail.
-        if (mergeLintTask == null) args("--exitcode")
+        if (lintReports == null) args("--exitcode")
         doFirst {
             sdkHome.orNull?.let { args("--sdk-home", it) }
             workDir.mkdirs()
@@ -73,7 +73,7 @@ internal fun Project.setupAndroidApiFloorLint(conf: FluxoConfigurationExtensionI
             descriptor.writeText(text)
         }
     }
-    mergeLintTask?.configure {
+    lintReports?.configure {
         input.from(task.map { sarif })
         dependsOn(task)
     }

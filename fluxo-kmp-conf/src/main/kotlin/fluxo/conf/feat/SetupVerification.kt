@@ -21,12 +21,10 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 // TODO: Test separate ktlint setup with gradle plugin
 
 internal fun FluxoKmpConfContext.setupVerificationRoot() {
-    val mergeLint = mergeLintTask
-    val mergeDetekt = mergeDetektTask
-    if (mergeLint != null && mergeDetekt != null) {
-        rootProject.tasks.namedCompat { it == CHECK_TASK_NAME }
-            .configureEach { dependsOn(mergeDetekt, mergeLint) }
-    }
+    val mergeLint = registerLintMergeRootTask()
+    val mergeDetekt = registerDetektMergeRootTask()
+    project.tasks.namedCompat { it == CHECK_TASK_NAME }
+        .configureEach { dependsOn(mergeDetekt, mergeLint) }
 }
 
 internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
@@ -99,7 +97,7 @@ private fun Project.setupAndroidVerification(
     // Judges what ships to Play, so it needs only verification on, never a compile.
     if (!testsDisabled && conf.verifyPlayPermissions) {
         withAnyPlugin(ANDROID_APP_PLUGIN_ID) {
-            setupPlayPermissionsCheck(conf.playDeclaredPermissions, ctx.mergeLintTask)
+            setupPlayPermissionsCheck(conf.playDeclaredPermissions, ctx.lintReports)
         }
     }
     withKmpAndroidLibPlugin(ctx) {

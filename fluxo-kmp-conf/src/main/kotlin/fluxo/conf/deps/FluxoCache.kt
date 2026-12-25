@@ -1,13 +1,13 @@
 package fluxo.conf.deps
 
-import fluxo.conf.impl.checkIsRootProject
+import fluxo.conf.FluxoKmpConfContext
+import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.withType
 import fluxo.log.d
 import fluxo.log.l
 import java.io.Serializable
 import java.net.URLClassLoader
 import org.gradle.api.Action
-import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.logging.Logger
 import org.gradle.language.base.plugins.LifecycleBasePlugin
@@ -23,21 +23,20 @@ internal object FluxoCache {
      *
      * @TODO: Make it a task?
      */
-    internal fun bindToProjectLifecycle(project: Project) {
-        project.checkIsRootProject("FluxoCache.bindToProjectLifecycle")
-        this.logger = project.logger
+    internal fun bindToProjectLifecycle(ctx: FluxoKmpConfContext) {
+        val project = ctx.project
+        if (project.isRootProject) this.logger = project.logger
 
-        val cacheKey = System.identityHashCode(project)
+        // The same for all modules of this build, different in the next one.
+        val cacheKey = System.identityHashCode(ctx.build)
         val clearFluxoCache = Action<Task> {
             doLast {
                 clearOnce(cacheKey)
             }
         }
-        project.allprojects {
-            plugins.withType<LifecycleBasePlugin> {
-                tasks.named(CLEAN_TASK_NAME)
-                    .configure(clearFluxoCache)
-            }
+        project.plugins.withType<LifecycleBasePlugin> {
+            project.tasks.named(CLEAN_TASK_NAME)
+                .configure(clearFluxoCache)
         }
     }
 

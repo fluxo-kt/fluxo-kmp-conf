@@ -3,6 +3,7 @@ package fluxo.compat
 import java.nio.file.Path
 import kotlin.io.path.appendText
 import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
 import kotlin.io.path.writeText
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.TaskOutcome
@@ -228,5 +229,39 @@ internal fun runJavaPlatformPublicationCase(row: Map<String, String>, tempDir: P
         "<url>https://github.com/compat/compat</url>",
     )) {
         check(expected in pom) { "BOM POM lacks $expected:\n$pom" }
+    }
+}
+
+/**
+ * Every `check` publishes to the local repository, and Maven never overwrites a snapshot, so the
+ * folder grew by a whole copy of the library per run. Publishing twice must leave one copy, and
+ * must not touch a release version already there.
+ */
+internal fun runLocalSnapshotRepositoryCase(row: Map<String, String>, tempDir: Path) {
+    val dir = tempDir.resolve(row.getValue("id") + "-local-snapshots")
+    val artifact = dir.resolve("_/local-repo/compat/compat-local-snapshots")
+    val release = artifact.resolve("0.9.0").createDirectories().resolve("kept.txt")
+    release.writeText("a release published earlier")
+    repeat(2) {
+        runConsumerCase(
+            row,
+            tempDir,
+            rootProjectName = "compat-local-snapshots",
+            projectDir = dir,
+            tasks = listOf("publishAllPublicationsToLocalDevRepository"),
+            forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
+        ) { projectDir ->
+            projectDir.resolve("build.gradle.kts").writeText(
+                publicationBuildScript(row).replace(
+                    "group = \"compat\"",
+                    "group = \"compat\"\nversion = \"1.0.0-SNAPSHOT\"",
+                ),
+            )
+            writeKotlinJvmSources(projectDir)
+        }
+    }
+    val poms = artifact.toFile().walk().filter { it.extension == "pom" }.toList()
+    check(poms.size == 1 && release.exists()) {
+        "Want one snapshot copy and the release kept, found: $poms, release ${release.exists()}"
     }
 }

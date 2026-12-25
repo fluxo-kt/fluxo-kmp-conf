@@ -4,7 +4,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import org.gradle.api.Action
-import org.gradle.api.Project
 import org.gradle.api.Transformer
 import org.gradle.api.flow.BuildWorkResult
 import org.gradle.api.flow.FlowAction
@@ -15,6 +14,7 @@ import org.gradle.api.logging.Logging
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.ProviderFactory
 import org.gradle.api.tasks.Input
 
 /**
@@ -27,7 +27,7 @@ import org.gradle.api.tasks.Input
 internal class BuildEndReport(
     private val flowScope: FlowScope,
     private val flowProviders: FlowProviders,
-    private val rootProject: Project,
+    private val providers: ProviderFactory,
     private val explain: Boolean,
 ) {
     private val warnings = ConcurrentLinkedQueue<() -> String>()
@@ -86,10 +86,10 @@ internal class BuildEndReport(
         flowScope.always(
             BuildEndReportAction::class.java,
             Action {
-                parameters.warnings.set(rootProject.provider { warnings.map { it() } })
+                parameters.warnings.set(providers.provider { warnings.map { it() } })
                 parameters.explain.set(explain)
-                parameters.decisions.set(rootProject.provider { decisions.toList() })
-                parameters.failureHints.set(rootProject.provider { failureHints.toMap() })
+                parameters.decisions.set(providers.provider { decisions.toList() })
+                parameters.failureHints.set(providers.provider { failureHints.toMap() })
                 parameters.failure.set(flowProviders.buildWorkResult.map(FailureText()))
             },
         )

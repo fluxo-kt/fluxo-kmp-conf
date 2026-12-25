@@ -40,61 +40,45 @@ import org.jetbrains.kotlin.konan.target.Family
 private const val TEST_REPORTS_TASK_NAME = "mergedTestReport"
 private const val TEST_REPORTS_FILE_NAME = "tests-report-merged.xml"
 
+/** The root's one report over the tests of all modules, which [setupTestsReport] feeds. */
+internal fun FluxoKmpConfContext.setupMergedTestReport() {
+    project.logger.l("setupTestsReport, register :$TEST_REPORTS_TASK_NAME task")
+    project.tasks.registerCompat<TestReportsMergeTask>(TEST_REPORTS_TASK_NAME) {
+        output.set(project.layout.buildDirectory.file(TEST_REPORTS_FILE_NAME))
+        failOnSlowCases.set(!isCI)
+    }
+}
+
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 internal fun FluxoKmpConfContext.setupTestsReport() {
-    val project = rootProject
-
-    val mergedReportService = when {
-        testsDisabled -> null
-        else -> try {
-            project.gradle.sharedServices.registerIfAbsent(
-                TestReportService.NAME, TestReportService::class.java,
-            ) {
-                // TODO: Support Gradle before 8.0 (set service parameter and usesService) ?
-            }
-        } catch (e: Throwable) {
-            project.logger.e("Failed to register TestReportService: $e", e)
-            null
-        }
-    }
-
-    val mergedReportTask = when {
-        testsDisabled || mergedReportService == null -> null
-
-        else -> {
-            project.logger.l("setupTestsReport, register :$TEST_REPORTS_TASK_NAME task")
-            project.tasks.registerCompat<TestReportsMergeTask>(TEST_REPORTS_TASK_NAME) {
-                output.set(project.layout.buildDirectory.file(TEST_REPORTS_FILE_NAME))
-                failOnSlowCases.set(!isCI)
-            }
-        }
-    }
+    val mergedReportService = project.gradle.sharedServices.registerIfAbsent(
+        TestReportService.NAME, TestReportService::class.java,
+    ) {}
 
     val caseLimitMillis = project.testCaseLimitMillis()
 
-    project.allprojects {
-        if (mergedReportTask != null) {
-            val finalizedByReport = Action<Task> { finalizedBy(mergedReportTask) }
-            tasks.namedCompat { it in COMMON_TEST_TASKS_NAMES }
-                .configureEach(finalizedByReport)
+    project.run {
+        // By path, as the task is the root's. A finalizer runs after every task it finalizes, so
+        // the report also waits for the tests of all modules.
+        val finalizedByReport = Action<Task> { finalizedBy(":$TEST_REPORTS_TASK_NAME") }
+        tasks.namedCompat { it in COMMON_TEST_TASKS_NAMES }
+            .configureEach(finalizedByReport)
 
-            try {
-                tasks.withType(KotlinTestReport::class.java, finalizedByReport)
-            } catch (e: Throwable) {
-                logger.e("Failed to configure KotlinTestReport tasks: $e", e)
-            }
+        try {
+            tasks.withType(KotlinTestReport::class.java, finalizedByReport)
+        } catch (e: Throwable) {
+            logger.e("Failed to configure KotlinTestReport tasks: $e", e)
         }
 
         val projectName = name
         tasks.withType<AbstractTestTask> configuration@{
-            if (!enabled || mergedReportTask == null || !isTestTaskAllowed(this)) {
+            if (!enabled || !isTestTaskAllowed(this)) {
                 disableTask()
                 return@configuration
             }
 
             val testTask = this
-            finalizedBy(mergedReportTask)
-            mergedReportTask.configure { mustRunAfter(testTask) }
+            finalizedByReport.execute(testTask)
 
             testLogging {
                 events = setOf(
@@ -130,7 +114,7 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
             if (timeLimited) timeout.convention(TEST_TASK_HANG_LIMIT)
 
             val taskPath = path
-            val rootLogger = rootProject.logger
+            val reportLogger = logger
             addTestListener(
                 object : TestListener {
                     override fun beforeSuite(suite: TestDescriptor) = Unit
@@ -138,7 +122,7 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                     override fun beforeTest(testDescriptor: TestDescriptor) = Unit
                     override fun afterTest(desc: TestDescriptor, result: TestResult) {
                         val millis = result.endTime - result.startTime
-                        val service = mergedReportService?.orNull
+                        val service = mergedReportService.orNull
                         // The first case of each test JVM carries that JVM's one-time warm-up
                         // (class loading, JIT of the frameworks under test), not its own work,
                         // so only later cases are held to the limit. The root descriptor names
@@ -155,9 +139,9 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
                                 service.recordOverBudget("$case took $millis ms$atLoad ($taskPath)")
                             }
                         }
-                        mergedReportService?.orNull?.registerTestResult(
+                        mergedReportService.orNull?.registerTestResult(
                             TestReportResult.from(testTask, desc, result, projectName),
-                            rootLogger,
+                            reportLogger,
                         )
                     }
                 },

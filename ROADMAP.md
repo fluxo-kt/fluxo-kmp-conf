@@ -4,8 +4,6 @@
 
 Implement now, high priority. A done item leaves this list; `CHANGELOG.md` describes it.
 
-- [ ] Isolated Projects: single-module consumers are one change away (root plugin's
-  `gradle.extensions` marker read); see `docs/isolated-projects.md`.
 - [ ] Absorb the maintainer's other Gradle projects' build logic: every project (Android app, JVM, KMP)
   configures through fluxo-kmp-conf alone, generic needs become plugin features, nothing project-internal
   leaks in.

@@ -3,7 +3,16 @@
 
 ## [Unreleased]
 
+### Added
+- fluxo works with Gradle's [Isolated Projects](https://docs.gradle.org/current/userguide/isolated_projects.html), seen on Gradle 9.9 with Kotlin 2.5 for JVM, Android and multiplatform modules. A build with several modules needs the fluxo settings plugin in `settings.gradle.kts`; without it the build stops and names the line to add. Kotlin/JS and Wasm in several modules need Kotlin 2.5.20-Beta1 or newer. Leave `enableGradleDoctor` off, and use `--task-graph` instead of `taskTree`: those two plugins don't support Isolated Projects. [All limits](https://github.com/fluxo-kt/fluxo-kmp-conf/blob/main/docs/isolated-projects.md).
+
+### Fixed
+- `check` in a build with several modules no longer fails now and then with "Add a step with [google-java-format:2.0.0] into the `spotlessPredeclare` block". It happened when Gradle stored the configuration cache in parallel (`org.gradle.configuration-cache.parallel=true`). fluxo no longer turns on Spotless's predeclared dependencies, so each module gets its formatters from its own repositories instead of the root's. If you turn them on yourself, fluxo still adds its formatters to your block.
+- Spotless skips every dot-directory except `.github`, `.gitlab` and `.circleci`. Before, it read the state files that editors and other tools keep there, so `check` could fail on a file nobody wrote.
+- `check` no longer fills `_/local-repo` with one more copy of each `-SNAPSHOT` module on every run. Publishing there now replaces the previous copy of the same version. Releases and other versions stay.
+
 ### Changed
+- **Breaking:** with the settings plugin, a module gets its `fluxoConfiguration` when Gradle starts that module, not when the root applies fluxo. So `subprojects { fluxoConfiguration { … } }` in the root script fails with "Extension with name 'fluxoConfiguration' does not exist". Put shared settings in the root's own `fluxoConfiguration {}`, which every module inherits, or write `subprojects { fkcSetupRaw { … } }`. The `fkcSetup*()` functions work there as before, and builds without the settings plugin are not affected.
 - `tsApiChecks` applies fluxo-bcv-js 1.3.3 (was 1.3.2).
 - The hbmartin Detekt rules moved from JitPack to Maven Central. In your version catalog, point `detekt-hbmartin` at `me.haroldmartin:hbmartin-detekt-rules:1.1.0`. Detekt 2 modules can use them now too: add a `detekt2-hbmartin` entry for the same module at `2.0.0-beta.1`. Both stay off unless your catalog lists them, because the pack turns on every one of its strict rules by default.
 

@@ -127,6 +127,7 @@ buildConfig {
     className("BuildConstants")
     packageName("fluxo.conf.data")
     buildConfigField("String", "PLUGIN_ID", "\"$pluginId\"")
+    buildConfigField("String", "PLUGIN_VERSION", "\"${libs.versions.version.get()}\"")
 
     fun buildConfigField(
         name: String,

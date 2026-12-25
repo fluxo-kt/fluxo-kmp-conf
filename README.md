@@ -57,6 +57,10 @@ copy there would break every submodule that declares the plugin with a version; 
 itself, the build tells you the exact line to add. Without the settings line, the root line
 alone does the same, except for a single-module build's root project.
 
+Gradle's [Isolated Projects](https://docs.gradle.org/current/userguide/isolated_projects.html) work
+too, and a build with several modules needs the settings line for them.
+[What to know before turning them on](docs/isolated-projects.md#limits-none-of-them-fluxos-code).
+
 <details>
 <summary>How to use snapshots from JitPack repository</summary>
 

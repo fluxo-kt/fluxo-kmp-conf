@@ -5,6 +5,7 @@ package fluxo.conf.feat
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.KotlinSourceSetsReportTask
 import fluxo.conf.impl.ifNotEmpty
+import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.namedOrNull
 import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.withType
@@ -25,10 +26,11 @@ import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmSubTargetContainerDs
 
 internal fun FluxoKmpConfContext.prepareKotlinSetupDiagnosticTasks() {
     onProjectInSyncRun(forceIf = hasStartTaskCalled(DIAGNOSTIC_TASKS)) {
-        DIAGNOSTIC_TASKS.joinToString(prefix = ":").let { tasks ->
-            rootProject.logger.l("prepareKotlinSetupDiagnosticTasks, register tasks: $tasks")
+        if (project.isRootProject) {
+            val tasks = DIAGNOSTIC_TASKS.joinToString(prefix = ":")
+            project.logger.l("prepareKotlinSetupDiagnosticTasks, register tasks: $tasks")
         }
-        rootProject.allprojects {
+        project.run {
             plugins.withType<KotlinBasePlugin> {
                 val checkTask = tasks.namedOrNull(CHECK_TASK_NAME)
 

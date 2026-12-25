@@ -1,17 +1,20 @@
 package fluxo.vc
 
-import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.impl.getOrNull
 import fluxo.log.e
 import fluxo.log.w
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.logging.Logger
 import org.tomlj.Toml
 
-internal class FluxoVersionCatalog(project: Project, context: FluxoKmpConfContext) {
-    internal val gradle: VersionCatalog? by lazy { project.libsCatalogOrNull }
-    internal val fallback: TomlResultCatalog? by lazy { loadFluxoCatalogOrNull(project, context) }
+/** Reads the root's catalogs once and keeps no project, so every module can share it. */
+internal class FluxoVersionCatalog(rootProject: Project) {
+    internal val gradle: VersionCatalog? = rootProject.libsCatalogOrNull
+
+    private val logger = rootProject.logger
+    internal val fallback: TomlResultCatalog? by lazy { loadFluxoCatalogOrNull(logger) }
 }
 
 private const val DEFAULT_VERSION_CATALOG = "libs"
@@ -42,20 +45,17 @@ private val Project.libsCatalogOrNull: VersionCatalog?
  * @see org.gradle.api.internal.catalog.parser.TomlCatalogFileParser
  * @see org.gradle.api.internal.catalog.DefaultVersionCatalogBuilder
  */
-private fun loadFluxoCatalogOrNull(
-    project: Project,
-    context: FluxoKmpConfContext,
-): TomlResultCatalog? {
+private fun loadFluxoCatalogOrNull(logger: Logger): TomlResultCatalog? {
     val name = FLUXO_BUNDLED_VERSION_CATALOG
     return try {
-        val stream = context.javaClass.classLoader.getResourceAsStream(name)
+        val stream = FluxoVersionCatalog::class.java.classLoader.getResourceAsStream(name)
         if (stream == null) {
-            project.logger.w("No bundled '$name' version catalog found")
+            logger.w("No bundled '$name' version catalog found")
             return null
         }
-        TomlResultCatalog(stream.use(Toml::parse), project)
+        TomlResultCatalog(stream.use(Toml::parse), logger)
     } catch (e: Throwable) {
-        project.logger.e("Failed to load bundled '$name' version catalog: $e", e)
+        logger.e("Failed to load bundled '$name' version catalog: $e", e)
         null
     }
 }

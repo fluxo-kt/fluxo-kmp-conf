@@ -7,7 +7,6 @@ import fluxo.log.w
 // Gradle Doctor: helps diagnose and fix common build problems.
 // https://runningcode.github.io/gradle-doctor/
 internal fun FluxoKmpConfContext.setupGradleDoctorPlugin() {
-    val project = rootProject
     try {
         loadAndApplyPluginIfNotApplied(
             id = GRADLE_DOCTOR_PLUGIN_ID,
@@ -15,7 +14,6 @@ internal fun FluxoKmpConfContext.setupGradleDoctorPlugin() {
             catalogPluginIds = CATALOG_PLUGIN_IDS,
             catalogVersionIds = CATALOG_PLUGIN_IDS,
             canLoadDynamically = false,
-            project = project,
         )
     } catch (e: Throwable) {
         project.logger.w("Failed to apply Gradle Doctor plugin: $e", e)

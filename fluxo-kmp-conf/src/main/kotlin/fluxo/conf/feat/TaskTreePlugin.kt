@@ -12,7 +12,7 @@ import fluxo.log.l
 // https://github.com/dorongold/gradle-task-tree
 internal fun FluxoKmpConfContext.prepareTaskTreePlugin() {
     if (hasStartTaskCalled(TASK_TREE_TASK_NAME)) {
-        rootProject.logger.l("prepareTaskTreePlugin, register :$TASK_TREE_TASK_NAME task")
+        project.logger.l("prepareTaskTreePlugin, register :$TASK_TREE_TASK_NAME task")
         loadAndApplyPluginIfNotApplied(
             id = TASK_TREE_PLUGIN_ID,
             version = TASK_TREE_PLUGIN_VERSION,

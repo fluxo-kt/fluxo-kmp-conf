@@ -145,3 +145,15 @@ private fun URI.normalized() = toString().trimEnd('/')
  * knows the tools are handled and registers no fallback hook of its own.
  */
 internal const val SETTINGS_PLUGIN_MARKER = "fluxo.kmp.conf.settings"
+
+/**
+ * Build services the two plugins find each other by, the one lookup Gradle allows a project under
+ * Isolated Projects. Never rename one: consumers can run different versions of the two plugins.
+ *
+ * The settings plugin registers [SETTINGS_PLUGIN_SERVICE] before any project is evaluated; the
+ * root plugin then leaves the modules to it. The root plugin registers [MAIN_PLUGIN_SERVICE];
+ * the settings plugin then applies [MAIN_PLUGIN_ID] to every module.
+ */
+internal const val SETTINGS_PLUGIN_SERVICE = "fluxoKmpConfSettings"
+internal const val MAIN_PLUGIN_SERVICE = "fluxoKmpConfBuild"
+internal const val MAIN_PLUGIN_ID = "io.github.fluxo-kt.fluxo-kmp-conf"

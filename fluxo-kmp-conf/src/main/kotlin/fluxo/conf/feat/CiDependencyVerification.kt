@@ -22,7 +22,7 @@ import org.gradle.api.artifacts.verification.DependencyVerificationMode
  * builds with `ALLOW_LENIENT_CI_VERIFICATION` (e.g. a lane testing unpinned pre-release tools).
  */
 internal fun FluxoKmpConfContext.requireStrictVerificationOnCi() {
-    val root = rootProject
+    val root = project
     val start = root.gradle.startParameter
     val lenientOnCi = isCI &&
         start.dependencyVerificationMode != DependencyVerificationMode.STRICT &&

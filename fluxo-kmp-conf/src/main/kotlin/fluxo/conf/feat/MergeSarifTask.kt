@@ -116,7 +116,7 @@ internal abstract class MergeSarifTask : DefaultTask() {
 
     @Suppress("UNCHECKED_CAST")
     private fun Iterable<File>.parse() =
-        filter { it.isFile }.map { JsonSlurper().parse(it) as MutableMap<String, Any?> }
+        filter { it.isFile }.sorted().map { JsonSlurper().parse(it) as MutableMap<String, Any?> }
 }
 
 private const val NEW_API = "NewApi"

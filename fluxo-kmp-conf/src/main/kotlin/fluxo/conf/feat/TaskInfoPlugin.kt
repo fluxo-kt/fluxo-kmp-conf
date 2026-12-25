@@ -23,7 +23,7 @@ internal fun FluxoKmpConfContext.prepareTaskInfoPlugin() {
             }
         }
         if (!gradleHasTaskInfoApi()) {
-            rootProject.reportProblem(
+            project.reportProblem(
                 FluxoProblem.TOOL_UNSUPPORTED_ON_GRADLE,
                 "taskinfo ($TASK_INFO_PLUGIN_VERSION, its newest release) can't run on Gradle " +
                     "${GradleVersion.current().version}: " +
@@ -33,7 +33,7 @@ internal fun FluxoKmpConfContext.prepareTaskInfoPlugin() {
             return
         }
         TASK_INFO_TASK_NAMES.joinToString(prefix = ":").let { tasks ->
-            rootProject.logger.l("prepareTaskInfoPlugin, register tasks: $tasks")
+            project.logger.l("prepareTaskInfoPlugin, register tasks: $tasks")
         }
         loadAndApplyPluginIfNotApplied(
             id = GradleTaskInfoPlugin.PLUGIN_ID,

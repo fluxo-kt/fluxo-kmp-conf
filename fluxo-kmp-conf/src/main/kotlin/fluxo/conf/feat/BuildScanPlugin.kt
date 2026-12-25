@@ -9,7 +9,7 @@ import fluxo.log.l
 // Develocity: build scans, data to speed up build and improve build reliability.
 // https://scans.gradle.com/plugin/
 // https://plugins.gradle.org/plugin/com.gradle.develocity
-internal fun FluxoKmpConfContext.prepareBuildScanPlugin(): Unit = rootProject.run {
+internal fun FluxoKmpConfContext.prepareBuildScanPlugin(): Unit = project.run {
     try {
         // New and shiny Develocity plugin.
         val develocity = extensions.findByName("develocity")

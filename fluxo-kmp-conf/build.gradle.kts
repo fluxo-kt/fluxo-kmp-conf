@@ -92,7 +92,7 @@ fkcSetupGradlePlugin(
 
 // Plugin Portal compatibility flags (shown on the plugin page and read by tooling).
 // Configuration cache: supported; every compat TestKit fixture runs with it and fails on any problem.
-// Isolated Projects: explicitly not yet, because the plugin still reads parent-project extensions.
+// Isolated Projects: supported with the settings plugin; the compat case `isolated-projects` proves it.
 // plugin-publish is provisioned at runtime by `fkcSetupGradlePlugin`, so its `compatibility`
 // DSL classes are not on this script's classpath: reach the extension by name. `withId` orders
 // this after plugin-publish applies, which is when it attaches the extension to each declaration.
@@ -104,7 +104,7 @@ plugins.withId("com.gradle.plugin-publish") {
             @Suppress("UNCHECKED_CAST")
             (getProperty("configurationCache") as Property<Boolean>).set(true)
             @Suppress("UNCHECKED_CAST")
-            (getProperty("isolatedProjects") as Property<Boolean>).set(false)
+            (getProperty("isolatedProjects") as Property<Boolean>).set(true)
         }
     }
 }
@@ -315,27 +315,30 @@ testing {
                         // (Kotlin 2.1+), so a new tool is covered without listing it.
                         testKitHome.resolve("init.d/kotlin-tools-per-fixture.gradle").writeText(
                             """
-                            // Statically compiled: AGP's types are invisible to an init script,
-                            // so anything that resolves them fails ("VariantBuilder not
-                            // present"): `extensionsSchema` (declared types), and any dynamic
-                            // Groovy call on an AGP object (its metaclass). `asMap` is internal.
-                            @groovy.transform.CompileStatic
-                            static Map<String, Object> kgpEnvSpecs(Project p) {
-                                def all = ((org.gradle.api.internal.plugins.ExtensionContainerInternal) p.extensions).asMap
-                                all.findAll { String name, Object ext ->
-                                    for (Class c = ext?.getClass(); c != null; c = c.getSuperclass()) {
-                                        if (c.name == 'org.jetbrains.kotlin.gradle.targets.js.EnvSpec') return true
+                            class KotlinTools {
+                                // Statically compiled: AGP's types are invisible to an init script,
+                                // so anything that resolves them fails ("VariantBuilder not
+                                // present"): `extensionsSchema` (declared types), and any dynamic
+                                // Groovy call on an AGP object (its metaclass). `asMap` is internal.
+                                @groovy.transform.CompileStatic
+                                static Map<String, Object> envSpecs(Project p) {
+                                    def all = ((org.gradle.api.internal.plugins.ExtensionContainerInternal) p.extensions).asMap
+                                    all.findAll { String name, Object ext ->
+                                        for (Class c = ext?.getClass(); c != null; c = c.getSuperclass()) {
+                                            if (c.name == 'org.jetbrains.kotlin.gradle.targets.js.EnvSpec') return true
+                                        }
+                                        false
                                     }
-                                    false
+                                }
+                                static void keepInFixture(Project p) {
+                                    def dir = p.isolated.rootProject.projectDirectory.dir('.gradle/kotlin-tools')
+                                    envSpecs(p).each { name, spec -> spec.installationDirectory.set(dir.dir(name)) }
                                 }
                             }
-                            gradle.projectsEvaluated { g ->
-                                def dir = g.rootProject.layout.projectDirectory.dir('.gradle/kotlin-tools')
-                                g.rootProject.allprojects { p ->
-                                    kgpEnvSpecs(p).each { name, spec ->
-                                        spec.installationDirectory.set(dir.dir(name))
-                                    }
-                                }
+                            // Each project handles itself, as Isolated Projects require. On every plugin,
+                            // because a module's Kotlin plugin adds tool plugins to the evaluated root.
+                            gradle.lifecycle.beforeProject { p ->
+                                p.plugins.all { KotlinTools.keepInFixture(p) }
                             }
                             """.trimIndent(),
                         )
@@ -526,6 +529,7 @@ buildConfig {
     className("BuildConstants")
     packageName("fluxo.conf.data")
     buildConfigField("String", "PLUGIN_ID", "\"$pluginId\"")
+    buildConfigField("String", "PLUGIN_VERSION", "\"${libs.versions.version.get()}\"")
 
     fun buildConfigField(
         name: String,

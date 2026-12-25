@@ -1,5 +1,7 @@
 package fluxo.conf.dsl
 
+import fluxo.conf.FluxoKmpConfContext
+import fluxo.conf.FluxoKmpConfPlugin
 import fluxo.conf.dsl.container.KmpConfigurationContainerDsl as KmpDsl
 import fluxo.conf.dsl.container.KotlinConfigurationContainerDsl as KstDsl
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
@@ -82,10 +84,26 @@ public interface FluxoConfigurationExtension :
 internal fun Project.fluxoConfiguration(
     action: Action<in FluxoConfigurationExtension>,
 ) {
+    applyFluxoIfBuildHasIt()
     extensions.configure(FluxoConfigurationExtension.NAME, action)
 }
 
 internal val Project.fluxoConfiguration: FluxoConfigurationExtensionImpl?
-    get() = extensions.find(FluxoConfigurationExtension.NAME)
+    get() {
+        applyFluxoIfBuildHasIt()
+        return extensions.find(FluxoConfigurationExtension.NAME)
+    }
+
+/**
+ * A root script's `subprojects { fkcSetup…() }` runs before Gradle starts the modules, so before
+ * the settings plugin applies this plugin to them.
+ */
+private fun Project.applyFluxoIfBuildHasIt() {
+    if (extensions.findByName(FluxoConfigurationExtension.NAME) == null &&
+        FluxoKmpConfContext.isBuildSetUp(this)
+    ) {
+        pluginManager.apply(FluxoKmpConfPlugin::class.java)
+    }
+}
 
 

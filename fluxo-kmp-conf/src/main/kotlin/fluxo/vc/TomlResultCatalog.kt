@@ -9,7 +9,6 @@ package fluxo.vc
 
 import fluxo.log.d
 import fluxo.log.e
-import org.gradle.api.Project
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.dependencies.DefaultMinimalDependency
@@ -28,16 +27,12 @@ import org.tomlj.TomlTable
  * @see org.gradle.api.internal.catalog.parser.TomlCatalogFileParser.parseVersions
  * @see org.gradle.api.internal.catalog.DefaultVersionCatalogBuilder
  */
-internal class TomlResultCatalog(
-    toml: TomlParseResult,
-    project: Project,
-) {
+internal class TomlResultCatalog(toml: TomlParseResult, logger: Logger) {
     internal val versions: Map<String, String>
     internal val libraries: Map<String, MinimalExternalModuleDependency>
     internal val plugins: Map<String, PluginDependency>
 
     init {
-        val logger = project.logger
         versions = parseVersions(toml.getTable(VERSIONS_KEY), logger)
         libraries = parseLibraries(toml.getTable(LIBRARIES_KEY), logger)
         plugins = parsePlugins(toml.getTable(PLUGINS_KEY), logger)

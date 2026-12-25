@@ -14,9 +14,11 @@ import fluxo.conf.deps.loadAndApplyPluginIfNotApplied
 import fluxo.conf.impl.android.ANDROID_APP_PLUGIN_ID
 import fluxo.conf.impl.android.ANDROID_LIB_PLUGIN_ID
 import fluxo.conf.impl.android.RELEASE
+import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.withAnyPlugin
 import fluxo.log.d
 import java.util.Locale
+import java.util.concurrent.Callable
 import org.gradle.api.Action
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
@@ -34,19 +36,21 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
     }
 
     onProjectInSyncRun(forceIf = isCalled) {
-        val root = rootProject
-        root.allprojects { orderSpotlessAfterDependencyGuard() }
-        loadAndApplyPluginIfNotApplied(project = root)
+        orderSpotlessAfterDependencyGuard()
+        if (project.isRootProject) {
+            loadAndApplyPluginIfNotApplied(project)
 
-        // Nothing more is possible for the root project.
-        // TODO: Update when resolved (https://github.com/dropbox/dependency-guard/issues/3)
-        root.logger.d("Dependency guard the 'classpath' configuration")
-        root.dependencyGuard {
-            configuration("classpath", COMMON_CONFIGURATION)
+            // Nothing more is possible for the root project.
+            // TODO: Update when resolved (https://github.com/dropbox/dependency-guard/issues/3)
+            project.logger.d("Dependency guard the 'classpath' configuration")
+            project.dependencyGuard {
+                configuration("classpath", COMMON_CONFIGURATION)
+            }
+            return@onProjectInSyncRun
         }
 
         // Configure non-root modules automatically
-        root.subprojects p@{
+        project.run p@{
             // TODO: Allow to customize projects auto-filtration
             //  (custom list, `modules` switch, `allowedFilter`, callback)
 
@@ -108,17 +112,17 @@ internal fun FluxoKmpConfContext.prepareDependencyGuardPlugin() {
  * builds its file paths from the same property. Remove this once dependency-guard declares only
  * the files it writes.
  */
-private fun Project.orderSpotlessAfterDependencyGuard() {
-    pluginManager.withPlugin(DEPS_GUARD_PLUGIN_ID) {
-        val guards = listOf(
-            tasks.named(DEPS_GUARD_TASK_NAME),
-            tasks.named(DEPS_GUARD_BASELINE_TASK_NAME),
-        )
-        for (enclosing in generateSequence(this@orderSpotlessAfterDependencyGuard) { it.parent }) {
-            enclosing.tasks.withType(SpotlessTask::class.java).configureEach {
-                mustRunAfter(guards)
-            }
-        }
+private fun FluxoKmpConfContext.orderSpotlessAfterDependencyGuard() {
+    val guards = build.dependencyGuardTasks
+    project.pluginManager.withPlugin(DEPS_GUARD_PLUGIN_ID) {
+        guards += project.absoluteProjectPath(DEPS_GUARD_TASK_NAME)
+        guards += project.absoluteProjectPath(DEPS_GUARD_BASELINE_TASK_NAME)
+    }
+    // This module's own guard and those of the modules nested in it. Read when the task graph is
+    // built, as nested modules configure later.
+    val ownPrefix = if (project.isRootProject) ":" else "${project.path}:"
+    project.tasks.withType(SpotlessTask::class.java).configureEach {
+        mustRunAfter(Callable { guards.filter { it.startsWith(ownPrefix) } })
     }
 }
 

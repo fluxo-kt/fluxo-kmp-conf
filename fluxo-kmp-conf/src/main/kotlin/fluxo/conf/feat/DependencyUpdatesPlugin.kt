@@ -20,8 +20,10 @@ internal fun FluxoKmpConfContext.prepareDependencyUpdatesPlugin() {
     if (isCalled) {
         markProjectInSync(":$DEPS_VERSIONS_TASK_NAME task is called")
     }
+    // Always on the root; on the modules only for the build that asks.
+    if (!isCalled && !project.isRootProject) return
     onProjectInSyncRun(forceIf = isCalled) {
-        val logger = rootProject.logger
+        val logger = project.logger
         val taskName = DEPS_VERSIONS_TASK_NAME
         logger.l("prepareGradleVersionsPlugin, :$taskName task")
 
@@ -37,17 +39,12 @@ internal fun FluxoKmpConfContext.prepareDependencyUpdatesPlugin() {
         if (isCalled) {
             logger.l(":$taskName call preparation")
             result.orThrow()
-            rootProject.allprojects {
-                setupGradleVersionsProject()
-            }
+            project.setupGradleVersionsProject()
         }
     }
 }
 
 private fun Project.setupGradleVersionsProject() {
-    if (!isRootProject) {
-        pluginManager.apply(DEPS_VERSIONS_PLUGIN_ID)
-    }
     tasks.withType<DependencyUpdatesTask> {
         if (REJECT_CANDIDATE_RELEASES) {
             rejectVersionIf {

@@ -6,12 +6,15 @@ import fluxo.conf.data.BuildConstants.FLUXO_BCV_JS_PLUGIN_VERSION
 import fluxo.conf.data.BuildConstants.GRADLE_PLUGIN_PUBLISH_PLUGIN_VERSION
 import fluxo.conf.data.BuildConstants.KSP_PLUGIN_VERSION
 import fluxo.conf.data.BuildConstants.PLUGIN_ID
+import fluxo.conf.data.BuildConstants.PLUGIN_VERSION
 import fluxo.conf.deps.FluxoCache
 import fluxo.conf.dsl.FluxoConfigurationExtension
 import fluxo.conf.dsl.container.Container
+import fluxo.conf.dsl.fluxoConfiguration
 import fluxo.conf.dsl.impl.ConfigurationType
 import fluxo.conf.dsl.impl.ConfigureContainers
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
+import fluxo.conf.feat.pinDependencies
 import fluxo.conf.feat.prepareBuildConfigKmpPlugin
 import fluxo.conf.feat.prepareBuildScanPlugin
 import fluxo.conf.feat.prepareDependencyAnalysisPlugin
@@ -23,17 +26,18 @@ import fluxo.conf.feat.prepareKotlinSetupDiagnosticTasks
 import fluxo.conf.feat.prepareModuleDependencyGraphPlugin
 import fluxo.conf.feat.prepareTaskInfoPlugin
 import fluxo.conf.feat.prepareTaskTreePlugin
+import fluxo.conf.feat.recordRootBinaryCompatibilityValidator
 import fluxo.conf.feat.registerKoverLogForAggregatedKover
 import fluxo.conf.feat.requireStrictVerificationOnCi
 import fluxo.conf.feat.resolveCrossHostToolchainsWhenWritingMetadata
 import fluxo.conf.feat.setupBinaryCompatibilityValidator
 import fluxo.conf.feat.setupGeneratedBuildConfig
 import fluxo.conf.feat.setupGradleDoctorPlugin
+import fluxo.conf.feat.setupMergedTestReport
 import fluxo.conf.feat.setupSpotless
 import fluxo.conf.feat.setupTestsReport
 import fluxo.conf.feat.setupVerificationRoot
 import fluxo.conf.feat.warnIfCodeCompletionFlagSet
-import fluxo.conf.impl.checkIsRootProject
 import fluxo.conf.impl.configureExtension
 import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.kotlin.KOTLIN_EXT
@@ -42,6 +46,7 @@ import fluxo.conf.impl.kotlin.configureKotlinMultiplatform
 import fluxo.conf.impl.kotlin.setupKmpYarnPlugin
 import fluxo.conf.pub.setupPublication
 import fluxo.settings.SETTINGS_PLUGIN_MARKER
+import fluxo.settings.SETTINGS_PLUGIN_SERVICE
 import fluxo.settings.addFluxoTools
 import fluxo.settings.fluxoTools
 import fluxo.settings.resolvableFluxoTools
@@ -55,64 +60,99 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 public class FluxoKmpConfPlugin : Plugin<Project> {
 
+    /**
+     * Consumers apply the plugin to the root; every module then gets it too, and each instance
+     * sets up only the project it is applied to. That is the whole of Isolated Projects support:
+     * no code here may reach into another project ([FluxoBuild] carries what they share).
+     */
     override fun apply(target: Project) {
-        target.checkIsRootProject("\"$PLUGIN_ID\" plugin")
-        checkKotlinPlugin(target)
-
-        // Make sure there's a `clean`, and a `check` tasks in the root project.
-        checkGradleLifecycleBase(target)
-
-        val ctx = FluxoKmpConfContext.getFor(target)
-        addToolsWithoutSettingsPlugin(target)
-
-        target.allprojects {
-            val configureContainers: ConfigureContainers = ::configureContainers
-            val conf = extensions.create(
-                FluxoConfigurationExtension::class.java,
-                FluxoConfigurationExtension.NAME,
-                FluxoConfigurationExtensionImpl::class.java,
-                ctx,
-                configureContainers,
-            )
-
-            if (isRootProject && !ctx.testsDisabled) {
-                // FIXME: Prepare lazy APIs to avoid afterEvaluate in such cases.
-                afterEvaluate {
-                    if (conf.enableGradleDoctor) {
-                        ctx.setupGradleDoctorPlugin()
-                    }
-                    if (conf.setupVerification && conf.enableSpotless) {
-                        target.setupSpotless(ctx)
-                    }
-                }
-            }
-
-            ctx.prepareBuildConfigKmpPlugin(project = this)
+        val isRoot = target.isRootProject
+        if (isRoot) {
+            checkKotlinPlugin(target)
+            // Make sure there's a `clean`, and a `check` tasks in the root project.
+            checkGradleLifecycleBase(target)
         }
 
-        target.setupKmpYarnPlugin(ctx)
+        val ctx = FluxoKmpConfContext.createFor(target)
+        createExtension(ctx)
+        ctx.prepareBuildConfigKmpPlugin()
+        FluxoCache.bindToProjectLifecycle(ctx)
+        if (isRoot) setUpRoot(ctx)
+        ctx.pinDependencies()
+        if (!ctx.testsDisabled) {
+            ctx.prepareDependencyUpdatesPlugin()
+            ctx.prepareDependencyGuardPlugin()
+            ctx.prepareDependencyAnalysisTasks()
+            ctx.prepareKotlinSetupDiagnosticTasks()
+            ctx.setupTestsReport()
+        }
 
-        FluxoCache.bindToProjectLifecycle(target)
+        if (isRoot) applyToModulesWithoutSettingsPlugin(ctx)
+    }
+
+    private fun createExtension(ctx: FluxoKmpConfContext) {
+        val configureContainers: ConfigureContainers = ::configureContainers
+        val conf = ctx.project.extensions.create(
+            FluxoConfigurationExtension::class.java,
+            FluxoConfigurationExtension.NAME,
+            FluxoConfigurationExtensionImpl::class.java,
+            ctx,
+            configureContainers,
+        ) as FluxoConfigurationExtensionImpl
+        ctx.build.configurations[ctx.project.path] = conf
+    }
+
+    /** What only the root has: build-wide checks, and tasks over all modules. */
+    private fun setUpRoot(ctx: FluxoKmpConfContext) {
+        val root = ctx.project
+        root.setupKmpYarnPlugin(ctx)
         ctx.requireStrictVerificationOnCi()
-        target.resolveCrossHostToolchainsWhenWritingMetadata(ctx)
+        root.resolveCrossHostToolchainsWhenWritingMetadata(ctx)
         ctx.prepareDependencyPinningBundle()
+        ctx.recordRootBinaryCompatibilityValidator()
         ctx.prepareBuildScanPlugin()
-        if (ctx.testsDisabled) {
-            return
-        }
+        if (ctx.testsDisabled) return
 
+        // FIXME: Prepare lazy APIs to avoid afterEvaluate in such cases.
+        root.afterEvaluate {
+            val conf = fluxoConfiguration ?: return@afterEvaluate
+            if (conf.enableGradleDoctor) {
+                ctx.setupGradleDoctorPlugin()
+            }
+            if (conf.setupVerification && conf.enableSpotless) {
+                setupSpotless(ctx)
+            }
+        }
         ctx.warnIfCodeCompletionFlagSet()
-        ctx.prepareDependencyUpdatesPlugin()
         ctx.prepareDependencyAnalysisPlugin()
-        ctx.prepareDependencyGuardPlugin()
-        ctx.prepareDependencyAnalysisTasks()
         ctx.prepareTaskTreePlugin()
         ctx.prepareTaskInfoPlugin()
-        ctx.prepareKotlinSetupDiagnosticTasks()
         ctx.prepareModuleDependencyGraphPlugin()
-        ctx.setupTestsReport()
-        target.registerKoverLogForAggregatedKover()
+        ctx.setupMergedTestReport()
+        root.registerKoverLogForAggregatedKover()
         ctx.setupVerificationRoot()
+    }
+
+    /**
+     * The settings plugin applies this one to each module as Gradle starts it, which works with
+     * Isolated Projects. Without the settings line only the root can do it, by reaching into its
+     * modules: Isolated Projects refuse that, and Gradle offers a root nothing in its place.
+     */
+    private fun applyToModulesWithoutSettingsPlugin(ctx: FluxoKmpConfContext) {
+        val root = ctx.project
+        val services = root.gradle.sharedServices.registrations
+        if (services.findByName(SETTINGS_PLUGIN_SERVICE) != null || root.subprojects.isEmpty()) {
+            return
+        }
+        if (ctx.build.isIsolatedProjects) {
+            throw GradleException(
+                "Isolated Projects need the fluxo settings plugin, because a root project may " +
+                    "not configure its modules. Add to `plugins {}` in settings.gradle.kts:\n" +
+                    "  id(\"$PLUGIN_ID.settings\") version \"$PLUGIN_VERSION\"",
+            )
+        }
+        addToolsWithoutSettingsPlugin(root)
+        root.subprojects { pluginManager.apply(FluxoKmpConfPlugin::class.java) }
     }
 
     /**
@@ -163,9 +203,9 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
      * subprojects: the root project is already being evaluated, so a tool it needs itself gets
      * the line to add instead. Dependency analysis is applied to the root only, so it is left out.
      *
-     * Reads the parent project's class loader, a cross-project access Isolated Projects forbid.
-     * Kept because setups without the settings line must keep working; the settings plugin is
-     * the Isolated-Projects-safe route, and this hook goes once they are supported.
+     * Reads the parent project's class loader, a cross-project access Isolated Projects forbid;
+     * the settings plugin is the route that works with them. The marker is what a settings
+     * plugin older than this one leaves: it adds the tools but doesn't apply this plugin.
      */
     private fun addToolsWithoutSettingsPlugin(root: Project) {
         val gradle = root.gradle

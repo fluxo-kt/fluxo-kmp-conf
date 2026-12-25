@@ -79,11 +79,18 @@ internal abstract class FluxoConfigurationExtensionImpl
     @get:Inject
     abstract override val objects: ObjectFactory
 
+    /**
+     * The parent module's settings, which this one inherits. The lookup through [Project.parent]
+     * serves only a root script's `subprojects { fkcSetup…() }`, which configures a module before
+     * Gradle starts its parent; Isolated Projects forbid such a script anyway.
+     */
     override val parent: FluxoConfigurationExtensionImpl?
-        get() {
-            return parentCache ?: project.parent?.fluxoConfiguration
-                ?.also { parentCache = it }
-        }
+        get() = parentCache ?: when (val path = project.path) {
+            ":" -> null
+
+            else -> ctx.build.configurations[path.substringBeforeLast(':').ifEmpty { ":" }]
+                ?: project.parent?.fluxoConfiguration
+        }?.also { parentCache = it }
 
 
     @get:Input
@@ -184,36 +191,10 @@ internal abstract class FluxoConfigurationExtensionImpl
 
 
     private fun applyDefaultKmpConfigurations(dsl: KmpConfigurationContainerDslImpl) {
-        // Collect all defaults
-        val defaults = mutableListOf<FluxoConfigurationExtension>()
-        var p: Project? = project
-        var ext: FluxoConfigurationExtensionImpl? = this
-        @Suppress("LoopWithTooManyJumpStatements")
-        chain@ while (p != null) {
-            if (ext != null) {
-                if (ext.skipDefaultConfigurations) {
-                    break
-                }
-                defaults.add(ext)
-
-                // Prefer cached
-                val pExt = ext.parent
-                if (pExt != null) {
-                    p = pExt.project
-                    ext = pExt
-                    continue
-                }
-            }
-
-            p = p.parent ?: break
-            ext = p.fluxoConfiguration
-        }
-
-        // Apply defaults
-        defaults.asReversed().forEach {
-            (it as? FluxoConfigurationExtensionImpl)
-                ?.defaultConfiguration?.orNull
-                ?.invoke(dsl)
-        }
+        // This module and its parents, up to the first one that opts out.
+        val chain = generateSequence(this) { it.parent }
+            .takeWhile { !it.skipDefaultConfigurations }
+            .toList()
+        chain.asReversed().forEach { it.defaultConfiguration.orNull?.invoke(dsl) }
     }
 }

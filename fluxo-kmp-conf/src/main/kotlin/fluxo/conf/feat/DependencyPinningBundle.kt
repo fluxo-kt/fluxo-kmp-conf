@@ -1,6 +1,7 @@
 package fluxo.conf.feat
 
 import fluxo.conf.FluxoKmpConfContext
+import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION_STRING
 import fluxo.conf.impl.logDependency
 import fluxo.log.d
@@ -15,14 +16,15 @@ import org.gradle.api.artifacts.ModuleIdentifier
 import org.gradle.api.logging.Logger
 
 /** Pair is (version, reason) */
-private typealias PinnedDeps = HashMap<ModuleIdentifier, Pair<String, String>>
+internal typealias PinnedDependencies = Map<ModuleIdentifier, Pair<String, String>>
 
 
+/** Reads the pins once, on the root; [pinDependencies] then applies them in each module. */
 internal fun FluxoKmpConfContext.prepareDependencyPinningBundle() {
     val libs = libs.gradle ?: return
-    val p = rootProject
+    val p = project
 
-    val pinnedDeps: PinnedDeps = HashMap()
+    val pinnedDeps = HashMap<ModuleIdentifier, Pair<String, String>>()
 
     // KGP doesn't depend on the `kotlin-compiler-embeddable` dependency
     // starting from Kotlin 2.1.0
@@ -54,14 +56,13 @@ internal fun FluxoKmpConfContext.prepareDependencyPinningBundle() {
     // without it, the root's mismatches are reported with the fix. Subprojects resolve their
     // build-script classpath after this point, so their pins work.
     reportUnpinnableRootClasspath(pinnedDeps, root = p)
-    pinDependencies(pinnedDeps, project = p, buildscript = false)
-    p.subprojects {
-        pinDependencies(pinnedDeps, project = this, buildscript = true)
-    }
+    build.pinnedDependencies = pinnedDeps
 }
 
-private fun pinDependencies(pinnedDeps: PinnedDeps, project: Project, buildscript: Boolean) {
-    if (buildscript) {
+internal fun FluxoKmpConfContext.pinDependencies() {
+    val pinnedDeps = build.pinnedDependencies
+    if (pinnedDeps.isEmpty()) return
+    if (!project.isRootProject) {
         project.buildscript.configurations.configureEach {
             pinDependencies(pinnedDeps, project, conf = this)
         }
@@ -79,7 +80,7 @@ private fun pinDependencies(pinnedDeps: PinnedDeps, project: Project, buildscrip
  * Reads the classpath Gradle already resolved for the root build script, so it costs no resolution.
  */
 private fun FluxoKmpConfContext.reportUnpinnableRootClasspath(
-    pinnedDeps: PinnedDeps,
+    pinnedDeps: PinnedDependencies,
     root: Project,
 ) {
     val classpath = root.buildscript.configurations.findByName(CLASSPATH) ?: return
@@ -102,7 +103,7 @@ private fun FluxoKmpConfContext.reportUnpinnableRootClasspath(
         }
 }
 
-private fun pinDependencies(pinnedDeps: PinnedDeps, project: Project, conf: Configuration) {
+private fun pinDependencies(pinnedDeps: PinnedDependencies, project: Project, conf: Configuration) {
     val path = project.path + "::${conf.name}"
     conf.resolutionStrategy.eachDependency d@{
         val module = requested.module
@@ -119,7 +120,7 @@ private fun pinDependencies(pinnedDeps: PinnedDeps, project: Project, conf: Conf
 private fun FluxoKmpConfContext.collectPinnedDependencies(
     alias: String,
     logger: Logger,
-    pinnedDeps: PinnedDeps,
+    pinnedDeps: MutableMap<ModuleIdentifier, Pair<String, String>>,
 ) {
     if (!isPinnedBundleAlias(alias)) return
 

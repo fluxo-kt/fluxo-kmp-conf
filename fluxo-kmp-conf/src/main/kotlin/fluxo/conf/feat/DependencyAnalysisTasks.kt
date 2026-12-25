@@ -1,6 +1,7 @@
 package fluxo.conf.feat
 
 import fluxo.conf.FluxoKmpConfContext
+import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.registerCompat
 import fluxo.log.l
 import org.gradle.api.Action
@@ -23,11 +24,12 @@ private fun FluxoKmpConfContext.registerListDependenciesTasks() {
     val isCalled = hasStartTaskCalled(ALL_DEPS_TASK_NAME, ALL_DEPS_TASK_ALT_NAME)
     if (isCalled) {
         markProjectInSync(":$ALL_DEPS_TASK_NAME task is called")
-        rootProject.subprojects { registerTaskAllDeps() }
     }
+    // Always on the root; on the modules only for the build that asks.
+    if (!isCalled && !project.isRootProject) return
     onProjectInSyncRun(forceIf = isCalled) {
-        rootProject.logger.l("register :$ALL_DEPS_TASK_NAME task")
-        rootProject.registerTaskAllDeps()
+        if (project.isRootProject) project.logger.l("register :$ALL_DEPS_TASK_NAME task")
+        project.registerTaskAllDeps()
     }
 }
 
@@ -55,11 +57,13 @@ private const val ALL_DEPS_TASK_ALT_NAME = "depsAll"
 
 private fun FluxoKmpConfContext.registerResolveDependenciesTasks() {
     onProjectInSyncRun(forceIf = hasStartTaskCalled(RESOLVE_DEPENDENCIES_TASK_NAME)) {
-        rootProject.logger.l("register :$RESOLVE_DEPENDENCIES_TASK_NAME task")
+        if (project.isRootProject) {
+            project.logger.l("register :$RESOLVE_DEPENDENCIES_TASK_NAME task")
+        }
         // One task per project, each resolving its own configurations: a task can't touch
         // `Project` at execution under the configuration cache. The root one depends on the
         // others by path, so `:resolveDependencies` still prefetches the whole build.
-        rootProject.allprojects { registerTaskResolveDependencies() }
+        project.registerTaskResolveDependencies()
     }
 }
 

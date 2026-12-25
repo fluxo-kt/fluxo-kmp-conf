@@ -12,7 +12,7 @@ import fluxo.log.l
 // https://plugins.gradle.org/plugin/com.savvasdalkitsis.module-dependency-graph
 internal fun FluxoKmpConfContext.prepareModuleDependencyGraphPlugin() {
     if (hasStartTaskCalled(MODULE_DEPENDENCY_GRAPH_TASK_NAME)) {
-        rootProject.logger.l(
+        project.logger.l(
             "prepareModuleDependencyGraphPlugin, register :$MODULE_DEPENDENCY_GRAPH_TASK_NAME task",
         )
         loadAndApplyPluginIfNotApplied(
