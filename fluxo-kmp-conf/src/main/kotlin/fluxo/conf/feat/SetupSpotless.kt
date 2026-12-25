@@ -63,14 +63,6 @@ internal fun Project.setupSpotless(
 
         // TODO: read base settings from .editorconfig ?
 
-        if (isRootProject) {
-            // Deprecated since Spotless 8.10 in favour of declaring formats directly in
-            // `spotlessPredeclare`, but older Spotless creates that extension only after this
-            // call, and the consumer may apply any Spotless version.
-            @Suppress("DEPRECATION")
-            predeclareDeps()
-        }
-
         // Excludes go into the target tree, so Gradle skips an excluded directory unread.
         // `targetExclude(String)` would build a second tree listing every file under `.gradle/`,
         // `build/` and `node_modules/` just to subtract it; Spotless 7 hashes that tree for the
@@ -81,6 +73,8 @@ internal fun Project.setupSpotless(
             fileTree(projectDir) {
                 include(*includes)
                 exclude(*SPOTLESS_EXCLUDED_DIRS)
+                // Skipped unread, like the names above: Gradle asks about the directory first.
+                exclude { it.isDirectory && isToolDirectory(it.name) }
             },
         )
 
@@ -92,7 +86,7 @@ internal fun Project.setupSpotless(
 
         // Spotless rejects a path to a missing file, which failed `check` in every build without
         // a root `.editorconfig`; null keeps ktlint's own defaults.
-        val editorConfig = rootProject.layout.projectDirectory.file(".editorconfig")
+        val editorConfig = isolated.rootProject.projectDirectory.file(".editorconfig")
         val editorConfigPath = editorConfig.asFile.takeIf { it.isFile }
         dropFormatterCachesOnEdit(providers.fileContents(editorConfig))
         kotlin {
@@ -179,8 +173,14 @@ internal fun Project.setupSpotless(
         // https://github.com/diffplug/freshmark
     }
 
-    // `spotlessPredeclare` is only declared after spotless.predeclareDeps call
-    if (isRootProject) {
+    // Only for a consumer who predeclares formatters: Spotless then refuses, in every module, any
+    // formatter missing from that root block, so fluxo's own must be in it. fluxo never turns
+    // predeclaring on itself. Spotless resolves the predeclared jars while Gradle stores the
+    // root's helper task in the configuration cache, and a module's Spotless task stored earlier
+    // finds none and fails the build ("Add a step with […] into the `spotlessPredeclare` block").
+    // It also ties every module's task to a root task, which Isolated Projects forbid. Without it
+    // each module resolves its formatters from its own repositories.
+    if (isRootProject && tasks.names.any { it.startsWith(SPOTLESS_PREDECLARED_TASK) }) {
         configureExtension<SpotlessExtension>("spotlessPredeclare") {
             kotlin {
                 if (runCatching { ktlint(ktlintVersion) }.isFailure) ktlint()
@@ -224,18 +224,30 @@ private fun dropFormatterCachesOnEdit(editorConfig: FileContents) {
 // No trailing slash: the pattern then matches the directory itself, so the walk prunes it
 // instead of listing its content.
 private val SPOTLESS_EXCLUDED_DIRS = arrayOf(
-    "**/.git",
-    "**/.gradle",
-    "**/.gradle-cache",
-    "**/.idea",
-    "**/.run",
-    // Kotlin 2.4.20+ generates Swift packages here on macOS. With the configuration cache off,
-    // Gradle fails a Spotless task that reads where another project's generator task writes
-    // ("Current thread does not hold the state lock for project").
-    "**/.swiftpm-locks",
     "**/_",
     "**/build",
     "**/generated",
     "**/node_modules",
     "**/resources",
 )
+
+/**
+ * Registered on the root once a consumer predeclares formatters; Spotless adds a suffix when a
+ * composite build holds two copies of it.
+ *
+ * @see com.diffplug.gradle.spotless.RegisterDependenciesTask
+ */
+private const val SPOTLESS_PREDECLARED_TASK = "spotlessInternalRegisterDependencies"
+
+/**
+ * Tools keep their state in dot-directories (`.gradle`, `.idea`, an editor's or an agent's own),
+ * usually git-ignored, and any of them may write a file `check` would then fail on. No list of
+ * their names stays complete, so all are skipped but those holding a project's CI configuration.
+ *
+ * Kotlin 2.4.20+ also generates Swift packages into `.swiftpm-locks` on macOS: with the
+ * configuration cache off, Gradle fails a Spotless task that reads where another project's task
+ * writes ("Current thread does not hold the state lock for project").
+ */
+private fun isToolDirectory(name: String) = name.startsWith(".") && name !in CI_CONFIG_DIRS
+
+private val CI_CONFIG_DIRS = setOf(".github", ".gitlab", ".circleci")
