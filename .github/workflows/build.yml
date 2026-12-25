@@ -59,8 +59,8 @@ jobs:
         # outage or a compromise of its vendor stops or reaches the release.
         java: ['21', '25']
         # Ubuntu only: the plugin's own build has no OS-specific output, and macOS runners took
-        # about twice ubuntu's time for the same evidence (the release job still builds on
-        # macOS). Windows matters for consumers, so it runs consumer compat fixtures in
+        # about twice ubuntu's time for the same evidence (the release job runs on
+        # Ubuntu too). Windows matters for consumers, so it runs consumer compat fixtures in
         # `integrationChecks` instead.
         os: ['ubuntu']
     name: 'Build and check on ${{ matrix.os }} / JDK ${{ matrix.java }}'

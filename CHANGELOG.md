@@ -3,9 +3,10 @@
 
 ## [Unreleased]
 
-## [0.24.0] - 2026-12-24
+## [0.24.0] - 2026-12-25
 
 ### Added
+- Published modules carry your license without build code for it. fluxo packs your `LICENSE` and `NOTICE` files (also `.txt`, `.md`; the module's own, else the root project's) into `META-INF` of every jar, klib and AAR, as most licenses require. If your build already packs them there, each still appears once, so you can delete that code whenever you like. `publicationConfig { includeLicenseFiles = false }` turns it off. Files with other names (`LICENSE-APACHE`) are not packed, and a warning names them: put their text into `NOTICE`, because two libraries with the same extra file in `META-INF` fail an Android app's packaging.
 - The settings plugin warns when the settings build classpath holds a module older than its version in a `pinned` catalog bundle, and prints the `buildscript { … }` lines for `settings.gradle.kts` that raise it. Gradle loads the plugins applied in the settings script before any pin applies, so a security minimum never reached them: Kover's aggregation plugin, for example, brings FreeMarker 2.3.32 whatever your pin says.
 
 ### Fixed
@@ -24,7 +25,8 @@
 - Apple tests run again once Xcode is selected, without restarting the Gradle daemon. fluxo looked for Xcode and simulator runtimes once per daemon instead of once per build, so after one build without Xcode every later build in that daemon skipped its Apple tests, and printed the warning about it only the first time. Each build now checks for itself and warns on every skip, a missing simulator runtime included.
 
 ### Changed
-- **The license is now [MITNC-1.1](https://github.com/fluxo-kt/fluxo-kmp-conf/blob/v0.24.0/LICENSE) (MIT + No Capture), was Apache 2.0.** Use stays free, commercial use included, except for the AI labs its section 2(a) excludes. Versions up to 0.23.1 stay under Apache 2.0. The license fluxo writes into the POMs of your own modules is still Apache 2.0 unless you set `licenseName` and `licenseUrl`.
+- **The license is now [MITNC-1.1](https://github.com/fluxo-kt/fluxo-kmp-conf/blob/v0.24.0/LICENSE) (MIT + No Capture), was Apache 2.0.** Use stays free, commercial use included, except for the AI labs its section 2(a) excludes. Versions up to 0.23.1 stay under Apache 2.0.
+- The POM names the license in your `LICENSE` file and links to that file at the released tag, when you set no `licenseName` or `licenseUrl`. Before, fluxo wrote Apache 2.0 into every POM, whatever the project's license. A project without a `LICENSE` file still gets Apache 2.0. Check the `<licenses>` block of your next POM, and set both values if the file's first line is not the license's name. If you set only `licenseName`, the POM no longer links it to the Apache text.
 - Detekt 2 modules now run Detekt 2.0.0-alpha.8 (was alpha.6). Its new `standard-library` rule set took over rules from other sets, so move their settings in your `detekt.yml` under `standard-library:`, and write `active: true` without quotes. Delete the `processors:` section from your `detekt.yml`: Detekt dropped it, and every Detekt task fails with "Property 'processors' is misspelled or does not exist" while it is there. Detekt also turned more rules on by default, so new findings can appear (seen: `UnusedImport`, `StringShouldBeRawString`): fix them, baseline them, or switch the rule off. Baseline entries of its ktlint rules no longer match, so those findings come back: run `./gradlew detektBaselineMerge` to baseline them again. If your version catalog sets a Detekt 2 rule pack, raise it too: a pack built for an older alpha crashes Detekt with `Config.valueOrDefault` (Compose rules need `detekt2-compose` 0.7.0). A module with your own Detekt rules must target JVM 17, because `detekt-api` now does ("only compatible with JVM runtime version 17 or newer"): set `javaLangTarget = "17"` in its `fkcSetupKotlin`. If you set `classpath` on a `dev.detekt.gradle.Detekt` task, set `libraries` instead: that task no longer reads `classpath` (the baseline task still does).
 - `enableDetektCompilerPlugin` now works only with Detekt 1, because Detekt 2 dropped its compiler plugin. A Detekt 2 module with the option on gets a warning and runs its usual Detekt tasks.
 - `tsApiChecks` applies fluxo-bcv-js 1.3.2 (was 1.3.1): a convention plugin can reference its types on every Gradle it supports.

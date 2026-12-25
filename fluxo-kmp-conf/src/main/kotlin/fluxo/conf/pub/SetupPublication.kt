@@ -120,10 +120,11 @@ internal fun setupPublication(
 
 private fun FluxoKmpConfContext.setupGradleProjectPublication(
     p: Project,
-    config: FluxoPublicationConfig,
+    declaredConfig: FluxoPublicationConfig,
     conf: FluxoConfigurationExtensionImpl,
 ) {
     val useDokka = conf.useDokka
+    val config = setupLicense(p, declaredConfig, conf.githubProject)
     checkUniqueCoordinates(p, config)
 
     // Use Vanniktech's maven-publish plugin for publication configuration and management.

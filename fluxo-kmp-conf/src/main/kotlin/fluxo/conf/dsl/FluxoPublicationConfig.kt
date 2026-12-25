@@ -60,10 +60,22 @@ public data class FluxoPublicationConfig(
      */
     public var repositoryUrl: String? = null,
 
-    // The default for consumers' modules, unrelated to the license of this plugin itself: changing
-    // it would silently relicense every library that relies on it.
-    public var licenseName: String? = "The Apache License, Version 2.0",
-    public var licenseUrl: String? = "https://www.apache.org/licenses/LICENSE-2.0.txt",
+    /**
+     * Name of the license in the published POM.
+     *
+     * `null` (default) takes it from the title of the `LICENSE` file (also `.txt`, `.md`) in the
+     * module's directory or, without one there, the root project's. With no such file, it is the
+     * Apache License 2.0. An empty string leaves the license out of the POM.
+     */
+    public var licenseName: String? = null,
+    /**
+     * Link to the license in the published POM.
+     *
+     * `null` (default) links to the `LICENSE` file on GitHub at the published [scmTag], when
+     * `githubProject` is set, so a released version keeps the terms it shipped with. The Apache
+     * License 2.0 gets its official link.
+     */
+    public var licenseUrl: String? = null,
 
     /**
      * Whether a Maven Central upload (Vanniktech) is released as soon as Central validates it.
@@ -71,6 +83,15 @@ public data class FluxoPublicationConfig(
      * presses "Publish" there, a last look before a release that can't be deleted.
      */
     public var automaticRelease: Boolean = true,
+
+    /**
+     * Whether the project's `LICENSE` and `NOTICE` files (also `.txt`, `.md`), the module's own or
+     * else the root project's, are packed into `META-INF` of every jar, klib and AAR of a module
+     * that publishes. Most licenses require their text in every copy.
+     *
+     * A build that packs the same files there itself still gets each of them once.
+     */
+    public var includeLicenseFiles: Boolean = true,
 ) {
     public val isSigningEnabled: Boolean
         get() = !signingKey.isNullOrEmpty()

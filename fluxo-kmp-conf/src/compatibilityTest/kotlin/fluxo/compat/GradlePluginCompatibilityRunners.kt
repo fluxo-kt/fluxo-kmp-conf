@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -215,12 +216,14 @@ private fun runPublicationWithoutVanniktechCase(row: Map<String, String>, tempDi
                     "    githubProject = \"$GITHUB_PROJECT\"\n    publicationConfig()",
             )
         it.resolve("build.gradle.kts").writeText(script + "\n" + PUBLICATION_EXTRAS_SCRIPT)
+        it.resolve("LICENSE.md").writeText("# MIT License\n\nCopyright (c) 2026 Compat\n")
+        it.resolve("NOTICE").writeText("Compat notice\n")
         writeCompatPluginSource(it)
     }
     // A release version without a signing key: an upload is refused before it starts, while a
     // `file:` repository (local checks) accepts it.
     run(listOf("publishAllPublicationsToRemoteRepository"), expectFailure = UNSIGNED_REFUSAL)
-    run(listOf("publishToMavenLocal", "publishAllPublicationsToChecksRepository"))
+    run(listOf("publishToMavenLocal", "publishAllPublicationsToChecksRepository", "packKlib"))
     val marker = repo.resolve(
         "compat/compat-plugin/$PLUGIN_ID.gradle.plugin/1.2.3/$PLUGIN_ID.gradle.plugin-1.2.3.pom",
     )
@@ -246,8 +249,35 @@ private fun runPublicationWithoutVanniktechCase(row: Map<String, String>, tempDi
         },
         // Added to the source set after fluxo configured the module.
         "sources jar lacks the generated source".takeUnless { "compat/Generated.kt" in sources },
+        "POM license isn't the one in LICENSE.md".takeUnless {
+            Regex(
+                "<name>MIT License</name>\\s*" +
+                    "<url>https://github.com/$GITHUB_PROJECT/blob/v1.2.3/LICENSE.md</url>",
+            ).containsMatchIn(pom)
+        },
+    ) + licenseEntryProblems(
+        published.filter { it.toString().endsWith(".jar") } +
+            // A list, because a `Path` is an iterable of its own folder names.
+            listOf(projectDir.resolve("build/klib/compat.klib")),
     )
     check(problems.isEmpty()) { "$problems\n$pom\n$sourcesJar: $sources" }
+}
+
+/** Each archive must hold the license and the notice exactly once, the library's license too. */
+private fun licenseEntryProblems(archives: List<Path>): List<String> = archives.flatMap { file ->
+    val texts = ZipInputStream(Files.newInputStream(file)).use { zip ->
+        generateSequence { zip.nextEntry }
+            .map { it.name to zip.readBytes().decodeToString().substringBefore("\n") }
+            .filter { (name) -> name == "META-INF/LICENSE" || name == "META-INF/NOTICE" }
+            .toList()
+    }
+    val expected = listOfNotNull(
+        "META-INF/LICENSE" to "# MIT License",
+        ("META-INF/LICENSE" to "Library license").takeIf { file.toString().endsWith(".klib") },
+        "META-INF/NOTICE" to "Compat notice",
+    )
+    val same = texts.sortedBy { "$it" } == expected.sortedBy { "$it" }
+    listOfNotNull("$file: $texts".takeUnless { same })
 }
 
 private const val GITHUB_PROJECT = "fluxo-kt/compat"
@@ -264,6 +294,24 @@ private val PUBLICATION_EXTRAS_SCRIPT = """
         }
     }
     kotlin.sourceSets.named("main") { kotlin.srcDir(generateCompatSource) }
+
+    // The two ways a build packs its license files by hand; fluxo packs the same files.
+    tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
+        metaInf { from("LICENSE.md") { rename { "LICENSE" } } }
+        from("NOTICE") { into("META-INF") }
+    }
+    // Kotlin packs native klibs with a plain Zip task. This one also holds a library's license.
+    val libraryLicense = tasks.register("libraryLicense") {
+        val dir = layout.buildDirectory.dir("library")
+        outputs.dir(dir)
+        doLast { dir.get().file("LICENSE").asFile.writeText("Library license\n") }
+    }
+    tasks.register<Zip>("packKlib") {
+        from(libraryLicense) { into("META-INF") }
+        archiveFileName.set("compat.klib")
+        archiveExtension.set("klib")
+        destinationDirectory.set(layout.buildDirectory.dir("klib"))
+    }
 
     publishing.repositories.maven {
         name = "checks"
