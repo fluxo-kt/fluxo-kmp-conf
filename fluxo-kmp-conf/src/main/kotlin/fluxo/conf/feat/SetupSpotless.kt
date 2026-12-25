@@ -180,8 +180,12 @@ internal fun Project.setupSpotless(
     // finds none and fails the build ("Add a step with […] into the `spotlessPredeclare` block").
     // It also ties every module's task to a root task, which Isolated Projects forbid. Without it
     // each module resolves its formatters from its own repositories.
-    if (isRootProject && tasks.names.any { it.startsWith(SPOTLESS_PREDECLARED_TASK) }) {
-        configureExtension<SpotlessExtension>("spotlessPredeclare") {
+    // Both signs are needed: Spotless 7.2 always has the task and creates the block only when
+    // predeclaring is on, and Spotless 8.10 does the reverse.
+    val predeclares = extensions.findByName(SPOTLESS_PREDECLARE_EXT) != null &&
+        tasks.names.any { it.startsWith(SPOTLESS_PREDECLARED_TASK) }
+    if (isRootProject && predeclares) {
+        configureExtension<SpotlessExtension>(SPOTLESS_PREDECLARE_EXT) {
             kotlin {
                 if (runCatching { ktlint(ktlintVersion) }.isFailure) ktlint()
                 if (enableDiktat) {
@@ -231,9 +235,11 @@ private val SPOTLESS_EXCLUDED_DIRS = arrayOf(
     "**/resources",
 )
 
+private const val SPOTLESS_PREDECLARE_EXT = "spotlessPredeclare"
+
 /**
- * Registered on the root once a consumer predeclares formatters; Spotless adds a suffix when a
- * composite build holds two copies of it.
+ * Registered on the root: by newer Spotless once a consumer predeclares formatters, by older ones
+ * always. It gets a suffix when a composite build holds two copies of Spotless.
  *
  * @see com.diffplug.gradle.spotless.RegisterDependenciesTask
  */

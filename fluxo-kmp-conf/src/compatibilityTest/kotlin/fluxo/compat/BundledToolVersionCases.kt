@@ -12,7 +12,12 @@ import kotlin.io.path.writeText
  */
 internal fun runBundledToolVersionCase(row: Map<String, String>, tempDir: Path) {
     if (row.kgpMinor() < NEWEST_TESTED_KOTLIN) return
-    fun case(tasks: List<String>, arguments: List<String>) = runConsumerCase(
+    fun case(
+        tasks: List<String>,
+        arguments: List<String> = emptyList(),
+        declared: String = DECLARED,
+        script: String = "",
+    ) = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-bundled-tool-versions",
@@ -25,15 +30,23 @@ internal fun runBundledToolVersionCase(row: Map<String, String>, tempDir: Path) 
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(
             markerKotlinJvmBuildScript(row)
-                .replaceFirst("plugins {\n", "plugins {\n$DECLARED\n")
-                .replace("setupVerification = false", SPOTLESS_ON),
+                .replaceFirst("plugins {\n", "plugins {\n$declared\n")
+                .replace("setupVerification = false", SPOTLESS_ON) + script,
         )
         writeKotlinJvmSources(projectDir)
     }.output
-    val output = case(listOf("buildEnvironment"), emptyList())
+    val output = case(listOf("buildEnvironment"))
     val replaced = OLDER.filter { (module, version) -> "$module:$version -> " in output }
     check(replaced.isEmpty()) { "fluxo replaced the declared $replaced:\n$output" }
     case(listOf("check", "dependencyUpdates"), listOf("--dry-run"))
+    // A consumer who predeclares formatters: Spotless then refuses each one missing from the
+    // root block, so this passes only while fluxo adds its own there.
+    case(
+        listOf("spotlessCheck"),
+        listOf("--dry-run"),
+        DECLARED.replace("\"7.2.1\" apply false", "\"7.2.1\""),
+        "\nspotless { predeclareDeps() }\n",
+    )
 }
 
 /** Older than fluxo's bundled versions, each loadable on Gradle 9. */
