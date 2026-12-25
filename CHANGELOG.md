@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Changed
+- `tsApiChecks` applies fluxo-bcv-js 1.3.3 (was 1.3.2).
+- The hbmartin Detekt rules moved from JitPack to Maven Central. In your version catalog, point `detekt-hbmartin` at `me.haroldmartin:hbmartin-detekt-rules:1.1.0`. Detekt 2 modules can use them now too: add a `detekt2-hbmartin` entry for the same module at `2.0.0-beta.1`. Both stay off unless your catalog lists them, because the pack turns on every one of its strict rules by default.
+
 ## [0.24.0] - 2026-12-25
 
 ### Added

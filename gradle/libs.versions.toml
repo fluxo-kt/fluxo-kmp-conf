@@ -119,7 +119,7 @@ bcv = "0.18.2"
 
 # Kotlin JS/WASM TypeScript definitions API support for the KotlinX Binary Compatibility Validator.
 # https://github.com/fluxo-kt/fluxo-bcv-js/releases.
-fluxo-bcv-js = "1.3.2"
+fluxo-bcv-js = "1.3.3"
 
 # Dokka is a documentation engine for Kotlin/Java
 # https://github.com/Kotlin/dokka/releases
@@ -220,7 +220,8 @@ detekt-compose = { module = "io.nlopez.compose.rules:detekt", version = "0.4.28"
 detekt-faire = { module = "com.faire:faire-detekt-rules", version = "0.5.4" }
 
 # https://github.com/hbmartin/hbmartin-detekt-rules/releases
-detekt-hbmartin = { module = "com.github.hbmartin:hbmartin-detekt-rules", version = "0.1.7" }
+# Stays on the Detekt 1.x line: 2.0.0 and later are built against Detekt 2 (`dev.detekt`).
+detekt-hbmartin = { module = "me.haroldmartin:hbmartin-detekt-rules", version = "1.1.0" }
 
 # https://github.com/woltapp/arrow-detekt-rules/releases
 detekt-arrow = { module = "com.wolt.arrow.detekt:rules", version = "0.5.0" }
@@ -255,14 +256,17 @@ detekt-libraries = { module = "io.gitlab.arturbosch.detekt:detekt-rules-librarie
 #detekt-ruleauthors = { module = "io.gitlab.arturbosch.detekt:detekt-rules-ruleauthors", version.ref = "detekt" }
 
 # Detekt 2 rule packs: a pack built against one Detekt line can't load in the other (their APIs
-# live in different packages). hbmartin, arrow, verify-implementation and explicit have no
-# Detekt 2 build yet, so Detekt 2 modules run without them.
+# live in different packages). arrow, verify-implementation and explicit have no Detekt 2 build
+# yet, so Detekt 2 modules run without them.
 detekt2-formatting = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt2" }
 detekt2-libraries = { module = "dev.detekt:detekt-rules-libraries", version.ref = "detekt2" }
 #detekt2-ruleauthors = { module = "dev.detekt:detekt-rules-ruleauthors", version.ref = "detekt2" }
 detekt2-compose = { module = "io.nlopez.compose.rules:detekt", version = "0.7.0" }
 detekt2-faire = { module = "com.faire:faire-detekt-rules", version = "0.5.10" }
 detekt2-compiler = { module = "com.braisgabin.detekt:kotlin-compiler-wrapper", version = "0.1.1" }
+# Turns on every one of its opinionated rules by default (no `lateinit`, no `runBlocking`), so a
+# module gets it only when the consumer's own catalog has this key.
+#detekt2-hbmartin = { module = "me.haroldmartin:hbmartin-detekt-rules", version = "2.0.0-beta.1" }
 
 # endregion
 

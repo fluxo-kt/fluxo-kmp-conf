@@ -229,14 +229,11 @@ internal fun Project.setupDetekt(
                 }
                 val packs = if (detekt2) DETEKT2_RULE_PACKS else DETEKT1_RULE_PACKS
                 packs.forEach(::pack)
-                // Published only on JitPack: a default would fail every build whose
-                // repositories lack it, and fluxo can't add a repository (a settings
-                // `FAIL_ON_PROJECT_REPOS` rejects it). Only a consumer catalog entry adds them.
-                if (!detekt2) {
-                    DETEKT1_JITPACK_RULE_PACKS.forEach { id ->
-                        onLibrary(id) { detektPlugins(dh = this, it) }
-                    }
-                }
+                // A JitPack-only pack as a default would fail every build whose repositories lack
+                // JitPack, and fluxo can't add a repository (a settings `FAIL_ON_PROJECT_REPOS`
+                // rejects it).
+                val optIn = if (detekt2) DETEKT2_OPT_IN_RULE_PACKS else DETEKT1_OPT_IN_RULE_PACKS
+                optIn.forEach { id -> onLibrary(id) { detektPlugins(dh = this, it) } }
 
                 val prefix = if (detekt2) "detekt2-" else "detekt-"
                 if (conf.kotlinConfig.setupCompose) {
@@ -842,11 +839,17 @@ private val DETEKT1_RULE_PACKS = arrayOf(
     "detekt-verify-implementation",
 )
 
-/** Detekt 1 packs reachable only through JitPack (`com.github.*`, absent from Maven Central). */
-private val DETEKT1_JITPACK_RULE_PACKS = arrayOf(
+/**
+ * Packs only a consumer's own catalog entry adds: `explicit` is published only on JitPack, and
+ * `hbmartin` turns on every one of its opinionated rules by default.
+ */
+private val DETEKT1_OPT_IN_RULE_PACKS = arrayOf(
     "detekt-explicit",
     "detekt-hbmartin",
 )
+
+/** @see DETEKT1_OPT_IN_RULE_PACKS */
+private val DETEKT2_OPT_IN_RULE_PACKS = arrayOf("detekt2-hbmartin")
 
 /** A pack built for Detekt 1 can't load in Detekt 2; see the `detekt2-` catalog keys. */
 private val DETEKT2_RULE_PACKS = arrayOf(
