@@ -218,12 +218,15 @@ private fun runPublicationWithoutVanniktechCase(row: Map<String, String>, tempDi
         it.resolve("build.gradle.kts").writeText(script + "\n" + PUBLICATION_EXTRAS_SCRIPT)
         it.resolve("LICENSE.md").writeText("# MIT License\n\nCopyright (c) 2026 Compat\n")
         it.resolve("NOTICE").writeText("Compat notice\n")
+        it.resolve("LICENSE-EXTRA").writeText("Extra license\n")
         writeCompatPluginSource(it)
     }
     // A release version without a signing key: an upload is refused before it starts, while a
     // `file:` repository (local checks) accepts it.
     run(listOf("publishAllPublicationsToRemoteRepository"), expectFailure = UNSIGNED_REFUSAL)
-    run(listOf("publishToMavenLocal", "publishAllPublicationsToChecksRepository", "packKlib"))
+    val output =
+        run(listOf("publishToMavenLocal", "publishAllPublicationsToChecksRepository", "packKlib"))
+            .output
     val marker = repo.resolve(
         "compat/compat-plugin/$PLUGIN_ID.gradle.plugin/1.2.3/$PLUGIN_ID.gradle.plugin-1.2.3.pom",
     )
@@ -249,6 +252,9 @@ private fun runPublicationWithoutVanniktechCase(row: Map<String, String>, tempDi
         },
         // Added to the source set after fluxo configured the module.
         "sources jar lacks the generated source".takeUnless { "compat/Generated.kt" in sources },
+        "no warning about LICENSE-EXTRA, which no archive gets".takeUnless {
+            output.lines().any { it.startsWith("w: ") && "LICENSE-EXTRA" in it }
+        },
         "POM license isn't the one in LICENSE.md".takeUnless {
             Regex(
                 "<name>MIT License</name>\\s*" +

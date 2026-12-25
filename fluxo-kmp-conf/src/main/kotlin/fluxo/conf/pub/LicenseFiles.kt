@@ -8,7 +8,10 @@ import fluxo.log.w
 import java.io.File
 import java.util.concurrent.Callable
 import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.DuplicatesStrategy
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.api.tasks.bundling.Zip
 
 /*
@@ -63,6 +66,21 @@ internal fun findUnpackedLicenseFiles(dir: File): List<String> = dir.list().orEm
         UNPACKED_LICENSE_FILE.matches(name) && !name.contains("header", ignoreCase = true)
     }
     .sorted()
+
+/**
+ * Reads the folder outside the configuration cache's own tracking: listed directly, every new file
+ * in the root project (`build` on the first run) would discard the cache. Gradle runs this again on
+ * each build and discards the cache only when the names it returns change.
+ */
+internal abstract class UnpackedLicenseFiles :
+    ValueSource<List<String>, UnpackedLicenseFiles.Parameters> {
+
+    internal interface Parameters : ValueSourceParameters {
+        val dir: DirectoryProperty
+    }
+
+    override fun obtain(): List<String> = findUnpackedLicenseFiles(parameters.dir.get().asFile)
+}
 
 /**
  * The license's name as its own text states it, or `null` when the text starts without one.
@@ -147,9 +165,19 @@ internal fun FluxoKmpConfContext.setupLicense(
         )
         project.packLicenseFiles(files)
     }
-    val unpacked = findUnpackedLicenseFiles(rootDir)
-    if (config.includeLicenseFiles && unpacked.isNotEmpty() && firstInBuild("unpacked-licenses")) {
-        project.logger.w(
+    if (config.includeLicenseFiles && firstInBuild("unpacked-licenses")) {
+        project.warnAboutUnpackedLicenseFiles()
+    }
+    return result
+}
+
+private fun Project.warnAboutUnpackedLicenseFiles() {
+    val rootDir = isolated.rootProject.projectDirectory
+    val unpacked = providers.of(UnpackedLicenseFiles::class.java) {
+        parameters.dir.set(rootDir)
+    }.get()
+    if (unpacked.isNotEmpty()) {
+        logger.w(
             "$unpacked in the root project are not packed into the published archives: only " +
                 "LICENSE and NOTICE are, because an Android app fails when two libraries hold " +
                 "the same other file in META-INF. Put the main license into LICENSE and the " +
@@ -157,7 +185,6 @@ internal fun FluxoKmpConfContext.setupLicense(
                 "`publicationConfig { includeLicenseFiles = false }`.",
         )
     }
-    return result
 }
 
 private fun Project.packLicenseFiles(files: Map<String, File>) {
