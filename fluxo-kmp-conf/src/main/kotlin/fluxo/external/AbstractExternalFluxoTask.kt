@@ -1,5 +1,6 @@
 /*
- * Adapted from `AbstractComposeDesktopTask.kt` of JetBrains Compose Multiplatform and changed since.
+ * Adapted from JetBrains Compose Multiplatform and changed since:
+ * `AbstractComposeDesktopTask.kt`.
  * Copyright 2020-2021 JetBrains s.r.o. and respective authors and developers.
  * That code is licensed under the Apache License, Version 2.0, see NOTICE.
  */
