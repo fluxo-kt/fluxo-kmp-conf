@@ -17,6 +17,7 @@
 ### Changed
 - **Breaking:** with the settings plugin, a module gets its `fluxoConfiguration` when Gradle starts that module, not when the root applies fluxo. So `subprojects { fluxoConfiguration { … } }` in the root script fails with "Extension with name 'fluxoConfiguration' does not exist". Put shared settings in the root's own `fluxoConfiguration {}`, which every module inherits, or write `subprojects { fkcSetupRaw { … } }`. The `fkcSetup*()` functions work there as before, and builds without the settings plugin are not affected.
 - `setupKotlinXSerialization = true` now also applies Kotlin's serialization plugin. Before, it only added the BOM, so without your own `kotlin("plugin.serialization")` line no serializers were generated, without a word. You can delete that line.
+- When Apple tests are skipped because the selected developer tools lack Xcode, the warning now names an Xcode found in `/Applications` and how to use it. Before, it told you to install Xcode even when it was only not selected.
 - `tsApiChecks` applies fluxo-bcv-js 1.3.3 (was 1.3.2).
 - The hbmartin Detekt rules moved from JitPack to Maven Central. In your version catalog, point `detekt-hbmartin` at `me.haroldmartin:hbmartin-detekt-rules:1.1.0`. Detekt 2 modules can use them now too: add a `detekt2-hbmartin` entry for the same module at `2.0.0-beta.1`. Both stay off unless your catalog lists them, because the pack turns on every one of its strict rules by default.
 

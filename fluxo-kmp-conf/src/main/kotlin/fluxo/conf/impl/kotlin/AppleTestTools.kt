@@ -1,5 +1,6 @@
 package fluxo.conf.impl.kotlin
 
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import org.gradle.api.Project
 import org.gradle.api.logging.Logging
@@ -33,11 +34,7 @@ internal abstract class AppleTestTools : BuildService<BuildServiceParameters.Non
                 .waitFor() == 0
         }.getOrDefault(false)
         if (!ok) {
-            warnSkipped(
-                "Apple test tasks are SKIPPED: this host has no full Xcode (`xcrun xcodebuild` " +
-                    "fails; `xcode-select -p` likely names CommandLineTools). Apple tests did " +
-                    "not run here; install Xcode or rely on a macOS CI runner for them.",
-            )
+            warnSkipped(noUsableXcodeWarning(installedXcodes()))
         }
         ok
     }
@@ -67,6 +64,12 @@ internal abstract class AppleTestTools : BuildService<BuildServiceParameters.Non
             ok
         }
     }
+
+    /** Runs only when a test task is about to be skipped, so it is no configuration input. */
+    private fun installedXcodes(): List<File> = File("/Applications")
+        .listFiles { app -> app.name.startsWith("Xcode") && app.resolve(DEVELOPER_DIR).isDirectory }
+        .orEmpty()
+        .sortedBy { it.lastModified() }
 
     private fun warnSkipped(message: String) =
         Logging.getLogger("fluxo-kmp-conf").warn("w: $message")

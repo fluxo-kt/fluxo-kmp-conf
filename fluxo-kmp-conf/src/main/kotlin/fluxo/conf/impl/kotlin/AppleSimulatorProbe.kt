@@ -1,5 +1,7 @@
 package fluxo.conf.impl.kotlin
 
+import java.io.File
+
 /*
  * Pure logic for the Apple-simulator availability gate, kept apart from `AppleTestTools` and
  * `FkcSetupMultiplatform.kt` so it is unit-testable: the latter references
@@ -14,6 +16,29 @@ internal fun isSimulatorTestTask(taskName: String, targetName: String, targetId:
         taskName == "${targetName}BackgroundTest" ||
         taskName == "compileTestKotlin$targetId" ||
         (taskName.startsWith("link") && taskName.endsWith("Test$targetId"))
+
+/** Where an Xcode app keeps the tools `xcode-select` and `DEVELOPER_DIR` point at. */
+internal const val DEVELOPER_DIR = "Contents/Developer"
+
+/**
+ * Why Apple tests are skipped and what to do. An Xcode can be installed (oldest first in
+ * [installed]) while the Command Line Tools are selected, and "install Xcode" is then wrong advice.
+ */
+internal fun noUsableXcodeWarning(installed: List<File>): String {
+    val xcode = installed.lastOrNull()
+    val fix = when (xcode) {
+        null -> "Install Xcode, or rely on a macOS CI runner for them."
+
+        else -> {
+            val tools = xcode.resolve(DEVELOPER_DIR).invariantSeparatorsPath
+            "$xcode is installed: set DEVELOPER_DIR='$tools' for this build, or select it for " +
+                "every build with `sudo xcode-select -s '$xcode'`. If it is selected already, " +
+                "`xcrun xcodebuild -version` prints what is wrong."
+        }
+    }
+    return "Apple test tasks are SKIPPED, so Apple tests did not run here: " +
+        "`xcrun xcodebuild` fails, and Kotlin/Native needs it. $fix"
+}
 
 /**
  * The `simctl` runtime platform a Kotlin/Native target needs, by its `KonanTarget.name`
