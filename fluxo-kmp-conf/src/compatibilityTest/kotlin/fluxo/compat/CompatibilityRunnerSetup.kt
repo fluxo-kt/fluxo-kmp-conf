@@ -148,9 +148,8 @@ internal fun compatGradleUserHome(): Path {
 }
 
 /**
- * A fresh directory for one test's fixture projects, under the build dir the `compatibilityTest`
- * task deletes before each run and after a green one (see the task's comment for why there and
- * not JUnit's `@TempDir`).
+ * Keep cases under the leased TestKit projects root. The task deletes it after a green run
+ * or before the next suite using that home, once the previous test JVM has released its files.
  */
 internal fun newCompatProjectsDir(): Path =
     Files.createTempDirectory(Files.createDirectories(compatProjectsRoot()), "case")
