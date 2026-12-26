@@ -3,7 +3,9 @@
 package fluxo.conf.feat
 
 import fluxo.conf.FluxoKmpConfContext
+import fluxo.conf.deps.hiddenPluginMessage
 import fluxo.conf.deps.loadAndApplyPluginIfNotApplied
+import fluxo.conf.deps.onceOwnPluginsAreApplied
 import fluxo.conf.deps.tryGetClassForName
 import fluxo.conf.dsl.BinaryCompatibilityValidatorConfig
 import fluxo.conf.dsl.container.impl.KmpTargetCode
@@ -22,7 +24,6 @@ import kotlinx.validation.api.klib.KlibSignatureVersion
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.internal.project.ProjectStateInternal
 import org.gradle.api.specs.Spec
 import org.gradle.api.tasks.TaskProvider
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -68,22 +69,6 @@ internal fun setupBinaryCompatibilityValidator(
     }
 }
 
-/**
- * Whether the module applies BCV decides the engine, and BCV fails to apply once fluxo has taken
- * its task names. A root script (`subprojects { fkcSetup*() }`) sets a module up before the
- * module's own `plugins {}` block runs, so there [action] waits for the end of the module's script.
- * Elsewhere it runs at once, as a script may use the tasks right after the setup call.
- */
-private fun Project.onceOwnPluginsAreApplied(action: Project.() -> Unit) {
-    val state = state
-    // Gradle has no public way to ask whether a project's evaluation has started.
-    if (state is ProjectStateInternal && state.isUnconfigured) {
-        afterEvaluate { action() }
-    } else {
-        action()
-    }
-}
-
 private fun Project.setupKmpBinaryCompatibilityValidator(
     conf: FluxoConfigurationExtensionImpl,
     config: BinaryCompatibilityValidatorConfig?,
@@ -124,7 +109,13 @@ private fun Project.setupBinaryCompatibilityValidator(
     ctx: FluxoKmpConfContext,
 ) {
     logger.l("Setup BinaryCompatibilityValidator")
-    failIfBcvClassesAreHidden()
+    if (pluginManager.hasPlugin(KOTLINX_BCV_PLUGIN_ID) &&
+        tryGetClassForName(KOTLINX_BCV_PLUGIN_CLASS_NAME) == null
+    ) {
+        val otherwise = "Remove it from the module to use the API checks of Kotlin 2.2+. "
+        val job = "set up the API checks"
+        throw GradleException(hiddenPluginMessage(KOTLINX_BCV_PLUGIN_ID, job, otherwise))
+    }
 
     ctx.loadAndApplyPluginIfNotApplied(
         id = KOTLINX_BCV_PLUGIN_ID,
@@ -151,19 +142,6 @@ private fun Project.setupBinaryCompatibilityValidator(
     val dumps = tasks.named(Spec<String> { it.endsWith("ApiDump") })
     tasks.named(Spec<String> { it.endsWith("ApiCheck") || it == "klibApiExtractForValidation" })
         .configureEach { mustRunAfter(dumps) }
-}
-
-/** Else the build fails with only the name of a BCV class, which tells nobody what to change. */
-private fun Project.failIfBcvClassesAreHidden() {
-    val isApplied = pluginManager.hasPlugin(KOTLINX_BCV_PLUGIN_ID)
-    if (!isApplied || tryGetClassForName(KOTLINX_BCV_PLUGIN_CLASS_NAME) != null) return
-    throw GradleException(
-        "fluxo can't set up the API checks of '$path': only that module has " +
-            "$KOTLINX_BCV_PLUGIN_ID on its build classpath, where fluxo can't see it. Remove " +
-            "the plugin from the module to use the API checks of Kotlin 2.2+. To keep it, also " +
-            "add `id(\"$KOTLINX_BCV_PLUGIN_ID\") version \"<the same version>\" apply false` " +
-            "to the `plugins {}` block of the root build script.",
-    )
 }
 
 private fun Project.setupKmpAndroidMainApiValidation(ctx: FluxoKmpConfContext) {
