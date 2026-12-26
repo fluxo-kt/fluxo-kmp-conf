@@ -17,6 +17,7 @@ import fluxo.conf.impl.addAndLog
 import fluxo.conf.impl.get
 import fluxo.conf.impl.getDisableTaskAction
 import fluxo.conf.impl.kotlin.ksp
+import fluxo.conf.impl.kotlin.raiseUnsetAndroidJavaVersion
 import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.the
 import fluxo.log.e
@@ -217,6 +218,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     // after `fkcSetup*()` still counts; AGP reads the DSL value only later, for its test tasks.
     project.the<AndroidComponentsExtension<CommonExtension, *, *>>().finalizeDsl {
         it.testOptions.unitTests.isReturnDefaultValues = conf.androidUnitTestsReturnDefaultValues
+        project.raiseUnsetAndroidJavaVersion(it.compileOptions)
     }
 
     ignoreDevelopmentDocs(project)

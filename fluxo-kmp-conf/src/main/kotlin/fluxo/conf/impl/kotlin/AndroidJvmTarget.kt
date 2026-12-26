@@ -1,7 +1,8 @@
 package fluxo.conf.impl.kotlin
 
 import com.android.build.api.dsl.CommonExtension
-import com.android.build.gradle.internal.CompileOptions
+import com.android.build.api.dsl.CompileOptions
+import com.android.build.gradle.internal.CompileOptions as AgpCompileOptions
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.android.AgpVersion
 import fluxo.log.logDecision
@@ -17,9 +18,9 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 
 /**
  * Gives the Android target of AGP's multiplatform plugin the JVM target every other Android module
- * has by default: the project's own Java toolchain, else AGP's default. AGP itself takes the JDK
- * running Gradle there, so the published bytecode depended on the machine, and an app on AGP's
- * default can't inline functions from a library built for a newer target.
+ * has by default: the project's own Java toolchain, else [androidDefaultJavaVersion]. AGP itself
+ * takes the JDK running Gradle there, so the published bytecode depended on the machine, and an app
+ * on that default can't inline functions from a library built for a newer target.
  *
  * A convention on the target, where AGP puts its own: a value set in `kotlin {}` still wins, and
  * AGP gives javac the same one. Other Android modules have `compileOptions`
@@ -99,11 +100,30 @@ internal fun FluxoConfigurationExtensionImpl.hintInlineIntoAndroid(taskName: Str
 }
 
 /**
+ * Makes ordinary Android modules on AGP 8 follow [androidDefaultJavaVersion] too. Left at AGP 8's
+ * own Java 8, they could not inline functions from this build's multiplatform Android libraries. A
+ * Java version or toolchain the module sets stays. Call it from `finalizeDsl`, after the script.
+ */
+internal fun Project.raiseUnsetAndroidJavaVersion(options: CompileOptions) {
+    if (AgpVersion.isAgp9OrLater(this) || javaToolchainTarget().isPresent) return
+    // AGP offers no public way to ask: its own getters throw until it has filled in the default.
+    val isUnset = arrayOf("get_sourceCompatibility", "get_targetCompatibility").all {
+        AgpCompileOptions::class.java.getDeclaredMethod(it)
+            .apply { isAccessible = true }
+            .invoke(options) == null
+    }
+    if (isUnset) {
+        options.sourceCompatibility = androidDefaultJavaVersion()
+        options.targetCompatibility = androidDefaultJavaVersion()
+    }
+}
+
+/**
  * AGP's default for Android modules, but at least 11: AGP 8 still defaults to 8, where code can't
  * inline functions from AndroidX, which is built for 11.
  */
 internal fun androidDefaultJavaVersion(): JavaVersion = try {
-    maxOf(CompileOptions.DEFAULT_JAVA_VERSION, JavaVersion.VERSION_11)
+    maxOf(AgpCompileOptions.DEFAULT_JAVA_VERSION, JavaVersion.VERSION_11)
 } catch (_: LinkageError) {
     // The class is internal to AGP, so a later AGP may drop it.
     JavaVersion.VERSION_11

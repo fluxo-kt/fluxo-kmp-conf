@@ -302,13 +302,8 @@ private const val USES_INTERNAL_JDK_API_JAVA =
 
 private val COMPILE_JAVA = listOf("compileJava")
 
-/** A class file starts with its magic number, minor version, then major version. */
 private fun Path.mainClassMajor(): Int =
-    DataInputStream(resolve(MAIN_CLASS).inputStream()).use {
-        it.readInt()
-        it.readUnsignedShort()
-        it.readUnsignedShort()
-    }
+    DataInputStream(resolve(MAIN_CLASS).inputStream()).use(::classFileMajor)
 
 private const val MAIN_CLASS = "build/classes/kotlin/main/compat/CompatSubjectKt.class"
 

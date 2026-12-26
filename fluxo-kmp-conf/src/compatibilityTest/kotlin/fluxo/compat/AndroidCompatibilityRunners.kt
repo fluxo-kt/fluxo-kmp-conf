@@ -1,5 +1,6 @@
 package fluxo.compat
 
+import java.io.DataInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.writeText
@@ -242,13 +243,16 @@ private fun runAndroidLibraryBuild(row: Map<String, String>, tempDir: Path) {
         val compiled = consumerDir.resolve("build").toFile().walk()
             .first { it.name == "Counter.class" }
         checkCounterTransformed(compiled.toPath().parent.parent, output)
+        // AGP 8 alone builds for Java 8, which can't inline from AndroidX or our KMP libraries.
+        val major = DataInputStream(compiled.inputStream()).use(::classFileMajor)
+        check(major == JAVA_11_CLASS_MAJOR) { "Android library compiled to major $major" }
     }
 }
 
 internal fun runAndroidLibraryConsumer(row: Map<String, String>, tempDir: Path) {
     runAndroidLibraryBuild(row, tempDir)
 
-    // A level the consumer sets in `android {}` wins, also when written before `fkcSetup*()`.
+    // Values the consumer sets in `android {}` win, also when written before `fkcSetup*()`.
     val agpLine = "id(\"com.android.library\") version \"${row.getValue("agpVersion")}\""
     runConsumerCase(
         row,
@@ -263,7 +267,8 @@ internal fun runAndroidLibraryConsumer(row: Map<String, String>, tempDir: Path) 
                 .replace("$agpLine apply false", agpLine)
                 .replace("fkcSetupAndroidLibrary(", "$CONSUMER_MIN_SDK\n\nfkcSetupAndroidLibrary(")
                 .replace("(agpMax to 23)", "(agpMax to 26)")
-                .replace("agpMax, 23)", "agpMax, 26)"),
+                .replace("agpMax, 23)", "agpMax, 26)")
+                .replace("val kotlin =", "$CONSUMER_JAVA_KEPT\n            val kotlin ="),
         )
     }
 
@@ -300,7 +305,12 @@ private const val NO_COROUTINES = "setupCoroutines = false"
 
 private const val CONSUMER_MIN_SDK =
     "extensions.configure<com.android.build.api.dsl.LibraryExtension>(\"android\") {\n" +
-        "    defaultConfig.minSdk = 26\n}"
+        "    defaultConfig.minSdk = 26\n" +
+        "    compileOptions.sourceCompatibility = JavaVersion.VERSION_1_8\n" +
+        "    compileOptions.targetCompatibility = JavaVersion.VERSION_1_8\n}"
+
+private const val CONSUMER_JAVA_KEPT =
+    "check(android.compileOptions.targetCompatibility == JavaVersion.VERSION_1_8)"
 
 /**
  * A call above minSdk (Lint `NewApi`) must fail `check`, once, at the end of the build, listing
