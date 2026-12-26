@@ -49,12 +49,19 @@ abstract class CompatibilityWorkspace : BuildService<BuildServiceParameters.None
     }
 }
 
+// Capturing gradle.startParameter.maxWorkerCount stores the old invocation's
+// limit in the configuration cache. Inject the current invocation at execution.
+interface CompatibilityInvocation {
+    @get:javax.inject.Inject
+    val parameters: StartParameter
+}
+
 tasks.named<Test>("compatibilityTest") {
     val workspace = gradle.sharedServices.registerIfAbsent(
         "fluxoCompatibilityWorkspace",
         CompatibilityWorkspace::class.java,
     ) {}
-    val workers = gradle.startParameter.maxWorkerCount
+    val invocation = objects.newInstance<CompatibilityInvocation>()
     systemProperty("junit.jupiter.execution.parallel.enabled", "true")
     systemProperty("junit.jupiter.execution.parallel.mode.default", "concurrent")
     systemProperty("junit.jupiter.execution.parallel.config.strategy", "fixed")
@@ -148,7 +155,7 @@ tasks.named<Test>("compatibilityTest") {
         suite.acquire(testKitHome)
         // A cached task graph cannot predict available RAM. Limit replacement
         // threads too, since every fixture blocks on a separate Gradle build.
-        val slots = suite.fixtureSlots(workers)
+        val slots = suite.fixtureSlots(invocation.parameters.maxWorkerCount)
         val test = this as Test
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", slots)
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", slots)
