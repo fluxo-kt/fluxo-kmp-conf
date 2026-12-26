@@ -220,18 +220,33 @@ internal fun runAgp8KmpConsumer(row: Map<String, String>, tempDir: Path) {
     }
 }
 
-internal fun runAndroidLibraryConsumer(row: Map<String, String>, tempDir: Path) {
-    runConsumerCase(
+/** With atomicfu on: an Android module gets it through other code than a multiplatform one. */
+private fun runAndroidLibraryBuild(row: Map<String, String>, tempDir: Path) {
+    val consumerDir = tempDir.resolve(row.getValue("id"))
+    val output = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-android-library-consumer",
+        projectDir = consumerDir,
         forbiddenOutput = ANDROID_NOISE,
     ) { projectDir ->
-        projectDir.resolve("build.gradle.kts").writeText(markerAndroidLibraryBuildScript(row))
+        val script = markerAndroidLibraryBuildScript(row)
+            .replace(NO_COROUTINES, "$NO_COROUTINES\nsetupKotlinXAtomicfu = true")
+        projectDir.resolve("build.gradle.kts").writeText(script)
         if (row.isExecutionFixture()) {
             writeAndroidLibrarySources(projectDir)
+            writeAtomicCounter(projectDir)
         }
+    }.output
+    if (row.isExecutionFixture()) {
+        val compiled = consumerDir.resolve("build").toFile().walk()
+            .first { it.name == "Counter.class" }
+        checkCounterTransformed(compiled.toPath().parent.parent, output)
     }
+}
+
+internal fun runAndroidLibraryConsumer(row: Map<String, String>, tempDir: Path) {
+    runAndroidLibraryBuild(row, tempDir)
 
     // A level the consumer sets in `android {}` wins, also when written before `fkcSetup*()`.
     val agpLine = "id(\"com.android.library\") version \"${row.getValue("agpVersion")}\""

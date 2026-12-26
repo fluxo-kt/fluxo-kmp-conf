@@ -131,6 +131,15 @@ Your own settings beat these defaults:
 - In `android {}`, the namespace, SDK levels and test runner you set win wherever you write them; other Android settings fluxo writes, set after `fkcSetup*()`.
 - Every compiler default fluxo adds can be switched off per module or with `DISABLE_KOTLIN_DEFAULTS` (see [`FluxoConfigurationExtensionKotlinOptions`](fluxo-kmp-conf/src/main/kotlin/fluxo/conf/dsl/FluxoConfigurationExtensionKotlinOptions.kt)).
 
+Kotlin now ships the compiler plugins and checks that some KotlinX tools used to bring themselves.
+fluxo uses the ones in Kotlin, and a module that still applies the older plugin keeps working:
+
+| Tool | Turn on with | Kotlin's own replaces |
+|---|---|---|
+| [AtomicFU](https://github.com/Kotlin/kotlinx-atomicfu) | `setupKotlinXAtomicfu = true`, which also adds the library | the `org.jetbrains.kotlinx.atomicfu` plugin |
+| [Serialization](https://github.com/Kotlin/kotlinx.serialization) | `setupKotlinXSerialization = true`; add the library for your format yourself | nothing: the plugin was always part of Kotlin |
+| ABI validation (`apiCheck`, `apiDump`) | `enableApiValidation = true` | the [BCV plugin](https://github.com/Kotlin/binary-compatibility-validator), from Kotlin 2.2 |
+
 A few examples of configuration:
 - [Compose desktop application](checks/compose-desktop/build.gradle.kts)
 - [Gradle plugin](checks/gradle-plugin/build.gradle.kts)

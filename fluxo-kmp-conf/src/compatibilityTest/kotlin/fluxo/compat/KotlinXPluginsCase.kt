@@ -26,6 +26,8 @@ internal fun runKotlinXPluginsCase(row: Map<String, String>, tempDir: Path) {
     val external = "id(\"org.jetbrains.kotlinx.atomicfu\") version \"0.33.0\""
     val kept = buildWithKotlinXPlugins(row, tempDir, "external", listOf("jvmTest"), external)
     check("atomicfu plugin = org.jetbrains.kotlinx.atomicfu" in kept) { kept }
+    check("setupKotlinXAtomicfu = true does nothing in :" in kept) { kept }
+    check("setupKotlinXAtomicfu = true does nothing" !in own) { own }
     buildJvmModule(row, tempDir)
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) failIsolatedProjects(row, tempDir)
 }
@@ -172,13 +174,30 @@ private fun writeCounter(projectDir: Path, main: String, test: String) {
         .resolve("CounterTest.kt").writeText(COUNTER_TEST)
 }
 
-private fun checkCounterTransformed(classesDir: Path, output: String) {
+internal fun checkCounterTransformed(classesDir: Path, output: String) {
     val compiled = Files.readAllBytes(classesDir.resolve("compat/Counter.class"))
     val counter = String(compiled, Charsets.ISO_8859_1)
     // The library's own class names stay in the Kotlin metadata, so their absence proves nothing.
     check("AtomicIntegerFieldUpdater" in counter) {
         "The atomicfu compiler plugin did not transform $classesDir\n$output"
     }
+}
+
+/** An Android module has its own Kotlin compile task, whose output directory AGP chooses. */
+internal fun writeAtomicCounter(projectDir: Path) {
+    Files.createDirectories(projectDir.resolve("src/main/kotlin/compat")).resolve("Counter.kt")
+        .writeText(
+            """
+            package compat
+
+            import kotlinx.atomicfu.atomic
+
+            class Counter {
+                private val count = atomic(0)
+                fun next(): Int = count.incrementAndGet()
+            }
+            """.trimIndent() + "\n",
+        )
 }
 
 private val COUNTER_SOURCE =

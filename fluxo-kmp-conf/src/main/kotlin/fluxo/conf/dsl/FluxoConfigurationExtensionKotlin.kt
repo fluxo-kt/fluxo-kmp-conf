@@ -45,6 +45,8 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
      * Kotlin's own serialization plugin, and adds the `kotlinx-serialization-bom` of your version
      * catalog when `setupDependencies` and `setupKnownBoms` are on.
      *
+     * Add the library for your format (such as `kotlinx-serialization-json`) yourself.
+     *
      * Inherited from the parent project if not set. Default value: `false`.
      */
     public var setupKotlinXSerialization: Boolean
@@ -56,7 +58,7 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
      *
      * It replaces the separate `org.jetbrains.kotlinx.atomicfu` plugin with its
      * `kotlinx.atomicfu.enable*IrTransformation` properties. A module that still applies that
-     * plugin keeps using it.
+     * plugin keeps using it, and the build ends with a warning that this option does nothing there.
      *
      * The library version comes from `kotlinx-atomicfu` or `atomicfu` in your version catalog (a
      * library or a version), else from fluxo, which picks one the build's Kotlin can read.
@@ -144,7 +146,7 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
      * Flag to turn on ABI (binary compatibility) validation: public API dumps in `api/`,
      * checked by `check`, updated by `apiDump`.
      *
-     * On Kotlin 2.4+ it runs on the Kotlin Gradle plugin's own engine, with no extra plugin.
+     * On Kotlin 2.2+ it runs on the Kotlin Gradle plugin's own engine, with no extra plugin.
      * Below that, or when the build applies the KotlinX BinaryCompatibilityValidator (BCV)
      * plugin itself, or a BCV-only klib setting is used, it runs on BCV, which must then be
      * declared in the build. Both write the same dumps. `FLUXO_EXPLAIN=true` prints which one a

@@ -29,7 +29,7 @@ internal fun KotlinProjectExtension.setupKotlinXPlugins(conf: FluxoConfiguration
 
     // Its Gradle plugin reads the root project, which only the root itself may do then, and
     // Gradle's own message names no way out.
-    if (conf.ctx.build.isIsolatedProjects && project.path != ":") {
+    if (conf.separateAtomicfuFails()) {
         project.pluginManager.withPlugin(KOTLINX_ATOMICFU_PLUGIN_ID) {
             conf.ctx.buildEndReport.warnAggregated(KOTLINX_ATOMICFU_PLUGIN_ID, project.path) {
                 "$KOTLINX_ATOMICFU_PLUGIN_ID doesn't support Isolated Projects, so this build " +
@@ -39,6 +39,9 @@ internal fun KotlinProjectExtension.setupKotlinXPlugins(conf: FluxoConfiguration
         }
     }
 }
+
+private fun FluxoConfigurationExtensionImpl.separateAtomicfuFails() =
+    ctx.build.isIsolatedProjects && project.path != ":"
 
 /**
  * Turns on every transformation of Kotlin's atomicfu plugin, which are all off by default, and adds
@@ -59,7 +62,11 @@ private fun KotlinProjectExtension.setupAtomicfu(conf: FluxoConfigurationExtensi
             "apply $KOTLINX_ATOMICFU_PLUGIN_ID in the module to use that one"
         },
     )
-    if (isExternal) return
+    if (isExternal) {
+        // The option then does nothing. The Isolated Projects warning already says what to do.
+        if (!conf.separateAtomicfuFails()) conf.warnAtomicfuOptionUnused()
+        return
+    }
 
     project.applyKotlinPlugin(conf.ctx, KOTLIN_ATOMICFU_PLUGIN_ID, KOTLIN_ATOMICFU_CLASS).orThrow()
     // Reflection: the plugin can live in a class loader fluxo's own classes can't see.
@@ -78,6 +85,13 @@ private fun KotlinProjectExtension.setupAtomicfu(conf: FluxoConfigurationExtensi
         project.dependencies.add("testImplementation", library)
     }
 }
+
+private fun FluxoConfigurationExtensionImpl.warnAtomicfuOptionUnused() =
+    ctx.buildEndReport.warnAggregated("$KOTLINX_ATOMICFU_PLUGIN_ID kept", project.path) {
+        "setupKotlinXAtomicfu = true does nothing in ${it.joinToString()}, which still applies " +
+            "$KOTLINX_ATOMICFU_PLUGIN_ID. Remove that plugin there to use the atomicfu plugin " +
+            "of Kotlin, or set setupKotlinXAtomicfu = false there to keep the separate one."
+    }
 
 /** The same scopes as the separate plugin's, so a published library's dependencies don't change. */
 private fun KotlinMultiplatformExtension.addAtomicfuLibrary(library: String) {
