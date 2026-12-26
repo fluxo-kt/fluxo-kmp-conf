@@ -121,35 +121,16 @@ private fun runSnapshotVersionCase(row: Map<String, String>, tempDir: Path) {
         writeCompatPluginSource(it)
     }
 
-    // Its own repository, so the commits are the case's, not those of the checkout around it.
-    fun git(vararg args: String): String {
-        val config = listOf(
-            "user.name=compat",
-            "user.email=compat@invalid",
-            "commit.gpgSign=false",
-        )
-        val command = listOf("git") + config.flatMap { listOf("-c", it) } + args
-        val process = ProcessBuilder(command)
-            .directory(projectDir.toFile())
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        check(process.waitFor() == 0) { "git ${args.joinToString(" ")}: $output" }
-        return output
-    }
-
-    Files.createDirectories(projectDir)
-    git("init", "-q")
-    git("commit", "-q", "--allow-empty", "-m", "first")
+    initGitRepository(projectDir)
     run(listOf("help"))
-    git("commit", "-q", "--allow-empty", "-m", "second")
+    git(projectDir, "commit", "-q", "--allow-empty", "-m", "second")
     val reused = run(listOf("help")).output
     check("Configuration cache entry reused" in reused) {
         "A new commit discarded the configuration cache of a non-publishing build:\n$reused"
     }
 
     run(listOf("publishToMavenLocal"))
-    val stamped = "1.2-${git("rev-parse", "--short=7", "HEAD")}-SNAPSHOT"
+    val stamped = "1.2-${git(projectDir, "rev-parse", "--short=7", "HEAD")}-SNAPSHOT"
     val published = Files.walk(repo).use { s -> s.filter(Files::isRegularFile).toList() }
     check(published.any { it.toString().endsWith("compat-plugin-$stamped.pom") }) {
         "No POM at the commit-stamped version $stamped; published: $published"

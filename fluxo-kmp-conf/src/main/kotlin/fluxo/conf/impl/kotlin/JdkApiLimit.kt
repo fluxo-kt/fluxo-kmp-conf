@@ -84,7 +84,7 @@ internal fun KotlinJvmCompile.limitKotlinJdkApi(
         // The classpath is resolved only when the task runs, so it is checked there.
         val classpath = libraries
         val isRelease = conf.ctx.isRelease
-        val gradleCache = project.gradle.gradleUserHomeDir
+        val gradleCache = project.gradle.gradleUserHomeDir.resolve("caches")
         doFirst { checkNoJdkClassesOnClasspath(classpath, gradleCache, target, isRelease) }
         // An up-to-date or cached task skips doFirst, and CI compiles release and non-release
         // builds alike, so a release build would reuse output a non-release build only warned

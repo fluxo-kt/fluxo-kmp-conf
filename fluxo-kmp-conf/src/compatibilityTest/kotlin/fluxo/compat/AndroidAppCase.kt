@@ -192,6 +192,7 @@ private const val BLOCKER = "testPremium (premium without a verified purchase)"
 internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Path) {
     for (viaFluxo in listOf(true, false)) {
         val dir = tempDir.resolve(row.getValue("id") + "-build-config-" + viaFluxo)
+        if (viaFluxo) initGitRepository(dir)
         runConsumerCase(
             row,
             tempDir,
@@ -240,7 +241,7 @@ internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Pat
 /**
  * The debuggable variant names its commit and the store build carries none. Compiling against
  * the field proves neither: a leak into `release`, or a debug build that never resolves git,
- * compiles the same. Fixture dirs sit inside this repository's checkout, so `HEAD` resolves.
+ * compiles the same.
  */
 private fun assertDebugCommitFields(projectDir: Path) {
     fun hash(variant: String): String {
