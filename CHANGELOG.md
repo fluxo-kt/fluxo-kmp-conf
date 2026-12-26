@@ -22,6 +22,7 @@
 - `apiValidation { disableForNonRelease = true }` skips the API checks in builds without `RELEASE=true`, as documented. It did the opposite: release builds skipped them and all others ran them. If you use it, run `apiDump` before your next release build, because that build now checks the API.
 - On AGP 8.8 and newer 8.x versions, the Android target of `com.android.kotlin.multiplatform.library` is set up as Android. Before, fluxo took it for a JVM target: a release build failed with "android.jar … declares java.* classes, so the JDK API limit to JVM 17 does not hold".
 - `apiDump` and `check` can run in one build, with Kotlin's own API checks and with BCV. Before, Gradle failed it with "Task ':apiCheck' uses this output of task ':apiDump' without declaring an explicit or implicit dependency" (seen on Gradle 9.9).
+- The Gradle daemon no longer keeps `build/tests-report-merged.xml` open after a build that ran tests.
 
 ### Changed
 - **Breaking:** with the settings plugin, a module gets its `fluxoConfiguration` when Gradle starts that module, not when the root applies fluxo. So `subprojects { fluxoConfiguration { … } }` in the root script fails with "Extension with name 'fluxoConfiguration' does not exist". Put shared settings in the root's own `fluxoConfiguration {}`, which every module inherits, or write `subprojects { fkcSetupRaw { … } }`. The `fkcSetup*()` functions work there as before, and builds without the settings plugin are not affected.

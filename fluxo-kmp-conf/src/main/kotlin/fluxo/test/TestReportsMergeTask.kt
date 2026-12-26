@@ -71,7 +71,8 @@ internal abstract class TestReportsMergeTask : DefaultTask() {
         val fails = ArrayList<String>()
         val kmpTargets = HashSet<String>()
         val factory = XMLOutputFactory.newInstance()
-        val writer = factory.createXMLStreamWriter(FileOutputStream(outputFile))
+        val stream = FileOutputStream(outputFile)
+        val writer = factory.createXMLStreamWriter(stream)
         try {
             writer.writeStartDocument()
             writer.writeStartElement("report")
@@ -188,7 +189,8 @@ internal abstract class TestReportsMergeTask : DefaultTask() {
             writer.writeEndDocument()
             writer.flush()
         } finally {
-            writer.close()
+            // An XML writer never closes its stream, so the daemon would keep the file open.
+            stream.use { writer.close() }
         }
 
         // Final test results report in console
