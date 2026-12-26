@@ -265,3 +265,47 @@ internal fun runLocalSnapshotRepositoryCase(row: Map<String, String>, tempDir: P
         "Want one snapshot copy and the release kept, found: $poms, release ${release.exists()}"
     }
 }
+
+/**
+ * CI secrets often hold the signing key with escaped line breaks. fluxo repairs such a key, but
+ * Vanniktech reads the raw `signingInMemoryKey` property when it turns signing on, and the last
+ * key set wins: with the raw one every release build fails after its tag is pushed.
+ */
+internal fun runEscapedSigningKeyCase(row: Map<String, String>, tempDir: Path) {
+    runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-signing-key",
+        projectDir = tempDir.resolve(row.getValue("id") + "-signing-key"),
+        tasks = listOf("signMavenPublication"),
+        forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
+        environment = mapOf(
+            "ORG_GRADLE_PROJECT_signingInMemoryKey" to ESCAPED_SIGNING_KEY,
+            "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword" to "compat",
+        ),
+    ) {
+        it.resolve("build.gradle.kts").writeText(
+            publicationBuildScript(row)
+                .replace("plugins {", "plugins {\n    $VANNIKTECH")
+                .replace("group = \"compat\"", "group = \"compat\"\nversion = \"1.0.0\"")
+                .replace("useVanniktechPublish = false", "useVanniktechPublish = true"),
+        )
+        writeKotlinJvmSources(it)
+    }
+}
+
+/** Made for this test only: it signs nothing that is published. */
+private val ESCAPED_SIGNING_KEY = listOf(
+    "-----BEGIN PGP PRIVATE KEY BLOCK-----",
+    "",
+    "lIYEazBRWxYJKwYBBAHaRw8BAQdA8MzQ7ODX3CvEOMhPyxFAaqXBVh1Ih8/9vzKf",
+    "80QbsSj+BwMC0UcTlvE47mD/8nxqAZg1amPq2O+VLhdfJjUf017WTC0se6xJ3GTB",
+    "RB/etBq4q6cBs/IOxVHW1ee4Hw4hkA89SGmlfrkP/pXH2QyeltVj7LQ2Zmx1eG8g",
+    "Y29tcGF0IHRlc3QsIHNpZ25zIG5vdGhpbmcgcmVhbCA8Y29tcGF0QGludmFsaWQ+",
+    "iK8EExYKAFcWIQRwClr8vb4R8Rr6Ff20ocA/REGCJAUCazBRWxsUgAAAAAAEAA5t",
+    "YW51MiwyLjUrMS4xMiwwLDMCGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AA",
+    "CgkQtKHAP0RBgiRF0QEA2V1pyVvxr8OHhnrp0TNg/lbPuZglzp+TplQT7mt2rQwA",
+    "/iCNycwhHOeGicSmt5G/lBNUA5XL9IyrTqdEtpDFTzUF",
+    "=xbk+",
+    "-----END PGP PRIVATE KEY BLOCK-----",
+).joinToString("\\n")

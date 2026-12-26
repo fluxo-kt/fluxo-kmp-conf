@@ -106,4 +106,4 @@ private const val PUBLISHED =
 private const val MULTIPLATFORM_SETUP =
     "fkcSetupMultiplatform(config = { $PUBLISHED }, kmp = { jvm(); js() })"
 
-private const val VANNIKTECH = "id(\"com.vanniktech.maven.publish\") version \"0.37.0\""
+internal const val VANNIKTECH = "id(\"com.vanniktech.maven.publish\") version \"0.37.0\""

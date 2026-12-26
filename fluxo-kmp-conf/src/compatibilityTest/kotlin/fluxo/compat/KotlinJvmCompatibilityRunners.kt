@@ -51,6 +51,7 @@ internal fun kotlinJvmConsumerCases(
         add("set-up-by-root" to { runModuleSetUpByRootCase(row, tempDir) })
         add("local-snapshots" to { runLocalSnapshotRepositoryCase(row, tempDir) })
         add("sigstore-gate" to { runSigstoreGateCase(row, tempDir) })
+        add("signing-key" to { runEscapedSigningKeyCase(row, tempDir) })
         add("java-platform-publication" to { runJavaPlatformPublicationCase(row, tempDir) })
     }
 }

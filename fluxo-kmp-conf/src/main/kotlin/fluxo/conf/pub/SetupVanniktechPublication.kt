@@ -125,14 +125,15 @@ internal fun MavenPublishBaseExtension.setupVanniktechPublication(
             ?.let { extra["signingInMemoryKeyId"] = it }
         config.signingPassword?.let { extra["signingInMemoryKeyPassword"] = it }
 
-        p.pluginManager.apply(SIGNING_EXT_NAME)
+        // Before our own key setup: this sets the raw `signingInMemoryKey` property as the key,
+        // and the last key set wins. Ours is repaired (`normalizeSigningKey`).
+        signAllPublications()
         p.configureExtension<SigningExtension>(name = SIGNING_EXT_NAME) {
             configureInMemoryPgpKeys(config)
             if (!config.isSnapshot) {
                 isRequired = true
             }
         }
-        signAllPublications()
     }
 
     if (mode == ConfigurationType.GRADLE_PLUGIN) {
