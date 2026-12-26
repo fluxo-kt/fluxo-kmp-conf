@@ -30,6 +30,8 @@ Keep live `Project` and task objects out of `FluxoBuild`. The finished `fluxoCon
 | a flag set only in a parent module's `gradle.properties` | its children no longer see it | set it in the root `gradle.properties` |
 | Kotlin/JS or Wasm in a build with several modules | fails on Kotlin 2.5.0 | Kotlin 2.5.20-Beta1 or newer, the `org.jetbrains.kotlin.ecosystem` settings plugin and `kotlin.npmIsolatedProjectsSupport=Preview` ([KT-80311](https://youtrack.jetbrains.com/issue/KT-80311)) |
 | Gradle Doctor (`enableGradleDoctor`, off by default) | the plugin reaches into other projects | leave it off |
+| the atomicfu Gradle plugin (`org.jetbrains.kotlinx.atomicfu`, seen on 0.33.0) | it reads the root project from every module | wait for [atomicfu #459](https://github.com/Kotlin/kotlinx-atomicfu/issues/459) |
+| `allprojects {}` or `subprojects {}` in the root script, or `rootProject.file(…)` in a module | the script itself reaches into other projects | move the block into each module; `rootDir` or `isolated.rootProject.projectDirectory` for paths |
 | the `taskTree` task | the same, in its plugin | Gradle's own `--task-graph` |
 
 ## Checking a change
