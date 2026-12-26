@@ -95,6 +95,10 @@ internal abstract class FluxoBuild
     @Volatile
     var rootAppliesBcv: Boolean = false
 
+    /** Whether the root's `apiValidation { validationDisabled = true }` turns BCV off. */
+    @Volatile
+    var rootDisablesBcv: Boolean = false
+
     /** Versions the catalog's `pinned` bundles force in every module ([PinnedDependencies]). */
     @Volatile
     var pinnedDependencies: PinnedDependencies = emptyMap()

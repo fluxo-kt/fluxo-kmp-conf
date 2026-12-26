@@ -59,6 +59,7 @@ internal fun kmpConsumerCases(
         for (kgp in KGP_ABI_LINES) {
             add("kgp-abi-jvm-$kgp" to { runKgpAbiCase(row, tempDir, kgp, jvm = true) })
         }
+        add("bcv-root" to { runRootBcvCase(row, tempDir) })
         add("bcv-klib-filter" to { runBcvKlibFilterCase(row, tempDir) })
         add("ts-api" to { runKmpTsApiChecksCase(row, tempDir, KGP_ABI_LINES.first()) })
     }

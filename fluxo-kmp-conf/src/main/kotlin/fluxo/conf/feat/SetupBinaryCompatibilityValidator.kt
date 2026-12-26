@@ -35,14 +35,18 @@ internal fun setupBinaryCompatibilityValidator(
 ): Unit = project.run r@{
     val ctx = conf.ctx
     val config = conf.apiValidationGetter
-    val disabledByRelease = ctx.isRelease && config?.disableForNonRelease == true
-    if (disabledByRelease || ctx.testsDisabled) {
+    val disabledForNonRelease = !ctx.isRelease && config?.disableForNonRelease == true
+    if (disabledForNonRelease || ctx.testsDisabled) {
         val isCalledExplicitly = ctx.startTaskNames.any {
             API_DUMP_SPEC.isSatisfiedBy(it) || API_CHECK_SPEC.isSatisfiedBy(it)
         }
         if (!isCalledExplicitly) {
             if (!ctx.isIncludedBuild) {
                 logger.l("BinaryCompatibilityValidator checks are disabled")
+            }
+            // BCV in the root has registered this module's checks whatever fluxo does.
+            if (isCheckedByRootBcv(ctx)) {
+                tasks.withType<KotlinApiCompareTask> { enabled = false }
             }
             return
         }
@@ -113,6 +117,13 @@ private fun Project.setupBinaryCompatibilityValidator(
         throw GradleException(hiddenPluginMessage(KOTLINX_BCV_PLUGIN_ID, job, otherwise))
     }
 
+    if (isCheckedByRootBcv(ctx)) {
+        // Applying BCV here too fails the build.
+        warnAboutSettingsRootBcvIgnores(config, ctx)
+        runApiChecksAfterDumps()
+        return
+    }
+
     ctx.loadAndApplyPluginIfNotApplied(
         id = KOTLINX_BCV_PLUGIN_ID,
         className = KOTLINX_BCV_PLUGIN_CLASS_NAME,
@@ -152,34 +163,40 @@ private fun Project.setupKmpAndroidMainApiValidation(ctx: FluxoKmpConfContext) {
         return
     }
 
-    plugins.withId(KOTLINX_BCV_PLUGIN_ID) {
-        if (tasks.names.contains(ANDROID_API_CHECK_TASK)) {
-            return@withId
-        }
-        val kotlin = extensions.findByName("kotlin") as? KotlinMultiplatformExtension
-            ?: return@withId
-        kotlin.targets
-            .matching { it.platformType == KotlinPlatformType.androidJvm }
-            .configureEach {
-                // AGP-9 KMP exposes `main`/`hostTest` compilations (no `release`); wire the
-                // Android-main API lane off the main compilation's classes.
-                // `?.let`, not `?: return@configureEach`: an elvis-return out of this inlined
-                // receiver lambda makes Kotlin's CFG mark the whole body unreachable
-                // (spurious UNREACHABLE_CODE/UNUSED_VARIABLE), silently dropping the lane.
-                compilations.findByName("main")?.let {
-                    registerAndroidMainApiTasks(it.output.classesDirs)
-                }
-            }
+    // BCV registers no `apiDump` in a module its `ignoredProjects` names.
+    val names = tasks.names
+    if (ANDROID_API_CHECK_TASK in names || "apiDump" !in names) {
+        return
     }
+    val kotlin = extensions.findByName("kotlin") as? KotlinMultiplatformExtension
+    kotlin?.targets
+        ?.matching { it.platformType == KotlinPlatformType.androidJvm }
+        ?.configureEach {
+            // AGP-9 KMP exposes `main`/`hostTest` compilations (no `release`); wire the
+            // Android-main API lane off the main compilation's classes.
+            // `?.let`, not `?: return@configureEach`: an elvis-return out of this inlined
+            // receiver lambda makes Kotlin's CFG mark the whole body unreachable
+            // (spurious UNREACHABLE_CODE/UNUSED_VARIABLE), silently dropping the lane.
+            compilations.findByName("main")?.let {
+                registerAndroidMainApiTasks(it.output.classesDirs, ctx)
+            }
+        }
 }
 
-private fun Project.registerAndroidMainApiTasks(classesDirs: ConfigurableFileCollection) {
-    val extension = extensions.getByType(ApiValidationExtension::class.java)
+private fun Project.registerAndroidMainApiTasks(
+    classesDirs: ConfigurableFileCollection,
+    ctx: FluxoKmpConfContext,
+) {
+    // Absent when BCV is applied in the root.
+    val extension = extensions.findByType(ApiValidationExtension::class.java)
     val projectName = name
     val dumpFileName = "$projectName.api"
     val generatedAndroidApiFile = layout.buildDirectory.file("$API_DIR/android/$dumpFileName")
     val projectAndroidApiFile = layout.projectDirectory.file("$API_DIR/android/$dumpFileName")
-    val apiEnabled = projectName !in extension.ignoredProjects && !extension.validationDisabled
+    val apiEnabled = when (extension) {
+        null -> !ctx.build.rootDisablesBcv
+        else -> projectName !in extension.ignoredProjects && !extension.validationDisabled
+    }
 
     val apiBuild = tasks.register(ANDROID_API_BUILD_TASK, KotlinApiBuildTask::class.java) {
         isEnabled = apiEnabled

@@ -217,7 +217,3 @@ private const val ABI_EXT = "abiValidation"
 
 internal const val KGP_ABI_UPDATE_TASK = "updateKotlinAbi"
 internal const val KGP_ABI_CHECK_TASK = "checkKotlinAbi"
-
-/** The modules decide by it whether BCV already checks them ([bcvOnlyReason]). */
-internal fun FluxoKmpConfContext.recordRootBinaryCompatibilityValidator() =
-    project.pluginManager.withPlugin(KOTLINX_BCV_PLUGIN_ID) { build.rootAppliesBcv = true }

@@ -8,6 +8,9 @@ import org.gradle.api.Incubating
  * [FluxoConfigurationExtensionKotlin.enableApiValidation]): the Kotlin Gradle plugin's own on
  * Kotlin 2.2+, else the [kotlinx.validation.BinaryCompatibilityValidatorPlugin].
  *
+ * When the root project applies that plugin, it checks every module with the root's own
+ * `apiValidation {}` block. Only [tsApiChecks] and [disableForNonRelease] have an effect here then.
+ *
  * @see kotlinx.validation.ApiValidationExtension
  */
 @Suppress("LongParameterList")

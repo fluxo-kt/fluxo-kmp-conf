@@ -77,6 +77,67 @@ internal fun runKgpAbiCase(row: Map<String, String>, tempDir: Path, kgp: String,
     )
 }
 
+/**
+ * BCV in the root sets every module up itself, so fluxo must not apply it to them again: BCV then
+ * fails with "Cannot add a configuration with name 'bcv-rt-jvm-cp'". It reads only the root's
+ * `apiValidation {}`, so fluxo says when a module's own settings do nothing. TypeScript checks run
+ * there too, from fluxo-bcv-js 1.4.0.
+ */
+internal fun runRootBcvCase(row: Map<String, String>, tempDir: Path) {
+    val kgp = row.getValue("kgpVersion")
+    val projectDir = tempDir.resolve(row.getValue("id") + "-bcv-root")
+    val output = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-bcv-root",
+        projectDir = projectDir,
+        tasks = listOf("apiDump", "apiCheck").flatMap { listOf("kmp:$it", "lib:$it") },
+    ) { dir ->
+        // Dumping JS API sets up Node.js, from a repository KGP adds to the project.
+        dir.resolve("settings.gradle.kts").writeText(
+            markerSettingsScript("compat-bcv-root")
+                .replace("FAIL_ON_PROJECT_REPOS", "PREFER_PROJECT") +
+                "\ninclude(\":kmp\", \":lib\")\n",
+        )
+        dir.resolve("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.multiplatform") version "$kgp" apply false
+                id("org.jetbrains.kotlinx.binary-compatibility-validator") version "$BCV"
+                id("${pluginId()}") version "${pluginVersion()}"
+            }
+            """.trimIndent(),
+        )
+        val flags = "setupVerification = false; setupCoroutines = false; enableApiValidation = true"
+        val kmp = dir.resolve("kmp/src/jsMain/kotlin").createDirectories()
+        kmp.resolve("Js.kt").writeText("package compat\n\n@JsExport\nclass JsApi\n")
+        dir.resolve("kmp/build.gradle.kts").writeText(
+            """
+            plugins { id("org.jetbrains.kotlin.multiplatform") }
+
+            fkcSetupMultiplatform(
+                config = {
+                    $flags
+                    apiValidation { tsApiChecks = true; ignoredPackages.add("compat.internal") }
+                },
+                kmp = { jvm(); js() },
+            )
+            """.trimIndent(),
+        )
+        dir.resolve("lib/src/main/kotlin").createDirectories().resolve("Lib.kt")
+            .writeText("package compat\n\nclass LibApi\n")
+        dir.resolve("lib/build.gradle.kts").writeText(
+            "plugins { id(\"org.jetbrains.kotlin.jvm\") }\n\nfkcSetupKotlin { $flags }\n",
+        )
+    }.output
+    check("no effect in ':kmp': ignoredPackages." in output) { output }
+    val dumps = projectDir.resolve("kmp/api").readTree() + projectDir.resolve("lib/api").readTree()
+    check(dumps.any { (file, api) -> file.endsWith(".d.ts") && "JsApi" in api }) {
+        "no TypeScript dump naming JsApi: ${dumps.keys}\n$output"
+    }
+    check("compat/LibApi" in dumps["lib.api"].orEmpty()) { "no JVM dump: ${dumps.keys}\n$output" }
+}
+
 private fun Path.readTree(): Map<String, String> = Files.walk(this).use { paths ->
     paths.filter(Files::isRegularFile).toList()
         .associate { it.relativeTo(this).toString() to String(it.readBytes()) }
