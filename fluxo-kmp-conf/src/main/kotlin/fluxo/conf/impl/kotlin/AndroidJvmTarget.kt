@@ -3,12 +3,17 @@ package fluxo.conf.impl.kotlin
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.gradle.internal.CompileOptions
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
+import fluxo.conf.impl.android.AgpVersion
 import fluxo.log.logDecision
 import kotlin.math.min
 import org.gradle.api.JavaVersion
+import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.api.provider.Provider
+import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
+import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 
 /**
  * Gives the Android target of AGP's multiplatform plugin the JVM target every other Android module
@@ -29,20 +34,52 @@ internal fun KotlinJvmCompilerOptions.useAgpDefaultJvmTarget(
     ) {
         return
     }
-    val default = agpDefaultJavaVersion().toString()
-    val toolchain = project.extensions.findByType(JavaPluginExtension::class.java)?.toolchain
-    val fromToolchain = toolchain?.languageVersion?.map {
-        JvmTarget.fromTarget(min(it.asInt(), KOTLIN_MAX_JVM_TARGET).asJvmTargetVersion())
-    }
-    val target = JvmTarget.fromTarget(default)
-    jvmTarget.convention(fromToolchain?.orElse(target) ?: project.provider { target })
+    jvmTarget.convention(project.androidJvmTarget())
     conf.ctx.logDecision(
         project,
         setting = "Android jvmTarget",
-        value = "$default, or the version of your Java toolchain",
-        reason = "AGP's default for every Android module",
+        value = "${androidDefaultJavaVersion()}, or the version of your Java toolchain",
+        reason = "what other Android modules use; AGP takes the JDK running Gradle",
         howToChange = "set jvmTarget in fkcSetup* or the version catalog",
     )
+}
+
+private fun Project.androidJvmTarget(): Provider<JvmTarget> =
+    javaToolchainTarget().orElse(JvmTarget.fromTarget(androidDefaultJavaVersion().toString()))
+
+private fun Project.javaToolchainTarget(): Provider<JvmTarget> =
+    extensions.findByType(JavaPluginExtension::class.java)?.toolchain?.languageVersion?.map {
+        JvmTarget.fromTarget(min(it.asInt(), KOTLIN_MAX_JVM_TARGET).asJvmTargetVersion())
+    } ?: provider { null }
+
+/**
+ * The JVM target of one compilation of AGP's multiplatform plugin when the module sets none. Main
+ * code follows its target ([useAgpDefaultJvmTarget]). Before AGP 8.12 the target has no compiler
+ * options, so the value goes on the compilation, where AGP 8.8 has set Java 8.
+ *
+ * Tests get the target JVM tests have (17), because test libraries are built for it (JUnit 6) and
+ * tests don't ship. Never below the main code's, which tests inline from, nor above what the
+ * project's Java toolchain can build. AGP gives javac the same one. Other Android modules have one
+ * `compileOptions` for both.
+ */
+internal fun KotlinJvmCompilerOptions.useAndroidJvmTarget(
+    target: KotlinTarget,
+    kc: KotlinConfig,
+    isTest: Boolean,
+) {
+    val project = target.project
+    if (project.extensions.findByType(CommonExtension::class.java) != null) return
+    val targetOptions = (target as? HasConfigurableKotlinCompilerOptions<*>)?.compilerOptions
+        as? KotlinJvmCompilerOptions
+    val main = targetOptions?.jvmTarget ?: project.androidJvmTarget()
+    val default = JvmTarget.fromTarget(kc.jvmTestTarget ?: kc.jvmTarget)
+    val tests = project.javaToolchainTarget().map { minOf(it, default) }.orElse(default)
+    val own = if (isTest) main.zip(tests) { a, b -> maxOf(a, b) } else main
+    val agp = AgpVersion.current(project)
+    when {
+        agp != null && agp < AgpVersion.AGP_8_9 -> jvmTarget.set(own)
+        isTest || targetOptions == null -> jvmTarget.convention(own)
+    }
 }
 
 /**
@@ -56,14 +93,18 @@ internal fun FluxoConfigurationExtensionImpl.hintInlineIntoAndroid(taskName: Str
         hint = "w: If '$module' failed with \"Cannot inline bytecode built with JVM target\", " +
             "a library it uses is built for a newer Java than this Android module. If that " +
             "library is a module of this build, set `verifyAndroidApiFloor = true` in its " +
-            "fkcSetup*, or `jvmTarget` to the lower version the error names. Otherwise raise " +
-            "`jvmTarget` in '$module'.",
+            "fkcSetupKotlin, or `jvmTarget` to the lower version the error names. Otherwise " +
+            "raise `jvmTarget` in '$module'.",
     )
 }
 
-internal fun agpDefaultJavaVersion(): JavaVersion = try {
-    CompileOptions.DEFAULT_JAVA_VERSION
+/**
+ * AGP's default for Android modules, but at least 11: AGP 8 still defaults to 8, where code can't
+ * inline functions from AndroidX, which is built for 11.
+ */
+internal fun androidDefaultJavaVersion(): JavaVersion = try {
+    maxOf(CompileOptions.DEFAULT_JAVA_VERSION, JavaVersion.VERSION_11)
 } catch (_: LinkageError) {
-    // Internal to AGP; the value of AGP 9.
+    // The class is internal to AGP, so a later AGP may drop it.
     JavaVersion.VERSION_11
 }

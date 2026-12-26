@@ -5,16 +5,21 @@ package fluxo.conf.feat
 import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.api.variant.HasUnitTestBuilder
 import fluxo.conf.FluxoKmpConfContext
+import fluxo.conf.deps.onceOwnPluginsAreApplied
 import fluxo.conf.dsl.container.impl.KmpTargetCode
 import fluxo.conf.dsl.impl.ConfigurationType
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.android.ANDROID_APP_PLUGIN_ID
 import fluxo.conf.impl.android.ANDROID_LIB_PLUGIN_ID
+import fluxo.conf.impl.android.hasAndroidKmpLibPlugin
+import fluxo.conf.impl.android.hasAndroidLibPlugin
 import fluxo.conf.impl.android.setupPlayPermissionsCheck
 import fluxo.conf.impl.android.withKmpAndroidLibPlugin
 import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.namedCompat
 import fluxo.conf.impl.withAnyPlugin
+import fluxo.log.FluxoProblem
+import fluxo.log.reportProblem
 import org.gradle.api.Project
 import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 
@@ -45,6 +50,8 @@ internal fun Project.setupVerification(conf: FluxoConfigurationExtensionImpl) {
     if (!ctx.testsDisabled && conf.verifyAndroidApiFloor && isJvm) {
         setupAndroidApiFloorLint(conf)
     }
+
+    warnOnAndroidApiFloorThatNeverRuns(conf)
 
     if (testsDisabled) {
         return
@@ -121,5 +128,22 @@ private fun Project.disableUnitTestsOfFlavors(flavors: List<String>) {
         if (variant.productFlavors.any { (_, flavor) -> flavor in flavors }) {
             (variant as? HasUnitTestBuilder)?.enableUnitTest = false
         }
+    }
+}
+
+/** Only a value set on the module itself: an inherited one covers the JVM modules beside it. */
+private fun Project.warnOnAndroidApiFloorThatNeverRuns(conf: FluxoConfigurationExtensionImpl) {
+    if (conf.verifyAndroidApiFloorProp.orNull != true ||
+        conf.mode != ConfigurationType.KOTLIN_MULTIPLATFORM
+    ) {
+        return
+    }
+    onceOwnPluginsAreApplied {
+        if (hasAndroidKmpLibPlugin || hasAndroidLibPlugin) return@onceOwnPluginsAreApplied
+        reportProblem(
+            FluxoProblem.SETUP_STEP_SKIPPED,
+            "`verifyAndroidApiFloor` has no effect in '$path': it checks Kotlin/JVM modules only.",
+            fix = "Add an Android target, which Android Lint checks, or remove the setting.",
+        )
     }
 }

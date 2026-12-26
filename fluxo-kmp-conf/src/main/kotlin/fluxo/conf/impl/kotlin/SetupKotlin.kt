@@ -34,6 +34,7 @@ import fluxo.conf.impl.android.ANDROID_EXT_NAME
 import fluxo.conf.impl.android.ANDROID_LIB_PLUGIN_ID
 import fluxo.conf.impl.android.ANDROID_PLUGIN_NOT_IN_CLASSPATH_ERROR
 import fluxo.conf.impl.android.AgpVersion
+import fluxo.conf.impl.android.isAndroidTarget
 import fluxo.conf.impl.android.setupAndroidCommon
 import fluxo.conf.impl.android.setupKmpAndroidExtension
 import fluxo.conf.impl.configureExtension
@@ -57,6 +58,7 @@ import org.gradle.api.Project
 import org.gradle.api.plugins.UnknownPluginException
 import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
@@ -416,7 +418,8 @@ private fun KotlinProjectExtension.setupTargets(
         val kc = conf.kotlinConfig
         val ctx = conf.ctx
         val platformType = target.platformType
-        val isAndroid = platformType.let { KotlinPlatformType.androidJvm === it }
+        val kotlinTarget = target
+        val isAndroid = kotlinTarget.isAndroidTarget
         val versionedJvmTarget = versionedJvmTarget()
         val jvmTargetVersion = versionedJvmTarget ?: kc.jvmTargetVersion(
             isTest = isTest,
@@ -427,7 +430,7 @@ private fun KotlinProjectExtension.setupTargets(
         if (isTest) jvmTargetVersion?.let { target.project.checkTestJdkFits(it, name) }
         val defaulted = !kc.jvmTargetExplicit && versionedJvmTarget == null
         if (isAndroid && defaulted) conf.hintInlineIntoAndroid(compileTaskProvider.name)
-        if (platformType === KotlinPlatformType.jvm && defaulted) {
+        if (platformType === KotlinPlatformType.jvm && !isAndroid && defaulted) {
             jvmTargetVersion?.let { v ->
                 conf.hintDefaultedJvmTarget(compileTaskProvider.name, v)
                 javaCompileTaskProviderCompat?.let { conf.hintDefaultedJvmTarget(it.name, v) }
@@ -503,6 +506,10 @@ private fun KotlinProjectExtension.setupTargets(
                     optInPlatform = optInPlatform,
                     coroutinesOptIns = coroutinesOptIns,
                 )
+            }
+            val options = compilerOptions
+            if (isAndroid && defaulted && options is KotlinJvmCompilerOptions) {
+                options.useAndroidJvmTarget(kotlinTarget, kc, isTest)
             }
             // Tests keep the compile JDK's full API, so they can exercise code paths a runtime
             // check enables only on newer JDKs. They ship nowhere, and a test calling newer API

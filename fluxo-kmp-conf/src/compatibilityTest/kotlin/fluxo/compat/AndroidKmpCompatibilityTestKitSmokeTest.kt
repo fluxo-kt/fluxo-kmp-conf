@@ -19,7 +19,7 @@ internal class AndroidKmpCompatibilityTestKitSmokeTest {
     @TestFactory
     fun generatedAgp8KmpLibraryPluginConsumers(): Iterable<DynamicTest> =
         selectedRows("android-kmp-agp8").flatMap { row ->
-            listOf("8.4.0", "8.7.3", "8.8.0", row.getValue("agpVersion")).map { agp ->
+            listOf("8.4.0", "8.7.3", "8.8.0", "8.11.1", row.getValue("agpVersion")).map { agp ->
                 compatTest("${row.getValue("id")}-kmp-library-plugin-$agp") {
                     runAgp8KmpLibraryPluginCase(row, tempDir, agp)
                 }

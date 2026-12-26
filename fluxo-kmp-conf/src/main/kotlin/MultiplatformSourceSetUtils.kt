@@ -7,6 +7,7 @@ import fluxo.conf.impl.MAIN_SOURCE_SET_NAME
 import fluxo.conf.impl.MAIN_SOURCE_SET_POSTFIX
 import fluxo.conf.impl.TEST_SOURCE_SET_NAME
 import fluxo.conf.impl.TEST_SOURCE_SET_POSTFIX
+import fluxo.conf.impl.android.isAndroidTarget
 import fluxo.conf.impl.apiAndLog
 import fluxo.conf.impl.compileOnlyAndLog
 import fluxo.conf.impl.implementation
@@ -146,7 +147,7 @@ public val <E> E.javaSet: Set<SourceSetBundle>
 public val <E> E.androidSet: Set<SourceSetBundle>
     where E : KotlinSourceSetContainer, E : KotlinTargetsContainer
     get() = toSourceSetBundles(
-        targets.matching { it.platformType == KotlinPlatformType.androidJvm },
+        targets.matching { it.isAndroidTarget },
     )
 
 /** js */

@@ -20,6 +20,7 @@ internal fun kotlinJvmTargetCases(
 ): List<Pair<String, () -> Unit>> = listOf(
     "jvm-target-26" to { runJvmTarget26Case(row, tempDir) },
     "default-jvm-target" to { runDefaultJvmTargetCase(row, tempDir) },
+    "android-floor-jvm-target" to { runAndroidFloorJvmTargetCase(row, tempDir) },
     "jdk-classes-on-classpath" to { runJdkClassesOnClasspathCases(row, tempDir) },
     "toolchain-api-limit" to { runToolchainJdkApiLimitCases(row, tempDir) },
     "test-jdk" to { runTestJdkCase(row, tempDir) },
@@ -56,6 +57,27 @@ private fun runDefaultJvmTargetCase(row: Map<String, String>, tempDir: Path) {
     val (projectDir, output) = runKotlinJvmVariant(row, tempDir, "jdk21", jdk = JDK_21)
     val major = projectDir.mainClassMajor()
     check(major == JAVA_17_CLASS_MAJOR) { "Default library target compiled to $major:\n$output" }
+}
+
+/**
+ * A library that ships in Android apps compiles to their Java 11, while its tests still use
+ * libraries built for 17: Gradle rejects JUnit 6 for a module whose tests compile to 11.
+ */
+private fun runAndroidFloorJvmTargetCase(row: Map<String, String>, tempDir: Path) {
+    val (projectDir, output) = runKotlinJvmVariant(
+        row,
+        tempDir,
+        "android-floor",
+        "verifyAndroidApiFloor = true",
+        script = "dependencies { \"testImplementation\"(\"$JUNIT_6\") }",
+        source = "package compat\n\n$JUNIT_6_INLINE_TEST",
+        sourceSet = "test",
+        tasks = listOf("compileTestKotlin"),
+        // The module's Lint needs a version, which AGP would give; no task here runs it.
+        arguments = listOf("-Pandroid.experimental.lint.version=8.13.0"),
+    )
+    val major = projectDir.mainClassMajor()
+    check(major == JAVA_11_CLASS_MAJOR) { "Android API floor compiled to $major:\n$output" }
 }
 
 /**
@@ -250,6 +272,14 @@ private fun runToolchainJdkApiLimitCases(row: Map<String, String>, tempDir: Path
         expectFailure = listOf(USES_JDK_21_API_JAVA_ERROR),
     )
 }
+
+/** The first JUnit built for Java 17. */
+internal const val JUNIT_6 = "org.junit.jupiter:junit-jupiter:6.0.0"
+
+/** `assertThrows` is inline, so compiling this below JVM 17 fails. */
+internal const val JUNIT_6_INLINE_TEST = "class InlineTest {\n" +
+    "    @org.junit.jupiter.api.Test\n    fun inlines() {\n" +
+    "        org.junit.jupiter.api.assertThrows<IllegalStateException> { error(\"\") }\n    }\n}\n"
 
 /** Start of the build-end hint for a failure in a module whose JVM target was defaulted. */
 private const val DEFAULTED_TARGET_HINT = "sets no jvmTarget, so it compiles for JVM 17"

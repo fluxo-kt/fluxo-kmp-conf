@@ -3,6 +3,7 @@ package fluxo.conf.impl.kotlin
 import fluxo.annotation.VersionGated
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.addAll
+import fluxo.conf.impl.android.isAndroidTarget
 import org.gradle.api.provider.Provider
 import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
 import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
@@ -48,7 +49,7 @@ internal fun KotlinTarget.setupTargetKotlinOptions(conf: FluxoConfigurationExten
     when (val options = (this as? HasConfigurableKotlinCompilerOptions<*>)?.compilerOptions) {
         is KotlinJvmCompilerOptions -> {
             options.setupJvmModuleOptions(conf)
-            if (platformType === KotlinPlatformType.androidJvm) options.useAgpDefaultJvmTarget(conf)
+            if (isAndroidTarget) options.useAgpDefaultJvmTarget(conf)
         }
 
         // ES2015 classes under the Kotlin plugin's default ES5 target. JS only: Wasm targets

@@ -1,5 +1,6 @@
 package fluxo.conf.dsl.container.impl
 
+import fluxo.conf.impl.android.isAndroidTarget
 import fluxo.log.i
 import org.gradle.api.logging.Logger
 import org.gradle.internal.os.OperatingSystem
@@ -118,7 +119,7 @@ internal enum class KmpTargetCode {
             when (val platformType = target.platformType) {
                 KotlinPlatformType.common -> COMMON
 
-                KotlinPlatformType.jvm -> JVM
+                KotlinPlatformType.jvm -> if (target.isAndroidTarget) ANDROID else JVM
 
                 KotlinPlatformType.androidJvm -> ANDROID
 

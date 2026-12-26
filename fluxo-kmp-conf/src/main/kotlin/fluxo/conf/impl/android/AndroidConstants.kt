@@ -8,6 +8,9 @@ import fluxo.log.FluxoProblem
 import fluxo.log.reportProblem
 import org.gradle.api.Project
 import org.gradle.api.plugins.PluginAware
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
+import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 
 /** Current AndroidX libraries declare `minSdkVersion="23"`: below it the manifest merge fails. */
 internal const val DEFAULT_ANDROID_MIN_SDK: Int = 23
@@ -67,6 +70,17 @@ internal val PluginAware.hasAndroidLibPlugin: Boolean
  */
 internal val PluginAware.hasAndroidKmpLibPlugin: Boolean
     get() = pluginManager.hasPlugin(ANDROID_KMP_LIB_PLUGIN_ID)
+
+/**
+ * Whether this target compiles for Android. Ask this, never `platformType` alone: the target of
+ * AGP 8's [ANDROID_KMP_LIB_PLUGIN_ID] calls itself `jvm`, like a real `jvm()` ([KotlinJvmTarget]).
+ */
+internal val KotlinTarget.isAndroidTarget: Boolean
+    get() = when (platformType) {
+        KotlinPlatformType.androidJvm -> true
+        KotlinPlatformType.jvm -> this !is KotlinJvmTarget && project.hasAndroidKmpLibPlugin
+        else -> false
+    }
 
 /**
  * Runs [action] once `com.android.kotlin.multiplatform.library` is applied, if this AGP has the

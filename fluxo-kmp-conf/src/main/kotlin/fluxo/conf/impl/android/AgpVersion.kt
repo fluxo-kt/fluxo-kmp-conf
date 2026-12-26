@@ -16,6 +16,10 @@ import org.gradle.api.Project
  */
 internal object AgpVersion {
 
+    /** AGP `8.9.0`: before it, AGP sets Java 8 on every compilation of a KMP Android library. */
+    @Suppress("MagicNumber")
+    val AGP_8_9: KotlinVersion = KotlinVersion(major = 8, minor = 9, patch = 0)
+
     /**
      * AGP `9.0.0`, the boundary where:
      *  - `com.android.library` + `kotlin("multiplatform")` co-application is hard-rejected.
