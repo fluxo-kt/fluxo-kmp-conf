@@ -105,6 +105,9 @@ private fun Project.setupKgpAbiValidation(
             .also { t -> tasks.named(CHECK_TASK_NAME) { dependsOn(t.check) } }
     }
 
+    // Kotlin doesn't order them, and Gradle then fails a build that runs both.
+    tasks.named(abi.check) { mustRunAfter(abi.update) }
+
     // BCV's task names, kept because consumer scripts, CI and `./updateBaseline` call them; a
     // Kotlin upgrade that switches the engine must not remove them. KGP has one check and one
     // update for all targets, so a per-target name runs those.

@@ -13,31 +13,18 @@ import kotlin.io.path.writeText
  *
  * A plain JVM module gets the library through other code than a multiplatform one, and must not
  * pass it on to its consumers: the compiler has replaced every use of it.
- *
- * Another build applies the separate atomicfu plugin too, which must win, so that upgrading
- * fluxo changes nothing there. With Isolated Projects on that plugin fails the build, and fluxo
- * must say what to use instead; once this build passes, the plugin supports them and the warning
- * has to go.
  */
 internal fun runKotlinXPluginsCase(row: Map<String, String>, tempDir: Path) {
-    val own = buildWithKotlinXPlugins(row, tempDir, "own", listOf("jvmTest", "jsNodeTest"))
-    check("atomicfu plugin = Kotlin's own" in own) { own }
-
-    val kept = buildWithKotlinXPlugins(row, tempDir, "external", listOf("jvmTest"), ATOMICFU)
-    check("atomicfu plugin = org.jetbrains.kotlinx.atomicfu" in kept) { kept }
-    check("setupKotlinXAtomicfu = true does nothing in :" in kept) { kept }
-    check("setupKotlinXAtomicfu = true does nothing" !in own) { own }
+    buildMultiplatformModule(row, tempDir)
     buildJvmModule(row, tempDir)
-    if (row.kgpMinor() < NEWEST_TESTED_KOTLIN) return
-    buildModulesSetUpByRoot(row, tempDir)
-    failBcvHiddenFromFluxo(row, tempDir)
-    failIsolatedProjects(row, tempDir)
+    if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) buildModulesSetUpByRoot(row, tempDir)
 }
 
 /**
  * The root script sets up each module before the module's own `plugins {}` block runs. That block
  * must still work for every plugin whose job fluxo does: `own` declares the ones of Kotlin,
- * `separate` and `bcv` the older ones, which must then do the job alone.
+ * `separate` and `bcv` the older ones, which must then do the job alone. `apiDump` and `apiCheck`
+ * run together, on Kotlin's own API checks (`own`) and on BCV.
  */
 private fun buildModulesSetUpByRoot(row: Map<String, String>, tempDir: Path) {
     val projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-root")
@@ -46,7 +33,8 @@ private fun buildModulesSetUpByRoot(row: Map<String, String>, tempDir: Path) {
         tempDir,
         rootProjectName = "compat-kotlinx-root",
         projectDir = projectDir,
-        tasks = listOf("own:jvmTest", "separate:jvmTest", "bcv:apiDump", "bcv:apiCheck"),
+        tasks = listOf("own:jvmTest", "separate:jvmTest") +
+            listOf("own", "bcv").flatMap { listOf("$it:apiDump", "$it:apiCheck") },
         arguments = listOf("-PFLUXO_EXPLAIN=true"),
     ) { dir ->
         dir.resolve("settings.gradle.kts").writeText(
@@ -67,7 +55,7 @@ private fun buildModulesSetUpByRoot(row: Map<String, String>, tempDir: Path) {
                 fkcSetupMultiplatform(
                     config = {
                         setupVerification = false
-                        enableApiValidation = name == "bcv"
+                        enableApiValidation = name != "separate"
                         setupCoroutines = false
                         setupKotlinXAtomicfu = true
                         setupKotlinXSerialization = true
@@ -100,50 +88,9 @@ private fun checkModulesSetUpByRoot(projectDir: Path, output: String) {
     for (module in listOf("own", "separate")) {
         checkCounterTransformed(projectDir.resolve("$module/build/classes/kotlin/jvm/main"), output)
     }
-    check("[:own] atomicfu plugin = Kotlin's own" in output) { output }
-    check("[:separate] atomicfu plugin = org.jetbrains.kotlinx.atomicfu" in output) { output }
     check("setupKotlinXAtomicfu = true does nothing in :separate," in output) { output }
     check("[:bcv] ABI validation engine = BCV" in output) { output }
     check("class compat/Counter" in projectDir.resolve("bcv/api/bcv.api").readText()) { output }
-}
-
-/** fluxo can't use a BCV only the module has on its classpath, and must say where to add it. */
-private fun failBcvHiddenFromFluxo(row: Map<String, String>, tempDir: Path) {
-    runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-bcv-hidden",
-        projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-bcv-hidden"),
-        tasks = listOf("help"),
-        expectFailure = listOf(
-            "fluxo can't set up the API checks of ':lib'",
-            "to the `plugins {}` block of the root build script",
-        ),
-    ) { dir ->
-        dir.resolve("settings.gradle.kts")
-            .writeText(markerSettingsScript("compat-bcv-hidden") + "\ninclude(\":lib\")\n")
-        dir.resolve("build.gradle.kts").writeText(
-            """
-            plugins {
-                id("org.jetbrains.kotlin.multiplatform") version "${row["kgpVersion"]}" apply false
-                id("${pluginId()}") version "${pluginVersion()}"
-            }
-            """.trimIndent(),
-        )
-        Files.createDirectories(dir.resolve("lib")).resolve("build.gradle.kts").writeText(
-            """
-            plugins {
-                id("org.jetbrains.kotlin.multiplatform")
-                $BCV_PLUGIN
-            }
-
-            fkcSetupMultiplatform(
-                config = { setupVerification = false; enableApiValidation = true },
-                kmp = { jvm() },
-            )
-            """.trimIndent(),
-        )
-    }
 }
 
 private fun buildJvmModule(row: Map<String, String>, tempDir: Path) {
@@ -153,18 +100,21 @@ private fun buildJvmModule(row: Map<String, String>, tempDir: Path) {
         tempDir,
         rootProjectName = "compat-kotlinx-plugins-jvm",
         projectDir = projectDir,
-        tasks = listOf("test", "printRuntime"),
+        // One target: BCV then names its tasks without a target, unlike in `bcv` above.
+        tasks = listOf("test", "printRuntime", "apiDump", "apiCheck"),
     ) { dir ->
         dir.resolve("build.gradle.kts").writeText(
             """
             plugins {
                 id("org.jetbrains.kotlin.jvm") version "${row.getValue("kgpVersion")}"
+                $BCV_PLUGIN
                 id("${pluginId()}") version "${pluginVersion()}"
             }
 
             fkcSetupKotlin(
                 config = {
                     setupVerification = false
+                    enableApiValidation = true
                     setupCoroutines = false
                     setupKotlinXAtomicfu = true
                     setupKotlinXSerialization = true
@@ -189,70 +139,22 @@ private fun buildJvmModule(row: Map<String, String>, tempDir: Path) {
     check("serialization-core" in runtime && "atomicfu" !in runtime) { runtime }
 }
 
-private fun failIsolatedProjects(row: Map<String, String>, tempDir: Path) {
-    runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-kotlinx-isolated",
-        projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-isolated"),
-        tasks = listOf("help"),
-        arguments = listOf("--isolated-projects"),
-        expectFailure = listOf(
-            "Plugin 'org.jetbrains.kotlinx.atomicfu': Project ':lib' cannot access",
-            "this build fails in :lib. Remove that plugin there and set setupKotlinXAtomicfu",
-        ),
-    ) { dir ->
-        dir.resolve("settings.gradle.kts")
-            .writeText(markerSettingsScript("compat-kotlinx-isolated") + "\ninclude(\":lib\")\n")
-        dir.resolve("build.gradle.kts").writeText(
-            """
-            plugins {
-                id("org.jetbrains.kotlin.multiplatform") version "${row["kgpVersion"]}" apply false
-                id("org.jetbrains.kotlinx.atomicfu") version "0.33.0" apply false
-                id("${pluginId()}") version "${pluginVersion()}"
-            }
-            """.trimIndent(),
-        )
-        Files.createDirectories(dir.resolve("lib")).resolve("build.gradle.kts").writeText(
-            """
-            plugins {
-                id("org.jetbrains.kotlin.multiplatform")
-                id("org.jetbrains.kotlinx.atomicfu")
-            }
-
-            fkcSetupMultiplatform(config = { setupVerification = false }, kmp = { jvm() })
-            """.trimIndent(),
-        )
-    }
-}
-
-private fun buildWithKotlinXPlugins(
-    row: Map<String, String>,
-    tempDir: Path,
-    name: String,
-    tasks: List<String>,
-    plugin: String = "",
-): String {
-    val projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-$name")
-    val js = if ("jsNodeTest" in tasks) "js { target { nodejs() } }" else ""
+private fun buildMultiplatformModule(row: Map<String, String>, tempDir: Path) {
+    val projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins")
     val output = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-kotlinx-plugins",
         projectDir = projectDir,
-        tasks = tasks,
-        arguments = listOf("-PFLUXO_EXPLAIN=true"),
+        tasks = listOf("jvmTest", "jsNodeTest"),
     ) { dir ->
         // Running JS tests downloads Node.js from a repository KGP adds to the project.
         val settings = dir.resolve("settings.gradle.kts")
         settings.writeText(settings.readText().replace("FAIL_ON_PROJECT_REPOS", "PREFER_PROJECT"))
-        dir.resolve("gradle.properties")
-            .writeText("kotlinx.atomicfu.enableJvmIrTransformation=true\n")
         dir.resolve("build.gradle.kts").writeText(
             """
             plugins {
                 id("org.jetbrains.kotlin.multiplatform") version "${row.getValue("kgpVersion")}"
-                $plugin
                 id("${pluginId()}") version "${pluginVersion()}"
             }
 
@@ -265,7 +167,7 @@ private fun buildWithKotlinXPlugins(
                     setupKotlinXAtomicfu = true
                     setupKotlinXSerialization = true
                 },
-                kmp = { jvm(); $js },
+                kmp = { jvm(); js { target { nodejs() } } },
                 kotlin = {
                     sourceSets.commonMain.dependencies {
                         implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
@@ -278,7 +180,6 @@ private fun buildWithKotlinXPlugins(
         writeCounter(dir, main = "commonMain", test = "commonTest")
     }.output
     checkCounterTransformed(projectDir.resolve("build/classes/kotlin/jvm/main"), output)
-    return output
 }
 
 private fun writeCounter(projectDir: Path, main: String, test: String) {

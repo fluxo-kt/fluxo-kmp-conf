@@ -74,18 +74,14 @@ private fun Project.setupKmpBinaryCompatibilityValidator(
     config: BinaryCompatibilityValidatorConfig?,
     ctx: FluxoKmpConfContext,
 ) {
-    val kgpEngine = setupKotlinAbiValidationIfUsable(conf, isMultiplatform = true)
-    if (!kgpEngine) {
-        setupBinaryCompatibilityValidator(config, ctx)
-        // KGP's engine dumps the Android main compilation itself.
-        setupKmpAndroidMainApiValidation(ctx)
-    }
+    if (setupKotlinAbiValidationIfUsable(conf, isMultiplatform = true)) return
 
-    if (!kgpEngine) {
-        setupKmpBcvTargetFilters(ctx)
-        val klib = AbiTasks(check = "klibApiCheck", update = "klibApiDump")
-        skipPartialAbiDump(conf, klib) { it !in KmpTargetCode.COMMON_JVM }
-    }
+    setupBinaryCompatibilityValidator(config, ctx)
+    // Kotlin's own engine dumps the Android main compilation itself.
+    setupKmpAndroidMainApiValidation(ctx)
+    setupKmpBcvTargetFilters(ctx)
+    val klib = AbiTasks(check = "klibApiCheck", update = "klibApiDump")
+    skipPartialAbiDump(conf, klib) { it !in KmpTargetCode.COMMON_JVM }
 }
 
 private fun Project.setupKmpBcvTargetFilters(ctx: FluxoKmpConfContext) {
@@ -136,12 +132,19 @@ private fun Project.setupBinaryCompatibilityValidator(
         ignoredClasses += settings.ignoredClasses
         configureKlibValidation(settings)
     }
+    runApiChecksAfterDumps()
+}
 
-    // BCV reads the committed dumps without ordering itself after the tasks that write them, so
-    // Gradle fails a build that runs both (`apiDump check`).
-    val dumps = tasks.named(Spec<String> { it.endsWith("ApiDump") })
-    tasks.named(Spec<String> { it.endsWith("ApiCheck") || it == "klibApiExtractForValidation" })
-        .configureEach { mustRunAfter(dumps) }
+/**
+ * BCV doesn't order its checks after the tasks that write the dumps they read, so Gradle fails a
+ * build that runs both (`apiDump check`). They are `apiCheck` in a module with one target, else
+ * `jvmApiCheck` and `klibApiCheck`.
+ */
+private fun Project.runApiChecksAfterDumps() {
+    val dumps = tasks.namedCompat { it.endsWith("apiDump", ignoreCase = true) }
+    tasks.namedCompat {
+        it.endsWith("apiCheck", ignoreCase = true) || it == "klibApiExtractForValidation"
+    }.configureEach { mustRunAfter(dumps) }
 }
 
 private fun Project.setupKmpAndroidMainApiValidation(ctx: FluxoKmpConfContext) {
@@ -267,14 +270,7 @@ internal fun Project.bindToApiDumpTasks(task: TaskProvider<*>, optional: Boolean
         apiDumpTasks.configureEach { this.finalizedBy(task) }
     }
     task.configure { this.dependsOn(apiDumpTasks) }
-
-    // Fix the issue with Gradle:
-    //  "Task 'apiCheck' uses this output of task 'apiDump'
-    //  without declaring an explicit or implicit dependency."
-    val apiCheckTasks = tasks.namedCompat(API_CHECK_SPEC)
-    apiCheckTasks.configureEach {
-        this.mustRunAfter(apiDumpTasks)
-    }
+    runApiChecksAfterDumps()
 }
 
 /** @see kotlinx.validation.BinaryCompatibilityValidatorPlugin */
