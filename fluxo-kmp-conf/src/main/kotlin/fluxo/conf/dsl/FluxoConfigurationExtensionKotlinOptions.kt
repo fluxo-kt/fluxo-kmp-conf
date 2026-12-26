@@ -136,7 +136,8 @@ public interface FluxoConfigurationExtensionKotlinOptions : FluxoConfigurationEx
      * Note: the Java lang target must not be lower than the source release.
      *
      * When nothing sets it, the plugin derives it: 17 for libraries, the newest usable one for
-     * applications, and AGP's own default for Android code (11 on AGP 9).
+     * applications, and AGP's own default (11 on AGP 9) for Android
+     * code and for JVM libraries with `verifyAndroidApiFloor`.
      * Run with `FLUXO_EXPLAIN=true` (environment variable or Gradle property) to print the
      * derived value and the reason for each module.
      *

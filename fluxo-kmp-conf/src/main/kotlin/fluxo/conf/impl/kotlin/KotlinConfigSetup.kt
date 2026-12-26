@@ -215,6 +215,8 @@ private fun Logger.logKotlinProjectCompatibility(kc: KotlinConfig, pluginVersion
  * The JVM target of a module that sets none. It must not follow whichever JDK happens to run
  * the build: that made bytecode machine-dependent and sank v0.15.0's first release tag.
  * - Libraries get 17, the oldest JDK Gradle 9 runs on, so any consumer can load them.
+ * - Libraries that ship inside Android apps (`verifyAndroidApiFloor`) get the target of Android
+ *   modules, and through `useJdkRelease` see only that Java version's API.
  * - Applications ship with their own runtime, so they get the newest target the JDK running Gradle
  *   and Kotlin allow. With `gradle/gradle-daemon-jvm.properties` that JDK is the criteria JDK:
  *   Gradle starts the daemon on it over `JAVA_HOME` and `org.gradle.java.home` (Gradle 9.8,
@@ -228,10 +230,15 @@ private fun Logger.logKotlinProjectCompatibility(kc: KotlinConfig, pluginVersion
 private fun FluxoConfigurationExtensionImpl.defaultJvmTarget(project: Project): Int {
     val target: Int
     val reason: String
+    val shipsInAndroidApps = verifyAndroidApiFloor && modeOrNull == ConfigurationType.KOTLIN_JVM
     if (isApplication) {
         target = min(JRE_VERSION, KOTLIN_MAX_JVM_TARGET)
         reason = "application: the newest that JDK $JRE_VERSION running Gradle and " +
             "Kotlin $KOTLIN_PLUGIN_VERSION_STRING allow"
+    } else if (shipsInAndroidApps) {
+        target = agpDefaultJavaVersion().majorVersion.toInt()
+        reason = "verifyAndroidApiFloor: the same as Android modules, which can't inline " +
+            "functions built for a newer one"
     } else {
         target = LIBRARY_JVM_TARGET
         reason = "library default, loadable on every JDK Gradle 9 runs on"

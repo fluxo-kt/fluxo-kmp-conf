@@ -236,6 +236,9 @@ public interface FluxoConfigurationExtensionCommon {
      * Needs AGP on the build classpath. Backported (desugared) APIs read as findings; accept such
      * a call with `@SuppressLint("NewApi")`.
      *
+     * Such a module also compiles for the Java version of Android modules (11 on AGP 9) instead of
+     * 17, unless `jvmTarget` is set: Android code can't inline functions built for a newer one.
+     *
      * Inherited from the parent project if not set.
      * Default value: `false`.
      */

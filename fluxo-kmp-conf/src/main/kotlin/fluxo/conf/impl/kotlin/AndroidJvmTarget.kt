@@ -55,12 +55,13 @@ internal fun FluxoConfigurationExtensionImpl.hintInlineIntoAndroid(taskName: Str
         taskPath = if (module == ":") ":$taskName" else "$module:$taskName",
         hint = "w: If '$module' failed with \"Cannot inline bytecode built with JVM target\", " +
             "a library it uses is built for a newer Java than this Android module. If that " +
-            "library is a module of this build, set `jvmTarget` in its fkcSetup* to the lower " +
-            "version the error names, else raise `jvmTarget` in '$module'.",
+            "library is a module of this build, set `verifyAndroidApiFloor = true` in its " +
+            "fkcSetup*, or `jvmTarget` to the lower version the error names. Otherwise raise " +
+            "`jvmTarget` in '$module'.",
     )
 }
 
-private fun agpDefaultJavaVersion(): JavaVersion = try {
+internal fun agpDefaultJavaVersion(): JavaVersion = try {
     CompileOptions.DEFAULT_JAVA_VERSION
 } catch (_: LinkageError) {
     // Internal to AGP; the value of AGP 9.
