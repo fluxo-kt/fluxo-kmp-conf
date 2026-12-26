@@ -7,8 +7,10 @@ import fluxo.conf.impl.logDependency
 import fluxo.log.d
 import fluxo.log.l
 import fluxo.log.v
-import fluxo.settings.isOlderVersion
 import fluxo.settings.isPinnedBundleAlias
+import fluxo.settings.pinnedVersion
+import fluxo.settings.raiseToPinsBlock
+import fluxo.settings.versionsInUse
 import fluxo.vc.b
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
@@ -73,10 +75,9 @@ internal fun FluxoKmpConfContext.pinDependencies() {
 }
 
 /**
- * One build-end warning listing every pinned module the root build classpath holds at an OLDER
- * version, each as the `buildscript` constraint line that applies before resolution. Pins are
- * mostly security minimums, so an older jar is the risk; a constraint only raises a version (the
- * highest wins), so it fixes exactly that case, while a newer jar already in use needs no action.
+ * One build-end warning with the `buildscript` block that raises every pinned module the root build
+ * classpath holds at an OLDER version, before Gradle resolves it. Pins are mostly security
+ * minimums, so an older jar is the risk, while a newer jar already in use needs no action.
  * Reads the classpath Gradle already resolved for the root build script, so it costs no resolution.
  */
 private fun FluxoKmpConfContext.reportUnpinnableRootClasspath(
@@ -84,23 +85,17 @@ private fun FluxoKmpConfContext.reportUnpinnableRootClasspath(
     root: Project,
 ) {
     val classpath = root.buildscript.configurations.findByName(CLASSPATH) ?: return
-    classpath.incoming.resolutionResult.allComponents.asSequence()
-        .mapNotNull { it.moduleVersion }
-        .mapNotNull { m ->
-            val pinned = pinnedDeps[m.module]?.first
-            if (pinned != null && isOlderVersion(m.version, pinned)) m to pinned else null
-        }
-        .forEach { (module, pinned) ->
-            val line = "classpath(\"${module.module}:$pinned\") // in use: ${module.version}"
-            buildEndReport.warnAggregated(UNPINNABLE_ROOT_CLASSPATH, line) { lines ->
-                "Pinned versions can't change the root build classpath: Gradle loads it before " +
-                    "any project plugin runs, so these modules run at older versions. Apply the " +
-                    "settings plugin (id(\"io.github.fluxo-kt.fluxo-kmp-conf.settings\") in " +
-                    "settings.gradle.kts), which pins it in time, or add to the root " +
-                    "build.gradle.kts:\nbuildscript { dependencies { constraints {\n    " +
-                    lines.joinToString("\n    ") + "\n} } }"
-            }
-        }
+    val pins = pinnedDeps.entries.associate { (module, pin) ->
+        "${module.group}:${module.name}" to pin.first
+    }
+    val block = raiseToPinsBlock(classpath.versionsInUse(), pins) ?: return
+    buildEndReport.warn {
+        "Pinned versions can't change the root build classpath: Gradle loads it before " +
+            "any project plugin runs, so these modules run at older versions. Apply the " +
+            "settings plugin (id(\"io.github.fluxo-kt.fluxo-kmp-conf.settings\") in " +
+            "settings.gradle.kts), which pins it in time, or add to the root " +
+            "build.gradle.kts:\n" + block
+    }
 }
 
 private fun pinDependencies(pinnedDeps: PinnedDependencies, project: Project, conf: Configuration) {
@@ -132,15 +127,15 @@ private fun FluxoKmpConfContext.collectPinnedDependencies(
 
     val reason = "$PIN_REASON from bundle '$alias'"
     for (dep in bundle) {
+        // An entry without a version (a BOM supplies it) pins nothing.
+        val version = dep.pinnedVersion ?: continue
         logger.logDependency("pinned", dep)
-        pinnedDeps[dep.module] = Pair(dep.versionConstraint.toString(), reason)
+        pinnedDeps[dep.module] = Pair(version, reason)
     }
 }
 
 private const val DEBUG_PINS = false
 
 private const val CLASSPATH = "classpath"
-
-private const val UNPINNABLE_ROOT_CLASSPATH = "unpinnable-root-classpath"
 
 private const val PIN_REASON = "Pinned due to security recommendations or other considerations"

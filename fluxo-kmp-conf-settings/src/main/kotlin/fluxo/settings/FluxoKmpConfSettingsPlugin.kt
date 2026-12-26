@@ -49,7 +49,8 @@ public class FluxoKmpConfSettingsPlugin : Plugin<Settings> {
             probe = settings.buildscript,
             rootDir = settings.rootDir,
         )
-        val settingsClasspath = settings.buildscript.classpathVersionsInUse()
+        val settingsClasspath = settings.buildscript.configurations.findByName("classpath")
+            ?.versionsInUse().orEmpty()
         gradle.lifecycle.beforeProject {
             val project = this
             if (project.path == ":") project.pinRootClasspathFromCatalogs()

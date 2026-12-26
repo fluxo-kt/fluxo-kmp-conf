@@ -147,7 +147,8 @@ private fun runTaskInfoCase(row: Map<String, String>, tempDir: Path) {
  * constraints before Gradle resolves that classpath, so the newer jar is the one that runs. okio
  * is on the root classpath (3.6.0) through fluxo's bundled Spotless; the pin is newer. Fails if
  * the pin is not applied, and if the "in use" warning (for builds without the settings plugin)
- * fires although it is.
+ * fires although it is. The second pin raises a module Gradle wants `strictly` older, which a
+ * constraint alone turns into a version conflict that fails the build.
  */
 private fun runRootClasspathPinCase(row: Map<String, String>, tempDir: Path) {
     val pin = "com.squareup.okio:okio:3.18.2"
@@ -168,7 +169,8 @@ private fun runRootClasspathPinCase(row: Map<String, String>, tempDir: Path) {
                 versionCatalogs {
                     create("libs") {
                         library("okio", "$pin")
-                        bundle("pinned", listOf("okio"))
+                        library("annotations", "$STRICT_PIN")
+                        bundle("pinned", listOf("okio", "annotations"))
                     }
                 }
             }
@@ -176,17 +178,18 @@ private fun runRootClasspathPinCase(row: Map<String, String>, tempDir: Path) {
         )
     }.output
     check("okio:3.6.0 -> 3.18.2" in output) { "Root pin not applied:\n$output" }
+    check("annotations:{strictly 13.0} -> 26.1.0" in output) { "Strict pin missing:\n$output" }
     check("// in use: " !in output) { "Pin warning although the pin applied:\n$output" }
 }
 
 /**
  * A plugin applied in the settings script loads before any pin applies, so fluxo can only warn
- * and print the block that raises the module. Kover brings FreeMarker 2.3.32 there. The second
- * build adds that printed block and must be silent, which proves both that the advice works and
- * that the warning reads the version really in use.
+ * and print the block that raises the module. Kover brings FreeMarker 2.3.32 there, and Gradle
+ * wants the JetBrains annotations `strictly` at 13.0. The second build pastes exactly the printed
+ * block and must be silent, which proves both that the advice works and that the warning reads the
+ * version really in use.
  */
 private fun runSettingsClasspathPinCase(row: Map<String, String>, tempDir: Path) {
-    val constraint = "classpath(\"org.freemarker:freemarker:2.3.35\")"
     fun build(name: String, fix: String): String = runKotlinJvmVariant(
         row,
         tempDir,
@@ -200,7 +203,8 @@ private fun runSettingsClasspathPinCase(row: Map<String, String>, tempDir: Path)
                 versionCatalogs {
                     create("libs") {
                         library("freemarker", "org.freemarker:freemarker:2.3.35")
-                        bundle("pinned", listOf("freemarker"))
+                        library("annotations", "$STRICT_PIN")
+                        bundle("pinned", listOf("freemarker", "annotations"))
                     }
                 }
             }
@@ -209,10 +213,17 @@ private fun runSettingsClasspathPinCase(row: Map<String, String>, tempDir: Path)
     ).second
 
     val warned = build("old", fix = "")
-    check("$constraint // in use: 2.3.32" in warned) { "No settings pin warning:\n$warned" }
-    val fixed = build("fixed", "buildscript { dependencies { constraints { $constraint } } }")
+    val block = Regex("(?ms)^buildscript \\{$.*?^}$").find(warned)?.value.orEmpty()
+    val raised = listOf("freemarker:2.3.35\") // in use: 2.3.32", "$STRICT_PIN\") // in use")
+    check(raised.all { it in block }) {
+        "No settings pin warning:\n$warned"
+    }
+    val fixed = build("fixed", block)
     check("// in use: " !in fixed) { "Warning although the printed block is there:\n$fixed" }
 }
+
+/** Gradle pins this module `{strictly 13.0}` for its embedded Kotlin in every build script. */
+private const val STRICT_PIN = "org.jetbrains:annotations:26.1.0"
 
 /**
  * Runs `compileKotlin` on a separate copy of the Kotlin/JVM fixture with extra [setup] lines, so a
