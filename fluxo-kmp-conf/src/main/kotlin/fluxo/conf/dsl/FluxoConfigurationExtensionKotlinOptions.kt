@@ -135,8 +135,10 @@ public interface FluxoConfigurationExtensionKotlinOptions : FluxoConfigurationEx
      *
      * Note: the Java lang target must not be lower than the source release.
      *
-     * When nothing sets it, the plugin derives it; run with `FLUXO_EXPLAIN=true` (environment
-     * variable or Gradle property) to print the derived value and the reason for each module.
+     * When nothing sets it, the plugin derives it: 17 for libraries, the newest usable one for
+     * applications, and AGP's own default for Android code (11 on AGP 9).
+     * Run with `FLUXO_EXPLAIN=true` (environment variable or Gradle property) to print the
+     * derived value and the reason for each module.
      *
      * @see org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions.jvmTarget
      * @see org.gradle.api.plugins.JavaPluginExtension.setSourceCompatibility

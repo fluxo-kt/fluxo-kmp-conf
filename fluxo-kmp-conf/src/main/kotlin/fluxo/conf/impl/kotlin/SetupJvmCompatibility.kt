@@ -77,8 +77,8 @@ internal fun KotlinProjectExtension.setupJvmCompatibility(project: Project, kc: 
  * match it: AGP 9's built-in Kotlin aligns itself, but KGP on the AGP 8 path defaults to the build
  * JDK and its JVM-target validation then fails the build ('compileDebugJavaWithJavac' (1.8) vs
  * 'compileDebugKotlin' (17)). Lazy, so `compileOptions` written after `fkcSetup*()` still count.
- * Found by type, not by name: on the AGP 9 KMP path `android` is not a `CommonExtension`, and that
- * path's Kotlin target is AGP's own already.
+ * Found by type, not by name: on the AGP 9 KMP path `android` is not a `CommonExtension`; its
+ * target is set by [useAgpDefaultJvmTarget].
  */
 internal fun KotlinJvmCompilerOptions.followAndroidJavaTarget(project: Project) {
     project.configureExtensionIfAvailable({ CommonExtension::class }) {

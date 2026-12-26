@@ -51,11 +51,7 @@ internal fun runKmpMultiReleaseJarCase(row: Map<String, String>, tempDir: Path) 
     val jar = projectDir.resolve("build/libs").listDirectoryEntries("*-jvm*.jar").single()
     JarFile(jar.toFile(), true, ZipFile.OPEN_READ, Runtime.version()).use { file ->
         val entry = checkNotNull(file.getJarEntry("compat/Jdk.class")) { "No compat/Jdk.class" }
-        val major = DataInputStream(file.getInputStream(entry)).use {
-            it.readInt()
-            it.readUnsignedShort()
-            it.readUnsignedShort()
-        }
+        val major = DataInputStream(file.getInputStream(entry)).use(::classFileMajor)
         check(major == JAVA_11_CLASS_MAJOR) {
             "The JDK resolved compat/Jdk.class to major $major, not the versions/11 variant " +
                 "($JAVA_11_CLASS_MAJOR): ${file.entries().toList().map { it.name }}"
@@ -74,7 +70,14 @@ private fun Path.writeSource(path: String, text: String) {
 private fun jdkObject(level: String) =
     "package compat\n\nobject Jdk {\n    fun level() = $level\n}\n"
 
-private const val JAVA_11_CLASS_MAJOR = 55
+internal const val JAVA_11_CLASS_MAJOR = 55
+
+/** The Java version of a class file: magic number, minor version, then this. */
+internal fun classFileMajor(classFile: DataInputStream): Int {
+    classFile.readInt()
+    classFile.readUnsignedShort()
+    return classFile.readUnsignedShort()
+}
 
 private fun multiReleaseBuildScript(row: Map<String, String>) =
     """

@@ -426,6 +426,7 @@ private fun KotlinProjectExtension.setupTargets(
         jvmTargetVersion?.let { setupJvmCompatibility(it) }
         if (isTest) jvmTargetVersion?.let { target.project.checkTestJdkFits(it, name) }
         val defaulted = !kc.jvmTargetExplicit && versionedJvmTarget == null
+        if (isAndroid && defaulted) conf.hintInlineIntoAndroid(compileTaskProvider.name)
         if (platformType === KotlinPlatformType.jvm && defaulted) {
             jvmTargetVersion?.let { v ->
                 conf.hintDefaultedJvmTarget(compileTaskProvider.name, v)

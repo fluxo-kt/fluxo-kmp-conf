@@ -46,7 +46,10 @@ internal fun KotlinProjectExtension.setupModuleKotlinOptions(
 /** JVM and JS defaults of a KMP target: the module-level options of KMP have none of them. */
 internal fun KotlinTarget.setupTargetKotlinOptions(conf: FluxoConfigurationExtensionImpl) {
     when (val options = (this as? HasConfigurableKotlinCompilerOptions<*>)?.compilerOptions) {
-        is KotlinJvmCompilerOptions -> options.setupJvmModuleOptions(conf)
+        is KotlinJvmCompilerOptions -> {
+            options.setupJvmModuleOptions(conf)
+            if (platformType === KotlinPlatformType.androidJvm) options.useAgpDefaultJvmTarget(conf)
+        }
 
         // ES2015 classes under the Kotlin plugin's default ES5 target. JS only: Wasm targets
         // share this options type, but Kotlin 2.4 compiles Wasm with its own argument set, where

@@ -1,6 +1,7 @@
 package fluxo.conf.impl.kotlin
 
 import envOrPropList
+import fluxo.conf.dsl.impl.ConfigurationType
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.android.hasRoomPlugin
 import fluxo.conf.impl.envOrPropFlagValue
@@ -221,7 +222,8 @@ private fun Logger.logKotlinProjectCompatibility(kc: KotlinConfig, pluginVersion
  * A consumer's own Java toolchain is not consulted: `fkcSetup*()` applies the Kotlin plugin, so a
  * toolchain is set after this runs. A toolchain below the derived target fails loudly in the
  * compiler ("invalid target release"), and setting `jvmTarget` fixes it.
- * Android ignores this value and keeps AGP's default ([KotlinConfig.jvmTargetExplicit]).
+ * Android ignores this value and keeps AGP's default ([useAgpDefaultJvmTarget]), so an app on that
+ * default can inline functions from any Android library.
  */
 private fun FluxoConfigurationExtensionImpl.defaultJvmTarget(project: Project): Int {
     val target: Int
@@ -234,11 +236,14 @@ private fun FluxoConfigurationExtensionImpl.defaultJvmTarget(project: Project): 
         target = LIBRARY_JVM_TARGET
         reason = "library default, loadable on every JDK Gradle 9 runs on"
     }
+    val isAndroid = modeOrNull.let {
+        it == ConfigurationType.ANDROID_LIB || it == ConfigurationType.ANDROID_APP
+    }
     ctx.logDecision(
         project,
         setting = "jvmTarget",
-        value = target,
-        reason = reason,
+        value = if (isAndroid) "compileOptions.targetCompatibility" else target,
+        reason = if (isAndroid) "Android modules keep AGP's own Java target" else reason,
         howToChange = "set jvmTarget in fkcSetup* or the version catalog",
     )
     return target
