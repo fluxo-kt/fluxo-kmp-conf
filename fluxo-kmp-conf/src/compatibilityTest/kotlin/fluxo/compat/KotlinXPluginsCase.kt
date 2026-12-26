@@ -11,9 +11,13 @@ import kotlin.io.path.writeText
  * the compiled class is read, and a missing serializer fails the test. JS checks the runtime
  * library fluxo adds, which only linking and running needs.
  *
- * Another build applies the separate atomicfu plugin too, which must win: both register the same
- * compiler plugin. With Isolated Projects on that plugin fails the build, and fluxo must say what
- * to use instead; once this build passes, the plugin supports them and the warning has to go.
+ * A plain JVM module gets the library through other code than a multiplatform one, and must not
+ * pass it on to its consumers: the compiler has replaced every use of it.
+ *
+ * Another build applies the separate atomicfu plugin too, which must win, so that upgrading
+ * fluxo changes nothing there. With Isolated Projects on that plugin fails the build, and fluxo
+ * must say what to use instead; once this build passes, the plugin supports them and the warning
+ * has to go.
  */
 internal fun runKotlinXPluginsCase(row: Map<String, String>, tempDir: Path) {
     val own = buildWithKotlinXPlugins(row, tempDir, "own", listOf("jvmTest", "jsNodeTest"))
@@ -22,7 +26,51 @@ internal fun runKotlinXPluginsCase(row: Map<String, String>, tempDir: Path) {
     val external = "id(\"org.jetbrains.kotlinx.atomicfu\") version \"0.33.0\""
     val kept = buildWithKotlinXPlugins(row, tempDir, "external", listOf("jvmTest"), external)
     check("atomicfu plugin = org.jetbrains.kotlinx.atomicfu" in kept) { kept }
+    buildJvmModule(row, tempDir)
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) failIsolatedProjects(row, tempDir)
+}
+
+private fun buildJvmModule(row: Map<String, String>, tempDir: Path) {
+    val projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-jvm")
+    val output = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-kotlinx-plugins-jvm",
+        projectDir = projectDir,
+        tasks = listOf("test", "printRuntime"),
+    ) { dir ->
+        dir.resolve("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.jvm") version "${row.getValue("kgpVersion")}"
+                id("${pluginId()}") version "${pluginVersion()}"
+            }
+
+            fkcSetupKotlin(
+                config = {
+                    setupVerification = false
+                    setupCoroutines = false
+                    setupKotlinXAtomicfu = true
+                    setupKotlinXSerialization = true
+                },
+            )
+
+            dependencies {
+                implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+                testImplementation(kotlin("test"))
+            }
+
+            tasks.register("printRuntime") {
+                val runtime = configurations.runtimeClasspath.map { it.incoming.files }
+                doLast { println("runtime=" + runtime.get().map { it.name }) }
+            }
+            """.trimIndent(),
+        )
+        writeCounter(dir, main = "main", test = "test")
+    }.output
+    checkCounterTransformed(projectDir.resolve("build/classes/kotlin/main"), output)
+    val runtime = output.lineSequence().single { "runtime=" in it }
+    check("serialization-core" in runtime && "atomicfu" !in runtime) { runtime }
 }
 
 private fun failIsolatedProjects(row: Map<String, String>, tempDir: Path) {
@@ -111,18 +159,26 @@ private fun buildWithKotlinXPlugins(
             )
             """.trimIndent(),
         )
-        Files.createDirectories(dir.resolve("src/commonMain/kotlin"))
-            .resolve("Counter.kt").writeText(COUNTER_SOURCE)
-        Files.createDirectories(dir.resolve("src/commonTest/kotlin"))
-            .resolve("CounterTest.kt").writeText(COUNTER_TEST)
+        writeCounter(dir, main = "commonMain", test = "commonTest")
     }.output
-    val compiled = projectDir.resolve("build/classes/kotlin/jvm/main/compat/Counter.class")
-    val counter = String(Files.readAllBytes(compiled), Charsets.ISO_8859_1)
+    checkCounterTransformed(projectDir.resolve("build/classes/kotlin/jvm/main"), output)
+    return output
+}
+
+private fun writeCounter(projectDir: Path, main: String, test: String) {
+    Files.createDirectories(projectDir.resolve("src/$main/kotlin"))
+        .resolve("Counter.kt").writeText(COUNTER_SOURCE)
+    Files.createDirectories(projectDir.resolve("src/$test/kotlin"))
+        .resolve("CounterTest.kt").writeText(COUNTER_TEST)
+}
+
+private fun checkCounterTransformed(classesDir: Path, output: String) {
+    val compiled = Files.readAllBytes(classesDir.resolve("compat/Counter.class"))
+    val counter = String(compiled, Charsets.ISO_8859_1)
     // The library's own class names stay in the Kotlin metadata, so their absence proves nothing.
     check("AtomicIntegerFieldUpdater" in counter) {
-        "$name: the atomicfu compiler plugin did not transform Counter\n$output"
+        "The atomicfu compiler plugin did not transform $classesDir\n$output"
     }
-    return output
 }
 
 private val COUNTER_SOURCE =

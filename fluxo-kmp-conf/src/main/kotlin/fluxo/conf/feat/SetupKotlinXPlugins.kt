@@ -46,7 +46,7 @@ internal fun KotlinProjectExtension.setupKotlinXPlugins(conf: FluxoConfiguration
  */
 private fun KotlinProjectExtension.setupAtomicfu(conf: FluxoConfigurationExtensionImpl) {
     val project = conf.project
-    // Both register the same compiler plugin, so they can't share a module.
+    // It already does the whole job, with the library version and properties the module chose.
     val isExternal = project.pluginManager.hasPlugin(KOTLINX_ATOMICFU_PLUGIN_ID)
     conf.ctx.logDecision(
         project = project,
