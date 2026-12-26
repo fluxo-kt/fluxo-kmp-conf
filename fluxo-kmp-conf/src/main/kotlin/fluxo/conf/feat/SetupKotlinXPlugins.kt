@@ -26,22 +26,7 @@ internal fun KotlinProjectExtension.setupKotlinXPlugins(conf: FluxoConfiguration
         project.applyKotlinPlugin(conf.ctx, SERIALIZATION_PLUGIN_ID, SERIALIZATION_CLASS).orThrow()
     }
     if (conf.setupKotlinXAtomicfu) setupAtomicfu(conf)
-
-    // Its Gradle plugin reads the root project, which only the root itself may do then, and
-    // Gradle's own message names no way out.
-    if (conf.separateAtomicfuFails()) {
-        project.pluginManager.withPlugin(KOTLINX_ATOMICFU_PLUGIN_ID) {
-            conf.ctx.buildEndReport.warnAggregated(KOTLINX_ATOMICFU_PLUGIN_ID, project.path) {
-                "$KOTLINX_ATOMICFU_PLUGIN_ID doesn't support Isolated Projects, so this build " +
-                    "fails in ${it.joinToString()}. Remove that plugin there and set " +
-                    "setupKotlinXAtomicfu = true: fluxo then uses the atomicfu plugin of Kotlin."
-            }
-        }
-    }
 }
-
-private fun FluxoConfigurationExtensionImpl.separateAtomicfuFails() =
-    ctx.build.isIsolatedProjects && project.path != ":"
 
 /**
  * Transforms atomicfu calls with the compiler plugin Kotlin ships, and adds the dependencies the
@@ -52,24 +37,18 @@ private fun KotlinProjectExtension.setupAtomicfu(conf: FluxoConfigurationExtensi
     val project = conf.project
     project.pluginManager.apply(KotlinAtomicfuPlugin::class.java)
     project.afterEvaluate {
-        val isSeparate = appliesSeparateAtomicfu()
+        if (appliesSeparateAtomicfu()) {
+            conf.warnAtomicfuOptionUnused()
+            return@afterEvaluate
+        }
         conf.ctx.logDecision(
             project = this,
             setting = "atomicfu plugin",
-            value = if (isSeparate) KOTLINX_ATOMICFU_PLUGIN_ID else "Kotlin's own",
-            reason = if (isSeparate) "the module applies it" else "Kotlin ships it",
-            howToChange = if (isSeparate) {
-                "remove it from the module to use Kotlin's own"
-            } else {
-                "apply $KOTLINX_ATOMICFU_PLUGIN_ID in the module to use that one"
-            },
+            value = "Kotlin's own",
+            reason = "Kotlin ships it",
+            howToChange = "apply $KOTLINX_ATOMICFU_PLUGIN_ID in the module to use that one",
         )
-        if (!isSeparate) {
-            addAtomicfuLibrary(conf)
-        } else if (!conf.separateAtomicfuFails()) {
-            // The option then does nothing. The Isolated Projects warning already says what to do.
-            conf.warnAtomicfuOptionUnused()
-        }
+        addAtomicfuLibrary(conf)
     }
 }
 

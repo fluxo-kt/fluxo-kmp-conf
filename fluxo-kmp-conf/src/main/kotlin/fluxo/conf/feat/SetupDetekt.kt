@@ -8,7 +8,6 @@ import dev.detekt.gradle.plugin.getSupportedKotlinVersion as getDetekt2CompilerV
 import fluxo.conf.DetektConfigTask
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.MergeDetektBaselinesTask
-import fluxo.conf.deps.areOwnPluginsKnown
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
 import fluxo.conf.impl.addAndLog
 import fluxo.conf.impl.android.AgpVersion
@@ -101,7 +100,6 @@ internal fun Project.setupDetekt(
 ) {
     val context = conf.ctx
     val detekt2 = usesDetekt2(conf)
-    if (!areOwnPluginsKnown()) hintOnOtherDetektInModule(context, detekt2)
     if (!testsDisabled) {
         val wantsCompilerPlugin = conf.enableDetektCompilerPlugin == true
         val asCompilerPlugin = wantsCompilerPlugin && !detekt2
@@ -344,24 +342,6 @@ private fun Project.usesDetekt2(conf: FluxoConfigurationExtensionImpl): Boolean 
         howToChange = "apply the other line's plugin id in the module's plugins block",
     )
     return detekt2
-}
-
-/**
- * A root script (`subprojects { fkcSetup*() }`) sets a module up before the module's own
- * `plugins {}` block runs, and both Detekt lines register the same names, so a module that then
- * applies the other line fails with only "Cannot add extension with name 'detekt'". Waiting for
- * that block is no way out: it would hide the `detekt` extension from the module's script.
- */
-private fun Project.hintOnOtherDetektInModule(ctx: FluxoKmpConfContext, detekt2: Boolean) {
-    val used = if (detekt2) "Detekt 2" else "Detekt 1"
-    for (id in if (detekt2) DETEKT1_IDS else DETEKT2_IDS) {
-        ctx.buildEndReport.hintOnPluginFailure(
-            id,
-            "The root build script sets the modules up before their own plugins {} blocks run, " +
-                "and gave them $used. Remove $id from the module that fails, or call " +
-                "fkcSetup*() in that module's own script instead of in the root's.",
-        )
-    }
 }
 
 /**

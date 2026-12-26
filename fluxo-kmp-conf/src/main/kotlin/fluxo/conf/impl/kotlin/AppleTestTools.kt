@@ -34,7 +34,7 @@ internal abstract class AppleTestTools : BuildService<BuildServiceParameters.Non
                 .waitFor() == 0
         }.getOrDefault(false)
         if (!ok) {
-            warnSkipped(noUsableXcodeWarning(installedXcodes()))
+            warnSkipped(noUsableXcodeWarning(newestInstalledXcode()))
         }
         ok
     }
@@ -66,10 +66,9 @@ internal abstract class AppleTestTools : BuildService<BuildServiceParameters.Non
     }
 
     /** Runs only when a test task is about to be skipped, so it is no configuration input. */
-    private fun installedXcodes(): List<File> = File("/Applications")
+    private fun newestInstalledXcode(): File? = File("/Applications")
         .listFiles { app -> app.name.startsWith("Xcode") && app.resolve(DEVELOPER_DIR).isDirectory }
-        .orEmpty()
-        .sortedBy { it.lastModified() }
+        ?.maxByOrNull { it.lastModified() }
 
     private fun warnSkipped(message: String) =
         Logging.getLogger("fluxo-kmp-conf").warn("w: $message")

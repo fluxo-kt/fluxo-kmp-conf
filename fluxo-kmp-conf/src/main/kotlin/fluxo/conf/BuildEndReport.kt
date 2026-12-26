@@ -74,17 +74,9 @@ internal class BuildEndReport(
      * silent otherwise: a hint explains one failure, so printing it on a passing build or an
      * unrelated failure would be noise.
      */
-    fun hintOnFailure(taskPath: String, hint: String) =
-        // Gradle names the failed task as "Execution failed for task ':lib:compileKotlin'."
-        hintOnFailureText("task '$taskPath'", hint)
-
-    /** The same for a build that fails while it applies [pluginId]. */
-    fun hintOnPluginFailure(pluginId: String, hint: String) =
-        hintOnFailureText("Failed to apply plugin '$pluginId'", hint)
-
-    private fun hintOnFailureText(text: String, hint: String) {
+    fun hintOnFailure(taskPath: String, hint: String) {
         register()
-        failureHints[text] = hint
+        failureHints[taskPath] = hint
     }
 
     private fun register() {
@@ -126,7 +118,7 @@ internal abstract class BuildEndReportAction : FlowAction<BuildEndReportAction.P
         @get:Input
         val decisions: ListProperty<String>
 
-        /** Part of the failure's message → hint, see [BuildEndReport.hintOnFailure]. */
+        /** Task path → hint, see [BuildEndReport.hintOnFailure]. */
         @get:Input
         val failureHints: MapProperty<String, String>
 
@@ -139,8 +131,9 @@ internal abstract class BuildEndReportAction : FlowAction<BuildEndReportAction.P
         val logger = Logging.getLogger(BuildEndReportAction::class.java)
         parameters.warnings.get().forEach(logger::warn)
         val failure = parameters.failure.get()
-        for ((text, hint) in parameters.failureHints.get()) {
-            if (text in failure) logger.warn(hint)
+        for ((path, hint) in parameters.failureHints.get()) {
+            // Gradle names the failed task as "Execution failed for task ':lib:compileKotlin'."
+            if ("task '$path'" in failure) logger.warn(hint)
         }
         if (parameters.explain.get()) {
             val lines = parameters.decisions.get()

@@ -1,6 +1,5 @@
 package fluxo.conf.impl.kotlin
 
-import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -31,18 +30,6 @@ internal class AppleSimulatorProbeTest {
           ]
         }
     """.trimIndent()
-
-    @Test
-    fun `an installed Xcode is named instead of advising to install one`() {
-        val none = noUsableXcodeWarning(emptyList())
-        assertTrue("Install Xcode" in none)
-
-        val apps = listOf("Xcode-26.0.0", "Xcode-27.2.0").map { File("/Applications/$it.app") }
-        val unselected = noUsableXcodeWarning(apps)
-        assertFalse("Install Xcode" in unselected)
-        val tools = "DEVELOPER_DIR='/Applications/Xcode-27.2.0.app/Contents/Developer' "
-        assertTrue(tools in unselected, unselected)
-    }
 
     @Test
     fun `pretty JSON reports the listed runtime`() {

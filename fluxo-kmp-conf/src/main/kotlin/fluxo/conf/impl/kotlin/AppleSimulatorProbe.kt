@@ -21,11 +21,10 @@ internal fun isSimulatorTestTask(taskName: String, targetName: String, targetId:
 internal const val DEVELOPER_DIR = "Contents/Developer"
 
 /**
- * Why Apple tests are skipped and what to do. An Xcode can be installed (oldest first in
- * [installed]) while the Command Line Tools are selected, and "install Xcode" is then wrong advice.
+ * Why Apple tests are skipped and what to do. [xcode] can be installed while the
+ * Command Line Tools are selected, and "install Xcode" is then wrong advice.
  */
-internal fun noUsableXcodeWarning(installed: List<File>): String {
-    val xcode = installed.lastOrNull()
+internal fun noUsableXcodeWarning(xcode: File?): String {
     val fix = when (xcode) {
         null -> "Install Xcode, or rely on a macOS CI runner for them."
 
