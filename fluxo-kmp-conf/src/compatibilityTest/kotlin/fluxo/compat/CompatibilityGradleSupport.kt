@@ -71,17 +71,16 @@ internal const val CONFIGURATION_CACHE_REUSED = "Reusing configuration cache."
  * only `jdkVersion` was dead metadata — let the defect pass dev CI (JDK 21) yet fail release
  * (JDK 23) on the same commit.
  */
-internal fun compatRunner(
+private fun compatRunner(
     row: Map<String, String>,
     projectDir: Path,
-    gradleUserHome: Path,
     arguments: List<String>,
     environment: Map<String, String> = emptyMap(),
 ): GradleRunner {
     pinInnerJdk(projectDir, row.compatJdkMajor())
     return GradleRunner.create()
         .withProjectDir(projectDir.toFile())
-        .withTestKitDir(gradleUserHome.toFile())
+        .withTestKitDir(compatGradleUserHome)
         .withGradleVersion(row.getValue("gradleVersion"))
         .withEnvironment(
             sanitizedEnvironment() + TRIPWIRE_ENVIRONMENT +
@@ -136,14 +135,12 @@ internal fun runConsumerCase(
     Files.createDirectories(projectDir)
     projectDir.resolve("settings.gradle.kts").writeText(markerSettingsScript(rootProjectName))
     writeProject(projectDir)
-    val gradleUserHome = compatGradleUserHome()
-    Files.createDirectories(gradleUserHome)
     val args = gradleArguments(tasks) + arguments
-    val runner = compatRunner(row, projectDir, gradleUserHome, args, environment)
+    val runner = compatRunner(row, projectDir, args, environment)
 
     val result = if (expectFailure.isEmpty()) {
         if (seedBaseline && CHECK_TASK in tasks) {
-            seedDependencyGuardBaseline(row, projectDir, gradleUserHome, arguments)
+            seedDependencyGuardBaseline(row, projectDir, arguments)
         }
         runner.build()
     } else {
@@ -170,7 +167,7 @@ internal fun runConsumerCase(
         UNSUPPORTED_COMPILER_FLAG + OPT_IN_MARKER_DIAGNOSTIC
     assertFalse(result.output.containsAny(noise), result.output)
     if (assertTasksSucceed) {
-        tasks.forEach { result.assertTaskSuccess(":$it") }
+        tasks.forEach(result::assertTaskSuccess)
     }
     return result
 }
@@ -192,18 +189,17 @@ internal fun BuildResult.assertInnerJdk(row: Map<String, String>) {
     }
 }
 
-internal fun seedDependencyGuardBaseline(
+private fun seedDependencyGuardBaseline(
     row: Map<String, String>,
     projectDir: Path,
-    gradleUserHome: Path,
-    extraArguments: List<String> = emptyList(),
+    extraArguments: List<String>,
 ) {
     val args = gradleArguments(listOf(DEPENDENCY_GUARD_BASELINE_TASK)) + extraArguments
-    val result = compatRunner(row, projectDir, gradleUserHome, args).build()
+    val result = compatRunner(row, projectDir, args).build()
     result.assertInnerJdk(row)
     result.assertNoOwnDeprecations()
     assertFalse(result.output.containsAny(FORBIDDEN_OUTPUT_SIGNATURES), result.output)
-    result.assertTaskSuccess(":$DEPENDENCY_GUARD_BASELINE_TASK")
+    result.assertTaskSuccess(DEPENDENCY_GUARD_BASELINE_TASK)
 }
 
 /**
@@ -239,8 +235,11 @@ internal fun Map<String, String>.isExecutionFixture(): Boolean =
 internal fun String.containsAny(needles: Iterable<String>): Boolean = needles.any { it in this }
 
 internal fun BuildResult.assertTaskSuccess(path: String) {
-    require(task(path)?.outcome == TaskOutcome.SUCCESS) {
-        output
+    // Gradle accepts both lib:test and :lib:test, but TestKit reports absolute paths.
+    val absolute = if (path.startsWith(':')) path else ":$path"
+    val outcome = task(absolute)?.outcome
+    require(outcome == TaskOutcome.SUCCESS) {
+        "Expected $absolute to succeed, got ${outcome ?: "no matching task"}.\n$output"
     }
 }
 

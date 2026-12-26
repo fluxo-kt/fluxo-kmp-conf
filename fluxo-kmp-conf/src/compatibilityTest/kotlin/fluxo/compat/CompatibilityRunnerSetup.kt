@@ -1,5 +1,6 @@
 package fluxo.compat
 
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.writeText
@@ -140,15 +141,15 @@ private val OWN_FRAME_PREFIXES = listOf("fluxo.", "Fkc", "Build_gradle", "Settin
  *
  * A fresh home per row re-downloaded the whole toolchain (about half a gigabyte per row) and
  * started a cold daemon each time, which was most of the suite's wall time, and the temp dirs
- * were never deleted. Sharing is safe: Gradle's caches are versioned and lock across processes,
- * and fixtures write nothing into the home. Reused daemons are what consumers run on too, so
- * state leaking between builds in one daemon is a real defect to surface, not test noise.
+ * were never deleted. The suite creates and locks this home before launching the test JVM.
+ * Gradle locks shared caches and each fixture has its own project. Consumers reuse daemons
+ * too, so state leaking between builds in one daemon is a real defect to surface.
  */
-internal fun compatGradleUserHome(): Path {
+internal val compatGradleUserHome: File by lazy {
     val dir = checkNotNull(System.getProperty("fluxo.compat.gradle.home")) {
         "fluxo.compat.gradle.home system property is missing"
     }
-    return Path.of(dir)
+    File(dir)
 }
 
 /**
