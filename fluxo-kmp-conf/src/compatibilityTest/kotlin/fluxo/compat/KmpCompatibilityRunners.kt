@@ -58,6 +58,7 @@ internal fun kmpConsumerCases(
         for (kgp in KGP_ABI_LINES) {
             add("kgp-abi-jvm-$kgp" to { runKgpAbiCase(row, tempDir, kgp, jvm = true) })
         }
+        add("bcv-klib-filter" to { runBcvKlibFilterCase(row, tempDir) })
         add("ts-api" to { runKmpTsApiChecksCase(row, tempDir, KGP_ABI_LINES.first()) })
     }
 }
@@ -246,6 +247,58 @@ private fun runKmpBareSetupCase(row: Map<String, String>, tempDir: Path) {
 }
 
 private const val BARE_SETUP_MARKER = "FLUXO_COMPAT_BARE_SETUP_TARGETS="
+
+/**
+ * BCV's one klib dump covers every non-JVM target. With `KMP_TARGETS` leaving one out,
+ * `klibApiCheck` compared a partial dump with the full one and always failed, so consumers excluded
+ * it by hand in each per-platform CI job. It must still run when only a JVM target is left out.
+ */
+private fun runBcvKlibFilterCase(row: Map<String, String>, tempDir: Path) {
+    for ((targets, enabled) in listOf("JVM" to false, "JS" to true)) {
+        val output = runConsumerCase(
+            row,
+            tempDir,
+            rootProjectName = "compat-kmp-bcv-klib",
+            projectDir = tempDir.resolve("${row.getValue("id")}-bcv-klib"),
+            tasks = listOf("help"),
+            arguments = listOf("-PKMP_TARGETS=$targets"),
+        ) {
+            it.resolve("build.gradle.kts").writeText(
+                """
+                plugins {
+                    id("org.jetbrains.kotlin.multiplatform") version "${row.getValue("kgpVersion")}"
+                    id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.2"
+                    id("${pluginId()}") version "${pluginVersion()}"
+                }
+
+                fkcSetupMultiplatform(
+                    config = {
+                        setupVerification = false
+                        enablePublication = false
+                        enableGradleDoctor = false
+                        setupCoroutines = false
+                        enableApiValidation = true
+                    },
+                    kmp = { jvm(); js() },
+                )
+
+                gradle.projectsEvaluated {
+                    for (name in listOf("klibApiCheck", "klibApiDump")) {
+                        println("$BCV_KLIB_MARKER" + name + "=" + tasks.getByName(name).enabled)
+                    }
+                }
+                """.trimIndent(),
+            )
+        }.output
+        for (task in listOf("klibApiCheck", "klibApiDump")) {
+            check("$BCV_KLIB_MARKER$task=$enabled" in output) {
+                "KMP_TARGETS=$targets: $task is not enabled=$enabled\n$output"
+            }
+        }
+    }
+}
+
+private const val BCV_KLIB_MARKER = "FLUXO_COMPAT_BCV_KLIB="
 
 /**
  * TypeScript ABI checks (fluxo-bcv-js) read the Kotlin plugin's JS DSL, so the plugin must load

@@ -89,7 +89,6 @@ private fun Project.setupKgpAbiValidation(
     isMultiplatform: Boolean,
 ) {
     val config = conf.apiValidationGetter
-    val ctx = conf.ctx
     val ignoredPackages = config?.ignoredPackages.orEmpty()
     val ignoredClasses = config?.ignoredClasses ?: setOf(DEFAULT_CONSTRUCTOR_MARKER_CLASS)
     val nonPublicMarkers = config?.nonPublicMarkers ?: setOf(JVM_SYNTHETIC_CLASS)
@@ -123,25 +122,7 @@ private fun Project.setupKgpAbiValidation(
         }
     }
 
-    // One check covers every target, so when KMP_TARGETS (or split targets) leaves out a target
-    // this module declares, it would compare a partial dump with the full one and fail, and an
-    // update would drop that target's ABI. Targets are all known once tasks are realised.
-    if (!isMultiplatform) return
-    val project = this
-    var logged = false
-    tasks.named { it == abi.check || it == abi.update }.configureEach {
-        if (!conf.kmpTargetFilteredOut) return@configureEach
-        enabled = false
-        if (logged) return@configureEach
-        logged = true
-        ctx.logDecision(
-            project = project,
-            setting = "ABI check and dump",
-            value = "skipped",
-            reason = "KMP_TARGETS leaves out a target of this module, and the dump covers all",
-            howToChange = "run without a target filter",
-        )
-    }
+    if (isMultiplatform) skipPartialAbiDump(conf, abi)
 }
 
 /**
@@ -159,9 +140,6 @@ private fun Project.enableKgpAbiValidation(
     exclude.byNames.addAll(excludedNames)
     exclude.annotatedWith.addAll(nonPublicMarkers)
 }
-
-/** The Kotlin Gradle plugin's ABI check and update task names. */
-private class AbiTasks(val check: String, val update: String)
 
 /** Registers `<prefix>Dump`/`<prefix>Check` unless something already owns the name. */
 private fun Project.registerAbiAliases(prefix: String, abi: AbiTasks) {

@@ -59,7 +59,7 @@ internal class ContainerHolder(
         var container = findByName<T>(targetName)
         if (container == null) {
             // Don't contruct the container for turned-off targets.
-            if (!code.isEnabled) conf.kmpTargetFilteredOut = true
+            if (!code.isEnabled) conf.kmpTargetsFilteredOut += code
             if (!code.isEnabled || !isAddable(targetName, code)) {
                 return
             }

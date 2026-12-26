@@ -20,6 +20,7 @@ import fluxo.conf.impl.kotlin.KotlinConfig
 import fluxo.conf.impl.uncheckedCast
 import fluxo.log.i
 import java.lang.System.currentTimeMillis
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -50,11 +51,10 @@ internal abstract class FluxoConfigurationExtensionImpl
     private var parentCache: FluxoConfigurationExtensionImpl? = null
 
     /**
-     * Set when `KMP_TARGETS` left out a target this module declares, so anything covering every
-     * target (the ABI dump) sees only part of the module. Read once configuration is over.
+     * Targets this module declares that `KMP_TARGETS` left out, so anything covering every target
+     * (the ABI dump) sees only part of the module. Read once configuration is over.
      */
-    @Volatile
-    var kmpTargetFilteredOut: Boolean = false
+    val kmpTargetsFilteredOut: MutableSet<KmpTargetCode> = ConcurrentHashMap.newKeySet()
 
     /**
      * Set when this module declares a JS or Wasm-JS target that is built. Known when the targets

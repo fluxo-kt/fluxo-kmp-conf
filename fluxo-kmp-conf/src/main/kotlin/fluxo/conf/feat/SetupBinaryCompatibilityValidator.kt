@@ -12,7 +12,6 @@ import fluxo.conf.impl.configureExtension
 import fluxo.conf.impl.namedCompat
 import fluxo.conf.impl.withType
 import fluxo.log.l
-import isSplitTargetsEnabled
 import java.nio.file.Files
 import kotlinx.validation.ApiValidationExtension
 import kotlinx.validation.ExperimentalBCVApi
@@ -74,7 +73,11 @@ private fun Project.setupKmpBinaryCompatibilityValidator(
     }
 
     setupBinaryCompatibilityValidatorTs(config, ctx, hasWebTarget = conf.kmpHasWebTarget)
-    if (!kgpEngine) setupKmpBcvTargetFilters(ctx)
+    if (!kgpEngine) {
+        setupKmpBcvTargetFilters(ctx)
+        val klib = AbiTasks(check = "klibApiCheck", update = "klibApiDump")
+        skipPartialAbiDump(conf, klib) { it !in KmpTargetCode.COMMON_JVM }
+    }
 }
 
 private fun Project.setupKmpBcvTargetFilters(ctx: FluxoKmpConfContext) {
@@ -88,20 +91,6 @@ private fun Project.setupKmpBcvTargetFilters(ctx: FluxoKmpConfContext) {
                     enabled = false
                     logger.l("API check $this disabled!")
                 }
-            }
-        }
-    }
-
-    // Under `-Dsplit_targets` the active KMP target set is a strict subset of the full one
-    // (CI sharding across runner OS). BCV's `klibApiCheck` validates the *union* baseline
-    // (`<module>.klib.api`) against the *built* targets and always fails on a shard. Disable
-    // it on target-restricted runs; the full-target lane (non-split CI step) still enforces
-    // it. `apiCheck` is a lifecycle umbrella — its disabled deps are skipped, no extra wiring.
-    if (isSplitTargetsEnabled()) {
-        tasks.named { it == "klibApiCheck" }.configureEach {
-            if (enabled) {
-                enabled = false
-                logger.l("$this disabled under -Dsplit_targets")
             }
         }
     }
