@@ -1,31 +1,67 @@
 import com.sun.management.OperatingSystemMXBean
 import java.lang.management.ManagementFactory
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption.CREATE
+import java.nio.file.StandardOpenOption.WRITE
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+
+// Gradle serializes tasks only within one build. Another daemon can otherwise
+// replace the init scripts and delete live fixtures. The service closes even on
+// test failure, when doLast deliberately leaves the failed projects for inspection.
+abstract class CompatibilityWorkspace : BuildService<BuildServiceParameters.None>, AutoCloseable {
+    @get:javax.inject.Inject
+    abstract val files: FileSystemOperations
+
+    private var channel: FileChannel? = null
+
+    fun acquire(home: File) {
+        home.mkdirs()
+        val lease = FileChannel.open(home.resolve("suite.lock").toPath(), CREATE, WRITE)
+        channel = lease
+        lease.lock()
+    }
+
+    override fun close() {
+        channel?.close()
+    }
+
+    fun fixtureSlots(workers: Int): Int {
+        // Each live fixture can start both Gradle and Kotlin daemons. Five GB is
+        // a sizing estimate, not a heap ceiling. Check after waiting for the lease.
+        val os = ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean
+        val budget = if (os.name == "Mac OS X") macHeadroom() else os.totalMemorySize
+        return minOf(workers, os.availableProcessors, (budget / (5L shl 30)).toInt()).coerceAtLeast(1)
+    }
+
+    private fun macHeadroom(): Long {
+        // The JVM counts free pages alone on this Mac. Include reclaimable files,
+        // but never add inactive pages again or spend the kernel's free target.
+        val probe = ProcessBuilder(
+            "/usr/sbin/sysctl", "-n", "hw.pagesize", "vm.page_free_count",
+            "vm.page_pageable_external_count", "vm.vm_page_free_target",
+            "kern.memorystatus_vm_pressure_level",
+        ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val values = probe.inputStream.bufferedReader().use { it.readLines() }.mapNotNull { it.toLongOrNull() }
+        if (probe.waitFor() != 0 || values.size != 5) return 0
+        val (pageSize, free, files, reserve, pressure) = values
+        return if (pressure > 1) 0 else (free + files - reserve) * pageSize
+    }
+}
 
 tasks.named<Test>("compatibilityTest") {
-    // Every fixture builds in its own row-keyed directory, so classes, methods and
-    // rows all run concurrently. Each running fixture is a Gradle daemon of up to
-    // 3 GB (`compatRunner`'s heap + Metaspace) plus its Kotlin daemon, so the pool
-    // is capped by memory (5 GB each) as well as CPUs: a 16 GB CI runner gets 3,
-    // never swapping. `max-pool-size` makes the cap hard; JUnit's default lets
-    // blocked threads be replaced, beyond `parallelism`.
-    val os = ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean
-    val parallelism = minOf(
-        Runtime.getRuntime().availableProcessors(),
-        (os.totalMemorySize / (5L shl 30)).toInt(),
-    ).coerceAtLeast(1)
+    val workspace = gradle.sharedServices.registerIfAbsent(
+        "fluxoCompatibilityWorkspace",
+        CompatibilityWorkspace::class.java,
+    ) {}
+    val workers = gradle.startParameter.maxWorkerCount
     systemProperty("junit.jupiter.execution.parallel.enabled", "true")
     systemProperty("junit.jupiter.execution.parallel.mode.default", "concurrent")
     systemProperty("junit.jupiter.execution.parallel.config.strategy", "fixed")
-    systemProperty(
-        "junit.jupiter.execution.parallel.config.fixed.parallelism",
-        parallelism,
-    )
-    systemProperty(
-        "junit.jupiter.execution.parallel.config.fixed.max-pool-size",
-        parallelism,
-    )
-    // Under `.gradle/` so it survives `clean`; see `compatGradleUserHome`.
-    val testKitHome = rootDir.resolve(".gradle/compat-testkit")
+    // Follow the user's Gradle volume, but keep fixture init scripts out of normal builds.
+    // Checkout cleanup used to discard the downloads along with generated projects.
+    val testKitHome = gradle.gradleUserHomeDir.resolve("fluxo-compat")
+    usesService(workspace)
     systemProperty("fluxo.compat.gradle.home", testKitHome.absolutePath)
     // Gradle's own cleanup bounds the caches and distributions of this home
     // (versions unused for 30 days go), but deletes daemon logs only under
@@ -104,8 +140,19 @@ tasks.named<Test>("compatibilityTest") {
     // JVM exits, which fails deletion on Windows. They live outside this module:
     // its Android Lint analysis read fixture sources under `build/` while the
     // suite was rewriting them, and failed `check` on a vanished file.
-    val projects = rootDir.resolve(".gradle/compat-projects")
+    val projects = testKitHome.resolve("projects")
     systemProperty("fluxo.compat.projects.dir", projects.absolutePath)
-    doFirst { projects.deleteRecursively() }
-    doLast { projects.deleteRecursively() }
+    // doFirst prepends, so acquire before either init script or the log cleanup runs.
+    doFirst {
+        val suite = workspace.get()
+        suite.acquire(testKitHome)
+        // A cached task graph cannot predict available RAM. Limit replacement
+        // threads too, since every fixture blocks on a separate Gradle build.
+        val slots = suite.fixtureSlots(workers)
+        val test = this as Test
+        test.systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", slots)
+        test.systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", slots)
+        suite.files.delete { delete(projects) }
+    }
+    doLast { workspace.get().files.delete { delete(projects) } }
 }

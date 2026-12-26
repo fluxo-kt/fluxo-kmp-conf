@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deletes the outputs every Gradle build here leaves behind: each `build/`, `.gradle/` and
-# `.kotlin/` directory git ignores (root, self/, plugin modules, checks/*). One full compat run
-# alone leaves gigabytes in `.gradle/compat-testkit`, and nothing else removes them.
+# `.kotlin/` directory git ignores (root, self/, plugin modules, checks/*). TestKit's reusable
+# home lives outside the checkout so ordinary cleanup does not force a cold build.
 #
 # Git decides what is generated: only IGNORED directories with exactly those names go. Tracked
 # files can't match, and an ignored folder such as the maintainer's `_/` is reported by git as one
