@@ -45,7 +45,7 @@ private fun buildModuleSetUpByRoot(row: Map<String, String>, tempDir: Path) {
         tempDir,
         rootProjectName = "compat-kotlinx-root",
         projectDir = projectDir,
-        tasks = listOf(":lib:jvmTest"),
+        tasks = listOf("lib:jvmTest"),
     ) { dir ->
         dir.resolve("settings.gradle.kts")
             .writeText(markerSettingsScript("compat-kotlinx-root") + "\ninclude(\":lib\")\n")
