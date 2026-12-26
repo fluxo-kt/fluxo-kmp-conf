@@ -10,6 +10,11 @@ Implement now, high priority. A done item leaves this list; `CHANGELOG.md` descr
   - [ ] Git pre-commit hooks (the `SetupSpotless.kt` TODO): fluxo-io carries its own `.githooks/pre-commit`
     (repo policy on the staged tree, blocking only findings the commit adds, Java found without `PATH`) and
     needs `core.hooksPath` set per clone, so other clones never run it. Ship hook installation as a feature.
+- [ ] **Keep the repaired signing key when it comes from `signingInMemoryKey`.** A key stored with escaped line
+  breaks signs when passed as `SIGNING_KEY`, but as `ORG_GRADLE_PROJECT_signingInMemoryKey` it fails with "Could not
+  read PGP secret key … armor header line exceeds 4096 bytes": `setupVanniktechPublication` configures the key that
+  `normalizeSigningKey()` repaired, then calls `signAllPublications()`, where Vanniktech reads the raw Gradle property
+  and overwrites it. Setting the extra property does not help. Test with a throwaway key in both forms under both names.
 
 Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ignores
 `META-INF/versions`, and proving it would need AGP/R8 tooling in this repo's tests.
