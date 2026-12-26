@@ -25,6 +25,9 @@ import org.gradle.testkit.runner.BuildResult
  * read would claim coverage that never ran.
  */
 internal fun tripwireArguments(projectDir: Path, row: Map<String, String>): List<String> {
+    val workers = checkNotNull(System.getProperty("fluxo.compat.workersPerBuild")) {
+        "Run :plugin:compatibilityTest so each nested Gradle build gets its share of --max-workers"
+    }
     val initScript = projectDir.resolve("fluxo-compat-tripwires.init.gradle.kts")
     val versionSetters = listOf("kotlinLangVersion", "kotlinApiVersion")
         .filter { row.getValue(it) != "-" }
@@ -77,6 +80,7 @@ internal fun tripwireArguments(projectDir: Path, row: Map<String, String>): List
         """.trimIndent(),
     )
     return listOf(
+        "--max-workers=$workers",
         "--warning-mode=all",
         "-Dorg.gradle.deprecation.trace=true",
         "--configuration-cache",

@@ -155,8 +155,11 @@ tasks.named<Test>("compatibilityTest") {
         suite.acquire(testKitHome)
         // A cached task graph cannot predict available RAM. Limit replacement
         // threads too, since every fixture blocks on a separate Gradle build.
-        val slots = suite.fixtureSlots(invocation.parameters.maxWorkerCount)
+        val workers = invocation.parameters.maxWorkerCount
+        val slots = suite.fixtureSlots(workers)
         val test = this as Test
+        // TestKit starts independent builds. Without a share each one takes the whole host.
+        test.systemProperty("fluxo.compat.workersPerBuild", workers / slots)
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", slots)
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", slots)
         suite.files.delete { delete(projects) }
