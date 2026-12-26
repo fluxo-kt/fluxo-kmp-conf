@@ -44,45 +44,44 @@ private fun FluxoConfigurationExtensionImpl.separateAtomicfuFails() =
     ctx.build.isIsolatedProjects && project.path != ":"
 
 /**
- * Turns on every transformation of Kotlin's atomicfu plugin, which are all off by default, and adds
- * the dependencies the separate plugin would, as Kotlin's adds none.
+ * Transforms atomicfu calls with the compiler plugin Kotlin ships, and adds the dependencies the
+ * separate plugin would. Which plugin a module brings itself is known only after its script: when
+ * the root script sets the module up, this runs before the module's own `plugins {}` block.
  */
 private fun KotlinProjectExtension.setupAtomicfu(conf: FluxoConfigurationExtensionImpl) {
     val project = conf.project
-    // It already does the whole job, with the library version and properties the module chose.
-    val isExternal = project.pluginManager.hasPlugin(KOTLINX_ATOMICFU_PLUGIN_ID)
-    conf.ctx.logDecision(
-        project = project,
-        setting = "atomicfu plugin",
-        value = if (isExternal) KOTLINX_ATOMICFU_PLUGIN_ID else KOTLIN_ATOMICFU_PLUGIN_ID,
-        reason = if (isExternal) "the module applies it" else "Kotlin ships it",
-        howToChange = if (isExternal) {
-            "remove it from the module to use Kotlin's own"
-        } else {
-            "apply $KOTLINX_ATOMICFU_PLUGIN_ID in the module to use that one"
-        },
-    )
-    if (isExternal) {
-        // The option then does nothing. The Isolated Projects warning already says what to do.
-        if (!conf.separateAtomicfuFails()) conf.warnAtomicfuOptionUnused()
-        return
+    project.pluginManager.apply(KotlinAtomicfuPlugin::class.java)
+    project.afterEvaluate {
+        val isSeparate = appliesSeparateAtomicfu()
+        conf.ctx.logDecision(
+            project = this,
+            setting = "atomicfu plugin",
+            value = if (isSeparate) KOTLINX_ATOMICFU_PLUGIN_ID else "Kotlin's own",
+            reason = if (isSeparate) "the module applies it" else "Kotlin ships it",
+            howToChange = if (isSeparate) {
+                "remove it from the module to use Kotlin's own"
+            } else {
+                "apply $KOTLINX_ATOMICFU_PLUGIN_ID in the module to use that one"
+            },
+        )
+        if (!isSeparate) {
+            addAtomicfuLibrary(conf)
+        } else if (!conf.separateAtomicfuFails()) {
+            // The option then does nothing. The Isolated Projects warning already says what to do.
+            conf.warnAtomicfuOptionUnused()
+        }
     }
+}
 
-    project.applyKotlinPlugin(conf.ctx, KOTLIN_ATOMICFU_PLUGIN_ID, KOTLIN_ATOMICFU_CLASS).orThrow()
-    // Reflection: the plugin can live in a class loader fluxo's own classes can't see.
-    val extension = project.extensions.getByName(KOTLIN_ATOMICFU_EXTENSION)
-    for (platform in arrayOf("Jvm", "Js", "Native")) {
-        extension.javaClass.getMethod("set${platform}IrTransformationEnabled", Boolean::class.java)
-            .invoke(extension, true)
-    }
-
+private fun KotlinProjectExtension.addAtomicfuLibrary(conf: FluxoConfigurationExtensionImpl) {
     val library = "$ATOMICFU_LIBRARY:${conf.atomicfuVersion()}"
     if (this is KotlinMultiplatformExtension) {
         addAtomicfuLibrary(library)
     } else {
         // The compiler replaces every use on JVM and Android, so consumers don't need the library.
-        project.dependencies.add("compileOnly", library)
-        project.dependencies.add("testImplementation", library)
+        val dependencies = conf.project.dependencies
+        dependencies.add("compileOnly", library)
+        dependencies.add("testImplementation", library)
     }
 }
 
@@ -142,16 +141,6 @@ internal fun Project.applyKotlinPlugin(
 
 private val KLIB_PLATFORMS =
     arrayOf(KotlinPlatformType.native, KotlinPlatformType.wasm, KotlinPlatformType.js)
-
-private const val KOTLINX_ATOMICFU_PLUGIN_ID = "org.jetbrains.kotlinx.atomicfu"
-
-private const val KOTLIN_ATOMICFU_PLUGIN_ID = "org.jetbrains.kotlin.plugin.atomicfu"
-
-/** @see org.jetbrains.kotlinx.atomicfu.gradle.AtomicfuKotlinGradleSubplugin */
-private const val KOTLIN_ATOMICFU_CLASS =
-    "org.jetbrains.kotlinx.atomicfu.gradle.AtomicfuKotlinGradleSubplugin"
-
-private const val KOTLIN_ATOMICFU_EXTENSION = "atomicfuCompilerPlugin"
 
 private const val ATOMICFU_LIBRARY = "org.jetbrains.kotlinx:atomicfu"
 

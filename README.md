@@ -132,7 +132,8 @@ Your own settings beat these defaults:
 - Every compiler default fluxo adds can be switched off per module or with `DISABLE_KOTLIN_DEFAULTS` (see [`FluxoConfigurationExtensionKotlinOptions`](fluxo-kmp-conf/src/main/kotlin/fluxo/conf/dsl/FluxoConfigurationExtensionKotlinOptions.kt)).
 
 Kotlin now ships the compiler plugins and checks that some KotlinX tools used to bring themselves.
-fluxo uses the ones in Kotlin, and a module that still applies the older plugin keeps working:
+fluxo uses the ones in Kotlin, and a module that still applies the older plugin keeps working
+(BCV also has to be declared in the root build script, `apply false` is enough):
 
 | Tool | Turn on with | Kotlin's own replaces |
 |---|---|---|

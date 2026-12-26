@@ -43,7 +43,7 @@ internal fun Project.setupKotlinAbiValidationIfUsable(
         value = if (bcvReason == null) "Kotlin Gradle plugin" else "BCV",
         reason = bcvReason ?: "Kotlin ${ctx.kotlinPluginVersion} ships its own",
         howToChange = if (bcvReason == null) {
-            "apply $KOTLINX_BCV_PLUGIN_ID in the module to keep BCV"
+            "apply $KOTLINX_BCV_PLUGIN_ID in the root build script to keep BCV"
         } else {
             "Kotlin 2.2+ uses the Kotlin Gradle plugin's engine"
         },

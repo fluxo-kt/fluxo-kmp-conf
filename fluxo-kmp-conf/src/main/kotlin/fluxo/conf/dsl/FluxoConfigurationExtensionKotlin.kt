@@ -52,15 +52,15 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
     public var setupKotlinXSerialization: Boolean
 
     /**
-     * Set up [AtomicFU](https://github.com/Kotlin/kotlinx-atomicfu) with the plugin Kotlin ships
-     * (`org.jetbrains.kotlin.plugin.atomicfu`): turns on its transformations for JVM, JS and
-     * Native, and adds the `org.jetbrains.kotlinx:atomicfu` library where each target needs it.
+     * Set up [AtomicFU](https://github.com/Kotlin/kotlinx-atomicfu) with the compiler plugin
+     * Kotlin ships: turns on its transformations for JVM, JS and Native, and adds the
+     * `org.jetbrains.kotlinx:atomicfu` library where each target needs it.
      *
      * It replaces the separate `org.jetbrains.kotlinx.atomicfu` plugin with its
      * `kotlinx.atomicfu.enable*IrTransformation` properties. A module that still applies that
      * plugin keeps using it, and the build ends with a warning that this option does nothing there.
-     * When the root script sets up a module (`subprojects { fkcSetup*() }`), don't also declare
-     * Kotlin's atomicfu plugin in that module: Gradle can't add its extension twice.
+     * Kotlin's own atomicfu plugin, if the module applies it, may stay: this option only adds
+     * the transformations left off there.
      *
      * The library version comes from `kotlinx-atomicfu` or `atomicfu` in your version catalog (a
      * library or a version), else from fluxo, which picks one the build's Kotlin can read.
@@ -151,7 +151,8 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
      * On Kotlin 2.2+ it runs on the Kotlin Gradle plugin's own engine, with no extra plugin.
      * Below that, or when the build applies the KotlinX BinaryCompatibilityValidator (BCV)
      * plugin itself, or a BCV-only klib setting is used, it runs on BCV, which must then be
-     * declared in the build. Both write the same dumps. `FLUXO_EXPLAIN=true` prints which one a
+     * declared in the root build script (`apply false` is enough if a module applies it). Both
+     * write the same dumps. `FLUXO_EXPLAIN=true` prints which one a
      * module uses.
      *
      * API dump is also used to generate R8/ProGuard keep rules!

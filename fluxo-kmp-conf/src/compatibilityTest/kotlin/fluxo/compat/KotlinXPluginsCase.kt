@@ -21,38 +21,45 @@ import kotlin.io.path.writeText
  */
 internal fun runKotlinXPluginsCase(row: Map<String, String>, tempDir: Path) {
     val own = buildWithKotlinXPlugins(row, tempDir, "own", listOf("jvmTest", "jsNodeTest"))
-    check("atomicfu plugin = org.jetbrains.kotlin.plugin.atomicfu" in own) { own }
+    check("atomicfu plugin = Kotlin's own" in own) { own }
 
-    val external = "id(\"org.jetbrains.kotlinx.atomicfu\") version \"0.33.0\""
-    val kept = buildWithKotlinXPlugins(row, tempDir, "external", listOf("jvmTest"), external)
+    val kept = buildWithKotlinXPlugins(row, tempDir, "external", listOf("jvmTest"), ATOMICFU)
     check("atomicfu plugin = org.jetbrains.kotlinx.atomicfu" in kept) { kept }
     check("setupKotlinXAtomicfu = true does nothing in :" in kept) { kept }
     check("setupKotlinXAtomicfu = true does nothing" !in own) { own }
     buildJvmModule(row, tempDir)
     if (row.kgpMinor() < NEWEST_TESTED_KOTLIN) return
-    buildModuleSetUpByRoot(row, tempDir)
+    buildModulesSetUpByRoot(row, tempDir)
+    failBcvHiddenFromFluxo(row, tempDir)
     failIsolatedProjects(row, tempDir)
 }
 
 /**
- * The root script sets up the module before the module's own `plugins {}` block runs. That block
- * must still work for a plugin fluxo applies too: looking its id up too early breaks it.
+ * The root script sets up each module before the module's own `plugins {}` block runs. That block
+ * must still work for every plugin whose job fluxo does: `own` declares the ones of Kotlin,
+ * `separate` and `bcv` the older ones, which must then do the job alone.
  */
-private fun buildModuleSetUpByRoot(row: Map<String, String>, tempDir: Path) {
+private fun buildModulesSetUpByRoot(row: Map<String, String>, tempDir: Path) {
     val projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-root")
-    runConsumerCase(
+    val output = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-kotlinx-root",
         projectDir = projectDir,
-        tasks = listOf("lib:jvmTest"),
+        tasks = listOf("own:jvmTest", "separate:jvmTest", "bcv:apiDump", "bcv:apiCheck"),
+        arguments = listOf("-PFLUXO_EXPLAIN=true"),
     ) { dir ->
-        dir.resolve("settings.gradle.kts")
-            .writeText(markerSettingsScript("compat-kotlinx-root") + "\ninclude(\":lib\")\n")
+        dir.resolve("settings.gradle.kts").writeText(
+            markerSettingsScript("compat-kotlinx-root") +
+                "\ninclude(\":own\", \":separate\", \":bcv\")\n",
+        )
+        dir.resolve("gradle.properties")
+            .writeText("kotlinx.atomicfu.enableJvmIrTransformation=true\n")
         dir.resolve("build.gradle.kts").writeText(
             """
             plugins {
                 id("org.jetbrains.kotlin.multiplatform") version "${row["kgpVersion"]}" apply false
+                $BCV_PLUGIN apply false
                 id("${pluginId()}") version "${pluginVersion()}"
             }
 
@@ -60,6 +67,7 @@ private fun buildModuleSetUpByRoot(row: Map<String, String>, tempDir: Path) {
                 fkcSetupMultiplatform(
                     config = {
                         setupVerification = false
+                        enableApiValidation = name == "bcv"
                         setupCoroutines = false
                         setupKotlinXAtomicfu = true
                         setupKotlinXSerialization = true
@@ -75,11 +83,66 @@ private fun buildModuleSetUpByRoot(row: Map<String, String>, tempDir: Path) {
             }
             """.trimIndent(),
         )
-        val lib = Files.createDirectories(dir.resolve("lib"))
-        lib.resolve("build.gradle.kts").writeText(
-            "plugins { kotlin(\"plugin.serialization\") version \"${row["kgpVersion"]}\" }\n",
+        val kotlin = row["kgpVersion"]
+        val own = "kotlin(\"plugin.serialization\") version \"$kotlin\"; " +
+            "kotlin(\"plugin.atomicfu\") version \"$kotlin\""
+        val declared = mapOf("own" to own, "separate" to ATOMICFU, "bcv" to BCV_PLUGIN)
+        for ((module, plugins) in declared) {
+            val lib = Files.createDirectories(dir.resolve(module))
+            lib.resolve("build.gradle.kts").writeText("plugins { $plugins }\n")
+            writeCounter(lib, main = "commonMain", test = "commonTest")
+        }
+    }.output
+    checkModulesSetUpByRoot(projectDir, output)
+}
+
+private fun checkModulesSetUpByRoot(projectDir: Path, output: String) {
+    for (module in listOf("own", "separate")) {
+        checkCounterTransformed(projectDir.resolve("$module/build/classes/kotlin/jvm/main"), output)
+    }
+    check("[:own] atomicfu plugin = Kotlin's own" in output) { output }
+    check("[:separate] atomicfu plugin = org.jetbrains.kotlinx.atomicfu" in output) { output }
+    check("setupKotlinXAtomicfu = true does nothing in :separate," in output) { output }
+    check("[:bcv] ABI validation engine = BCV" in output) { output }
+    check("class compat/Counter" in projectDir.resolve("bcv/api/bcv.api").readText()) { output }
+}
+
+/** fluxo can't use a BCV only the module has on its classpath, and must say where to add it. */
+private fun failBcvHiddenFromFluxo(row: Map<String, String>, tempDir: Path) {
+    runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-bcv-hidden",
+        projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-bcv-hidden"),
+        tasks = listOf("help"),
+        expectFailure = listOf(
+            "fluxo can't set up the API checks of ':lib'",
+            "to the `plugins {}` block of the root build script",
+        ),
+    ) { dir ->
+        dir.resolve("settings.gradle.kts")
+            .writeText(markerSettingsScript("compat-bcv-hidden") + "\ninclude(\":lib\")\n")
+        dir.resolve("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.multiplatform") version "${row["kgpVersion"]}" apply false
+                id("${pluginId()}") version "${pluginVersion()}"
+            }
+            """.trimIndent(),
         )
-        writeCounter(lib, main = "commonMain", test = "commonTest")
+        Files.createDirectories(dir.resolve("lib")).resolve("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.multiplatform")
+                $BCV_PLUGIN
+            }
+
+            fkcSetupMultiplatform(
+                config = { setupVerification = false; enableApiValidation = true },
+                kmp = { jvm() },
+            )
+            """.trimIndent(),
+        )
     }
 }
 
@@ -250,6 +313,11 @@ internal fun writeAtomicCounter(projectDir: Path) {
             """.trimIndent() + "\n",
         )
 }
+
+private const val ATOMICFU = "id(\"org.jetbrains.kotlinx.atomicfu\") version \"0.33.0\""
+
+private const val BCV_PLUGIN =
+    "id(\"org.jetbrains.kotlinx.binary-compatibility-validator\") version \"0.18.1\""
 
 private val COUNTER_SOURCE =
     """
