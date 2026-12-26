@@ -59,6 +59,8 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
      * It replaces the separate `org.jetbrains.kotlinx.atomicfu` plugin with its
      * `kotlinx.atomicfu.enable*IrTransformation` properties. A module that still applies that
      * plugin keeps using it, and the build ends with a warning that this option does nothing there.
+     * When the root script sets up a module (`subprojects { fkcSetup*() }`), don't also declare
+     * Kotlin's atomicfu plugin in that module: Gradle can't add its extension twice.
      *
      * The library version comes from `kotlinx-atomicfu` or `atomicfu` in your version catalog (a
      * library or a version), else from fluxo, which picks one the build's Kotlin can read.

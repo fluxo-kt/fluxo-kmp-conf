@@ -14,7 +14,6 @@ import getGradlePluginMarkerArtifactMavenCoordinates
 import java.util.regex.Pattern
 import org.gradle.api.Project
 import org.gradle.api.logging.Logger
-import org.gradle.api.plugins.UnknownPluginException
 
 internal fun FluxoKmpConfContext.loadAndApplyPluginIfNotApplied(
     id: String,
@@ -42,14 +41,13 @@ internal fun FluxoKmpConfContext.loadAndApplyPluginIfNotApplied(
     // own apply throws (e.g. Compose Multiplatform rejecting the consumer's Kotlin) is a real
     // failure: every call here is a feature the consumer turned on, and continuing without the
     // plugin turns a red build green with the feature missing.
-    try {
+    if (project.hasPluginOnClasspath(id)) {
         pluginManager.apply(id)
         logger.d("Plugin '$id' is applied dynamically by id in '${project.path}'")
         return ApplyPluginResult.TRUE
-    } catch (_: UnknownPluginException) {
-        if (onBuildClasspath) {
-            missingFromBuildClasspath(project, id, version)
-        }
+    }
+    if (onBuildClasspath) {
+        missingFromBuildClasspath(project, id, version)
     }
 
     // Get the plugin ID and version with all the fallbacks from version catalog.
@@ -89,6 +87,17 @@ internal fun FluxoKmpConfContext.loadAndApplyPluginIfNotApplied(
 
     return ApplyPluginResult(applied = true, pluginClass = pluginClass, id = id)
 }
+
+/**
+ * Whether `apply(id)` would find the plugin, asked without spoiling the id for the module.
+ *
+ * When the root script sets up a module (`subprojects { fkcSetup*() }`), this runs before the
+ * module's own `plugins {}` block. Gradle remembers every id it didn't find, so after a failed
+ * `apply(id)` here a module that declares that plugin fails with "does not provide a plugin with
+ * id". `getResource` is remembered the same way (`CachingClassLoader`); `getResources` isn't.
+ */
+internal fun Project.hasPluginOnClasspath(id: String): Boolean =
+    buildscript.classLoader.getResources("META-INF/gradle-plugins/$id.properties").hasMoreElements()
 
 @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth")
 private fun FluxoKmpConfContext.loadPluginArtifactAndGetClass(

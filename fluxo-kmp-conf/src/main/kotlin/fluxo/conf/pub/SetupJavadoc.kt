@@ -3,6 +3,7 @@ package fluxo.conf.pub
 import com.vanniktech.maven.publish.JavadocJar
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.data.BuildConstants
+import fluxo.conf.deps.hasPluginOnClasspath
 import fluxo.conf.deps.isConfigurationCacheActive
 import fluxo.conf.deps.loadAndApplyPluginIfNotApplied
 import fluxo.conf.deps.reportMissingFromBuildClasspath
@@ -102,9 +103,7 @@ internal fun vanniktechJavaDocOption(
  */
 private fun FluxoKmpConfContext.loadAndApplyDokkaIfNotApplied(project: Project): Boolean {
     val id = BuildConstants.DOKKA_PLUGIN_ID
-    val declared = project.buildscript.classLoader
-        .getResource("META-INF/gradle-plugins/$id.properties") != null
-    if (!declared && project.isConfigurationCacheActive()) {
+    if (!project.hasPluginOnClasspath(id) && project.isConfigurationCacheActive()) {
         project.reportMissingFromBuildClasspath(
             id,
             BuildConstants.DOKKA_PLUGIN_VERSION,

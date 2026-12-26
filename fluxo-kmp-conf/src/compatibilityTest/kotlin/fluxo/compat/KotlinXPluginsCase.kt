@@ -29,7 +29,58 @@ internal fun runKotlinXPluginsCase(row: Map<String, String>, tempDir: Path) {
     check("setupKotlinXAtomicfu = true does nothing in :" in kept) { kept }
     check("setupKotlinXAtomicfu = true does nothing" !in own) { own }
     buildJvmModule(row, tempDir)
-    if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) failIsolatedProjects(row, tempDir)
+    if (row.kgpMinor() < NEWEST_TESTED_KOTLIN) return
+    buildModuleSetUpByRoot(row, tempDir)
+    failIsolatedProjects(row, tempDir)
+}
+
+/**
+ * The root script sets up the module before the module's own `plugins {}` block runs. That block
+ * must still work for a plugin fluxo applies too: looking its id up too early breaks it.
+ */
+private fun buildModuleSetUpByRoot(row: Map<String, String>, tempDir: Path) {
+    val projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-root")
+    runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-kotlinx-root",
+        projectDir = projectDir,
+        tasks = listOf(":lib:jvmTest"),
+    ) { dir ->
+        dir.resolve("settings.gradle.kts")
+            .writeText(markerSettingsScript("compat-kotlinx-root") + "\ninclude(\":lib\")\n")
+        dir.resolve("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.multiplatform") version "${row["kgpVersion"]}" apply false
+                id("${pluginId()}") version "${pluginVersion()}"
+            }
+
+            subprojects {
+                fkcSetupMultiplatform(
+                    config = {
+                        setupVerification = false
+                        setupCoroutines = false
+                        setupKotlinXAtomicfu = true
+                        setupKotlinXSerialization = true
+                    },
+                    kmp = { jvm() },
+                    kotlin = {
+                        sourceSets.commonMain.dependencies {
+                            implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+                        }
+                        sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
+                    },
+                )
+            }
+            """.trimIndent(),
+        )
+        val lib = Files.createDirectories(dir.resolve("lib"))
+        lib.resolve("build.gradle.kts").writeText(
+            "plugins { kotlin(\"plugin.serialization\") version \"${row["kgpVersion"]}\" }\n",
+        )
+        writeCounter(lib, main = "commonMain", test = "commonTest")
+    }
 }
 
 private fun buildJvmModule(row: Map<String, String>, tempDir: Path) {
