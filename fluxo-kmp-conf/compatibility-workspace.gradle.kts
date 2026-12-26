@@ -70,37 +70,77 @@ tasks.named<Test>("compatibilityTest") {
     val testKitHome = gradle.gradleUserHomeDir.resolve("fluxo-compat")
     usesService(workspace)
     systemProperty("fluxo.compat.gradle.home", testKitHome.absolutePath)
-    // Gradle's own cleanup bounds the caches and distributions of this home
-    // (versions unused for 30 days go), but deletes daemon logs only under
-    // `daemon/`: TestKit daemons log to `test-kit-daemon/` and leave worker
-    // classpath files in `.tmp/`, which grow with every run. No fixture
-    // daemon outlives the test JVM, so a day's files are enough for debugging.
-    // Only those two kinds: `.tmp/.cache` is the Kotlin compiler's klib
-    // expansion cache, which a partial delete would corrupt.
-    // Each plugin rebuild makes new artifact-transform keys in this home, so with
-    // Gradle's default retention (7 days for created resources) it grew by tens
-    // of GB in days. Fixtures need only what the current plugin build uses.
-    // Downloads (default 30 days) shrink to a week: a matrix bump strands the
-    // previous toolchain's artifacts, and a re-download costs one run.
+    // Fixture projects run to hundreds of MB per run. A failed run keeps its own
+    // for debugging; a green run, and the next run's start, delete them. They are
+    // deleted here, not by JUnit: TestKit daemons hold files in them until the test
+    // JVM exits, which fails deletion on Windows. They live outside this module:
+    // its Android Lint analysis read fixture sources under `build/` while the
+    // suite was rewriting them, and failed `check` on a vanished file.
+    val projects = testKitHome.resolve("projects")
+    systemProperty("fluxo.compat.projects.dir", projects.absolutePath)
     doFirst {
-        testKitHome.resolve("init.d").apply { mkdirs() }
-            .resolve("cache-retention.gradle").writeText(
-                """
-                beforeSettings { settings ->
-                    settings.caches {
-                        createdResources.removeUnusedEntriesAfterDays = 1
-                        downloadedResources.removeUnusedEntriesAfterDays = 7
-                    }
+        val suite = workspace.get()
+        suite.acquire(testKitHome)
+        // A cached task graph cannot predict available RAM. Limit replacement
+        // threads too, since every fixture blocks on a separate Gradle build.
+        val workers = invocation.parameters.maxWorkerCount
+        val slots = suite.fixtureSlots(workers)
+        val test = this as Test
+        // TestKit starts independent builds. Without a share each one takes the whole host.
+        test.systemProperty("fluxo.compat.workersPerBuild", workers / slots)
+        test.systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", slots)
+        test.systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", slots)
+        suite.files.delete { delete(projects) }
+
+        // Gradle's own cleanup bounds the caches and distributions of this home
+        // (versions unused for 30 days go), but deletes daemon logs only under
+        // `daemon/`: TestKit daemons log to `test-kit-daemon/` and leave worker
+        // classpath files in `.tmp/`, which grow with every run. No fixture
+        // daemon outlives the test JVM, so a day's files are enough for debugging.
+        // Only those two kinds: `.tmp/.cache` is the Kotlin compiler's klib
+        // expansion cache, which a partial delete would corrupt.
+        val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        val logs = testKitHome.resolve("test-kit-daemon").listFiles().orEmpty()
+            .flatMap { it.listFiles().orEmpty().asList() }
+            .filter { it.name.startsWith("daemon-") && it.name.endsWith(".log") }
+        val workerClasspaths = testKitHome.resolve(".tmp").listFiles().orEmpty()
+            .filter { it.name.startsWith("gradle-worker-classpath") }
+        (logs + workerClasspaths)
+            .filter { it.isFile && it.lastModified() < cutoff }
+            .forEach { it.delete() }
+
+        // Different checkouts can share this home. Repair stale scripts without
+        // invalidating unchanged files on every suite.
+        val initDir = testKitHome.resolve("init.d").apply { mkdirs() }
+        fun installScript(name: String, script: String) {
+            val file = initDir.resolve(name)
+            if (!file.isFile || file.readText() != script) file.writeText(script)
+        }
+
+        // Each plugin rebuild makes new artifact-transform keys in this home, so with
+        // Gradle's default retention (7 days for created resources) it grew by tens
+        // of GB in days. Fixtures need only what the current plugin build uses.
+        // Downloads (default 30 days) shrink to a week: a matrix bump strands the
+        // previous toolchain's artifacts, and a re-download costs one run.
+        installScript(
+            "cache-retention.gradle",
+            """
+            beforeSettings { settings ->
+                settings.caches {
+                    createdResources.removeUnusedEntriesAfterDays = 1
+                    downloadedResources.removeUnusedEntriesAfterDays = 7
                 }
-                """.trimIndent(),
-            )
+            }
+            """.trimIndent(),
+        )
         // KGP unpacks its JS/Wasm tools (Node.js and others) into the shared
         // Gradle home, and Gradle hashes a task's outputs before it runs, so two
         // concurrent fixtures installing the same tool read files the other is
         // replacing. Each fixture gets its own folder; the downloads stay in
         // Gradle's locked shared cache. Matched by KGP's `EnvSpec` base class
         // (Kotlin 2.1+), so a new tool is covered without listing it.
-        testKitHome.resolve("init.d/kotlin-tools-per-fixture.gradle").writeText(
+        installScript(
+            "kotlin-tools-per-fixture.gradle",
             """
             class KotlinTools {
                 // Statically compiled: AGP's types are invisible to an init script,
@@ -129,40 +169,6 @@ tasks.named<Test>("compatibilityTest") {
             }
             """.trimIndent(),
         )
-    }
-    doFirst {
-        val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-        val logs = testKitHome.resolve("test-kit-daemon").listFiles().orEmpty()
-            .flatMap { it.listFiles().orEmpty().asList() }
-            .filter { it.name.startsWith("daemon-") && it.name.endsWith(".log") }
-        val workerClasspaths = testKitHome.resolve(".tmp").listFiles().orEmpty()
-            .filter { it.name.startsWith("gradle-worker-classpath") }
-        (logs + workerClasspaths)
-            .filter { it.isFile && it.lastModified() < cutoff }
-            .forEach { it.delete() }
-    }
-    // Fixture projects run to hundreds of MB per run. A failed run keeps its own
-    // for debugging; a green run, and the next run's start, delete them. They are
-    // deleted here, not by JUnit: TestKit daemons hold files in them until the test
-    // JVM exits, which fails deletion on Windows. They live outside this module:
-    // its Android Lint analysis read fixture sources under `build/` while the
-    // suite was rewriting them, and failed `check` on a vanished file.
-    val projects = testKitHome.resolve("projects")
-    systemProperty("fluxo.compat.projects.dir", projects.absolutePath)
-    // doFirst prepends, so acquire before either init script or the log cleanup runs.
-    doFirst {
-        val suite = workspace.get()
-        suite.acquire(testKitHome)
-        // A cached task graph cannot predict available RAM. Limit replacement
-        // threads too, since every fixture blocks on a separate Gradle build.
-        val workers = invocation.parameters.maxWorkerCount
-        val slots = suite.fixtureSlots(workers)
-        val test = this as Test
-        // TestKit starts independent builds. Without a share each one takes the whole host.
-        test.systemProperty("fluxo.compat.workersPerBuild", workers / slots)
-        test.systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", slots)
-        test.systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", slots)
-        suite.files.delete { delete(projects) }
     }
     doLast { workspace.get().files.delete { delete(projects) } }
 }
