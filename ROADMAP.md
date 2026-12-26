@@ -17,7 +17,7 @@ Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ign
 ### Research (not scheduled)
 
 - [ ] **Duplicated code in what consumers ship: measure it per level, then decide what fluxo removes by
-  default.** Consumers (Reedy Android, the fluxo libraries, JVM apps) get whatever duplication survives
+  default.** Consumers (Android apps, the fluxo libraries, JVM apps) get whatever duplication survives
   fluxo's pipeline (`fluxo/shrink/*`, `ArtifactProcessingChain`, dependency-guard), and nobody has
   measured how much of a shipped jar, AAR, dex or APK that is. Levels that need separate instruments:
   dependency graph (the same class from two jars or two versions; a shaded copy), bytecode (identical
@@ -36,7 +36,7 @@ Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ign
   classpath carries the same class twice (first principle: warn on what the plugin can see); (c) R8/ProGuard
   options fluxo could default for library and app modules once (a) shows the share; (d) source-level fixes
   stay with each consumer. Proves a variant: shrunk artifact size and method count before/after, consumer
-  tests green, startup unchanged. Closes when (a) has numbers for at least Reedy Android and one library. Levels, tools and their limits: Vault `06-topics/programming/Each build level removes only the duplicate code it can prove equivalent.md`.
+  tests green, startup unchanged. Closes when (a) has numbers for at least one shipped Android app and one library. Levels, tools and their limits: Vault `06-topics/programming/Each build level removes only the duplicate code it can prove equivalent.md`.
 
 - [ ] **Give Detekt's ktlint rules the line length from `.editorconfig`.** They ignore that file and assume 120 columns, so with `max_line_length = 100` a rule such as `FunctionSignature` asks to join signatures that then exceed the limit. This repo and fluxo-bcv-js each repeat the value per rule (`maxLineLength`) in `detekt.yml`. fluxo could read it once and pass it in the config layer it already puts before the consumer's own files, so a consumer's value still wins. Until then the per-rule setting works.
 
