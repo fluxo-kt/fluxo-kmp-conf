@@ -266,6 +266,12 @@ internal interface FluxoConfigurationExtensionKotlinImpl :
         set(value) = setupKotlinXSerializationProp.set(value)
 
     @get:Input
+    val setupKotlinXAtomicfuProp: Property<Boolean>
+    override var setupKotlinXAtomicfu: Boolean
+        get() = setupKotlinXAtomicfuProp.orNull ?: parent?.setupKotlinXAtomicfu ?: false
+        set(value) = setupKotlinXAtomicfuProp.set(value)
+
+    @get:Input
     val backgroundNativeTestsProp: Property<Boolean>
     override var backgroundNativeTests: Boolean
         get() = backgroundNativeTestsProp.orNull ?: parent?.backgroundNativeTests ?: false

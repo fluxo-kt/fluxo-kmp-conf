@@ -30,30 +30,9 @@ Keep live `Project` and task objects out of `FluxoBuild`. The finished `fluxoCon
 | a flag set only in a parent module's `gradle.properties` | its children no longer see it | set it in the root `gradle.properties` |
 | Kotlin/JS or Wasm in a build with several modules | fails on Kotlin 2.5.0 | Kotlin 2.5.20-Beta1 or newer, the `org.jetbrains.kotlin.ecosystem` settings plugin and `kotlin.npmIsolatedProjectsSupport=Preview` ([KT-80311](https://youtrack.jetbrains.com/issue/KT-80311)) |
 | Gradle Doctor (`enableGradleDoctor`, off by default) | the plugin reaches into other projects | leave it off |
-| the atomicfu Gradle plugin (`org.jetbrains.kotlinx.atomicfu`, seen on 0.33.0) | it reads the root project from every module ([atomicfu #459](https://github.com/Kotlin/kotlinx-atomicfu/issues/459)) | use the plugin Kotlin ships instead, see below |
+| the atomicfu Gradle plugin (`org.jetbrains.kotlinx.atomicfu`, seen on 0.33.0) | it reads the root project from every module ([atomicfu #459](https://github.com/Kotlin/kotlinx-atomicfu/issues/459)) | remove it and set `setupKotlinXAtomicfu = true`, which uses the plugin Kotlin ships |
 | `allprojects {}` or `subprojects {}` in the root script, or `rootProject.file(…)` in a module | the script itself reaches into other projects | move the block into each module; `rootDir` or `isolated.rootProject.projectDirectory` for paths |
 | the `taskTree` task | the same, in its plugin | Gradle's own `--task-graph` |
-
-## Atomicfu: use the plugin Kotlin ships
-
-Kotlin publishes its own atomicfu plugin with every version, and it touches only its own project. On the JVM it gives the same classes as the external one: two libraries built both ways had equal class counts, rewritten atomics and passing tests under Isolated Projects. It adds no dependencies, so the module declares them:
-
-```kotlin
-plugins { id("org.jetbrains.kotlin.plugin.atomicfu") version "<your Kotlin version>" }
-
-atomicfuCompilerPlugin {
-    isJvmIrTransformationEnabled = true
-    isJsIrTransformationEnabled = true
-    isNativeIrTransformationEnabled = true
-}
-
-kotlin.sourceSets {
-    commonMain.dependencies { compileOnly("org.jetbrains.kotlinx:atomicfu:<version>") }
-    commonTest.dependencies { implementation("org.jetbrains.kotlinx:atomicfu:<version>") }
-}
-```
-
-Only the JVM was built this way. The external plugin also adds, by its source, `atomicfu` as a real dependency for Native and Wasm, and `org.jetbrains.kotlin:kotlinx-atomicfu-runtime` for JS; declare those yourself and compare the published dependencies before switching a library that has such targets. The standard library's own atomics (`kotlin.concurrent.atomics`) need no plugin, but are still marked `@ExperimentalAtomicApi` in Kotlin 2.5.0.
 
 ## Checking a change
 

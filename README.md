@@ -145,6 +145,7 @@ fluxo uses these aliases if your `gradle/libs.versions.toml` defines them:
 | `androidx.compose.ui.tooling` | `[libraries]` | Excluded from `dependency-analysis` reports (debug-only dep). |
 | `square.leakcanary` | `[libraries]` | Excluded from `dependency-analysis` reports (debug-only dep). |
 | `square.plumber` | `[libraries]` | Excluded from `dependency-analysis` reports (debug-only dep). |
+| `kotlinx-atomicfu` or `atomicfu` | `[libraries]` or `[versions]` | The library version `setupKotlinXAtomicfu` adds. |
 | `pinned` | `[bundles]` | Versions every module's dependencies and build scripts must use (e.g. security fixes). The pin wins over newer requests too, so raise it when a dependency needs more. The root build classpath loads before any project plugin runs, so the settings plugin (`io.github.fluxo-kt.fluxo-kmp-conf.settings`) applies pins there, and only raises versions; without it, when a pinned module runs older there, the build ends with the `buildscript { … }` block to add. |
 
 

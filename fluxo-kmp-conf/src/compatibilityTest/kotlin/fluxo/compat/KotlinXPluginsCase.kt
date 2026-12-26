@@ -1,0 +1,158 @@
+package fluxo.compat
+
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+
+/**
+ * `setupKotlinXAtomicfu` and `setupKotlinXSerialization` use the compiler plugins Kotlin ships.
+ * Both do nothing visible when they fail: atomicfu then leaves its boxed classes in the jar, so
+ * the compiled class is read, and a missing serializer fails the test. JS checks the runtime
+ * library fluxo adds, which only linking and running needs.
+ *
+ * Another build applies the separate atomicfu plugin too, which must win: both register the same
+ * compiler plugin. With Isolated Projects on that plugin fails the build, and fluxo must say what
+ * to use instead; once this build passes, the plugin supports them and the warning has to go.
+ */
+internal fun runKotlinXPluginsCase(row: Map<String, String>, tempDir: Path) {
+    val own = buildWithKotlinXPlugins(row, tempDir, "own", listOf("jvmTest", "jsNodeTest"))
+    check("atomicfu plugin = org.jetbrains.kotlin.plugin.atomicfu" in own) { own }
+
+    val external = "id(\"org.jetbrains.kotlinx.atomicfu\") version \"0.33.0\""
+    val kept = buildWithKotlinXPlugins(row, tempDir, "external", listOf("jvmTest"), external)
+    check("atomicfu plugin = org.jetbrains.kotlinx.atomicfu" in kept) { kept }
+    if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) failIsolatedProjects(row, tempDir)
+}
+
+private fun failIsolatedProjects(row: Map<String, String>, tempDir: Path) {
+    runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-kotlinx-isolated",
+        projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-isolated"),
+        tasks = listOf("help"),
+        arguments = listOf("--isolated-projects"),
+        expectFailure = listOf(
+            "Plugin 'org.jetbrains.kotlinx.atomicfu': Project ':lib' cannot access",
+            "this build fails in :lib. Remove that plugin there and set setupKotlinXAtomicfu",
+        ),
+    ) { dir ->
+        dir.resolve("settings.gradle.kts")
+            .writeText(markerSettingsScript("compat-kotlinx-isolated") + "\ninclude(\":lib\")\n")
+        dir.resolve("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.multiplatform") version "${row["kgpVersion"]}" apply false
+                id("org.jetbrains.kotlinx.atomicfu") version "0.33.0" apply false
+                id("${pluginId()}") version "${pluginVersion()}"
+            }
+            """.trimIndent(),
+        )
+        Files.createDirectories(dir.resolve("lib")).resolve("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.multiplatform")
+                id("org.jetbrains.kotlinx.atomicfu")
+            }
+
+            fkcSetupMultiplatform(config = { setupVerification = false }, kmp = { jvm() })
+            """.trimIndent(),
+        )
+    }
+}
+
+private fun buildWithKotlinXPlugins(
+    row: Map<String, String>,
+    tempDir: Path,
+    name: String,
+    tasks: List<String>,
+    plugin: String = "",
+): String {
+    val projectDir = tempDir.resolve("${row.getValue("id")}-kotlinx-plugins-$name")
+    val js = if ("jsNodeTest" in tasks) "js { target { nodejs() } }" else ""
+    val output = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-kotlinx-plugins",
+        projectDir = projectDir,
+        tasks = tasks,
+        arguments = listOf("-PFLUXO_EXPLAIN=true"),
+    ) { dir ->
+        // Running JS tests downloads Node.js from a repository KGP adds to the project.
+        val settings = dir.resolve("settings.gradle.kts")
+        settings.writeText(settings.readText().replace("FAIL_ON_PROJECT_REPOS", "PREFER_PROJECT"))
+        dir.resolve("gradle.properties")
+            .writeText("kotlinx.atomicfu.enableJvmIrTransformation=true\n")
+        dir.resolve("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.multiplatform") version "${row.getValue("kgpVersion")}"
+                $plugin
+                id("${pluginId()}") version "${pluginVersion()}"
+            }
+
+            fkcSetupMultiplatform(
+                config = {
+                    setupVerification = false
+                    enablePublication = false
+                    enableGradleDoctor = false
+                    setupCoroutines = false
+                    setupKotlinXAtomicfu = true
+                    setupKotlinXSerialization = true
+                },
+                kmp = { jvm(); $js },
+                kotlin = {
+                    sourceSets.commonMain.dependencies {
+                        implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+                    }
+                    sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
+                },
+            )
+            """.trimIndent(),
+        )
+        Files.createDirectories(dir.resolve("src/commonMain/kotlin"))
+            .resolve("Counter.kt").writeText(COUNTER_SOURCE)
+        Files.createDirectories(dir.resolve("src/commonTest/kotlin"))
+            .resolve("CounterTest.kt").writeText(COUNTER_TEST)
+    }.output
+    val compiled = projectDir.resolve("build/classes/kotlin/jvm/main/compat/Counter.class")
+    val counter = String(Files.readAllBytes(compiled), Charsets.ISO_8859_1)
+    // The library's own class names stay in the Kotlin metadata, so their absence proves nothing.
+    check("AtomicIntegerFieldUpdater" in counter) {
+        "$name: the atomicfu compiler plugin did not transform Counter\n$output"
+    }
+    return output
+}
+
+private val COUNTER_SOURCE =
+    """
+    package compat
+
+    import kotlinx.atomicfu.atomic
+    import kotlinx.serialization.Serializable
+
+    class Counter {
+        private val count = atomic(0)
+        fun next(): Int = count.incrementAndGet()
+    }
+
+    @Serializable
+    class Named(val title: String)
+    """.trimIndent() + "\n"
+
+private val COUNTER_TEST =
+    """
+    package compat
+
+    import kotlin.test.Test
+    import kotlin.test.assertEquals
+
+    class CounterTest {
+        @Test
+        fun counts() = assertEquals(1, Counter().next())
+
+        @Test
+        fun serializes() = assertEquals(1, Named.serializer().descriptor.elementsCount)
+    }
+    """.trimIndent() + "\n"

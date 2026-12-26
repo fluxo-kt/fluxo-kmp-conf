@@ -23,6 +23,7 @@ import fluxo.conf.feat.checkTestJdkFits
 import fluxo.conf.feat.disableDetektTasks
 import fluxo.conf.feat.resolveCrossHostToolchainsWhenWritingMetadata
 import fluxo.conf.feat.setupBenchmarks
+import fluxo.conf.feat.setupKotlinXPlugins
 import fluxo.conf.feat.setupTestJdk
 import fluxo.conf.feat.setupVerification
 import fluxo.conf.impl.MAIN_SOURCE_SET_NAME
@@ -333,6 +334,7 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
         skipTestLinksNoRunUses()
     }
     project.setupBenchmarks(conf.ctx)
+    setupKotlinXPlugins(conf)
     project.resolveCrossHostToolchainsWhenWritingMetadata(conf.ctx)
 
     if (!conf.setupKotlin) {

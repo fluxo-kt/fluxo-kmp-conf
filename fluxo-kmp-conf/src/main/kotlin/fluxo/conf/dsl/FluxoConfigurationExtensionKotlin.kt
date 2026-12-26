@@ -41,12 +41,29 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
     public var setupCoroutines: Boolean?
 
     /**
-     * Set up basic [KotlinX serialization](https://github.com/Kotlin/kotlinx.serialization)
-     * dependencies.
+     * Set up [KotlinX serialization](https://github.com/Kotlin/kotlinx.serialization): applies
+     * Kotlin's own serialization plugin, and adds the `kotlinx-serialization-bom` of your version
+     * catalog when `setupDependencies` and `setupKnownBoms` are on.
      *
      * Inherited from the parent project if not set. Default value: `false`.
      */
     public var setupKotlinXSerialization: Boolean
+
+    /**
+     * Set up [AtomicFU](https://github.com/Kotlin/kotlinx-atomicfu) with the plugin Kotlin ships
+     * (`org.jetbrains.kotlin.plugin.atomicfu`): turns on its transformations for JVM, JS and
+     * Native, and adds the `org.jetbrains.kotlinx:atomicfu` library where each target needs it.
+     *
+     * It replaces the separate `org.jetbrains.kotlinx.atomicfu` plugin with its
+     * `kotlinx.atomicfu.enable*IrTransformation` properties. A module that still applies that
+     * plugin keeps using it.
+     *
+     * The library version comes from `kotlinx-atomicfu` or `atomicfu` in your version catalog (a
+     * library or a version), else from fluxo, which picks one the build's Kotlin can read.
+     *
+     * Inherited from the parent project if not set. Default value: `false`.
+     */
+    public var setupKotlinXAtomicfu: Boolean
 
     /**
      * Adds a second debug test binary and run (`<target>BackgroundTest`) to every Kotlin/Native

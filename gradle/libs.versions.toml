@@ -304,6 +304,10 @@ kotlin-compile-testing = { module = "dev.zacsweers.kctfork:core", version = "0.1
 # https://kotlinlang.slack.com/archives/C0KLZSCHF/p1729256644747559?thread_ts=1729151089.194689&cid=C0KLZSCHF
 kotlin-compiler-embeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }
 
+# Default library version of `setupKotlinXAtomicfu`; the build itself does not use it.
+# https://github.com/Kotlin/kotlinx-atomicfu/releases
+kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version = "0.33.0" }
+
 # Annotations for JVM-based languages
 # https://mvnrepository.com/artifact/org.jetbrains/annotations
 # https://repo1.maven.org/maven2/org/jetbrains/annotations/

@@ -1,8 +1,6 @@
 package fluxo.conf.feat
 
 import fluxo.conf.FluxoKmpConfContext
-import fluxo.conf.deps.loadAndApplyPluginIfNotApplied
-import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION_STRING
 import fluxo.conf.impl.kotlin.setupTargets
 import fluxo.log.logDecision
 import fluxo.log.w
@@ -60,15 +58,7 @@ private fun Project.setupKotlinxBenchmark(ctx: FluxoKmpConfContext) {
         if (runsHere && targets.findByName(name) == null) targets.register(name)
     }
 
-    val allOpenApplied = ctx.loadAndApplyPluginIfNotApplied(
-        id = ALL_OPEN_PLUGIN_ID,
-        className = ALL_OPEN_PLUGIN_CLASS,
-        // A Kotlin compiler plugin must match the consumer's Kotlin, as for sam-with-receiver.
-        version = KOTLIN_PLUGIN_VERSION_STRING,
-        project = this,
-        loadedWorksWithCache = true,
-    ).applied
-    if (allOpenApplied) {
+    if (applyKotlinPlugin(ctx, ALL_OPEN_PLUGIN_ID, ALL_OPEN_PLUGIN_CLASS).applied) {
         val allOpen = extensions.getByName(ALL_OPEN_EXTENSION)
         allOpen.javaClass.getMethod("annotation", String::class.java).invoke(allOpen, JMH_STATE)
     } else {
