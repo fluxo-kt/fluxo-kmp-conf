@@ -4,6 +4,9 @@ package fluxo.conf.pub
 
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import fluxo.conf.FluxoKmpConfContext
+import fluxo.conf.deps.areOwnPluginsKnown
+import fluxo.conf.deps.hiddenPluginMessage
+import fluxo.conf.deps.tryGetClassForName
 import fluxo.conf.dsl.FluxoPublicationConfig
 import fluxo.conf.dsl.container.impl.KmpTargetCode
 import fluxo.conf.dsl.impl.ConfigurationType
@@ -18,6 +21,7 @@ import fluxo.conf.impl.get
 import fluxo.conf.impl.getByName
 import fluxo.conf.impl.hasExtension
 import fluxo.conf.impl.kotlin.mppExt
+import fluxo.conf.impl.kotlin.mppExtOrNull
 import fluxo.conf.impl.namedCompat
 import fluxo.conf.impl.namedOrNull
 import fluxo.conf.impl.registerCompat
@@ -37,7 +41,6 @@ import org.gradle.api.Task
 import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Property
-import org.gradle.api.publish.PublicationContainer
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPom
 import org.gradle.api.publish.maven.MavenPublication
@@ -111,12 +114,73 @@ internal fun setupPublication(
     val isCalled = ctx.startTaskNames.any { name ->
         CALL_TASK_PREFIXES.any { prefix -> name.substringAfterLast(':').startsWith(prefix) }
     }
+
     // A publishing build must fail on a broken publication setup instead of publishing a
     // half-configured one; `check`/`verify` run on every CI build, so they only log it.
-    ctx.onProjectInSyncRun(forceIf = isCalled, rethrow = ctx.buildPublishes) {
-        setupGradleProjectPublication(conf.project, config, conf)
+    fun run(step: () -> Unit) {
+        ctx.onProjectInSyncRun(forceIf = isCalled, rethrow = ctx.buildPublishes) { step() }
+    }
+
+    val project = conf.project
+    run { ctx.requestAndroidLibraryComponents(conf) }
+    if (conf.useVanniktechPublish == false) {
+        run { ctx.setupGradleProjectPublication(project, config, conf) }
+    } else if (tryGetClassForName(VANNIKTECH_EXTENSION_CLASS) != null) {
+        project.oncePublishingPluginIsKnown(conf) {
+            run { ctx.setupGradleProjectPublication(project, config, conf) }
+        }
+    } else if (project.appliesVanniktechPublish()) {
+        run { throw GradleException(project.hiddenVanniktechMessage()) }
+    } else {
+        run { ctx.setupGradleProjectPublication(project, config, conf) }
+        // Applied after this setup, it creates the publication fluxo has already created.
+        project.pluginManager.withPlugin(VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID) {
+            project.logger.w(project.hiddenVanniktechMessage())
+        }
     }
 }
+
+/**
+ * Runs [setup] once, when it is known whether the module applies Vanniktech's plugin: at once in
+ * the module's own script. In a module the root sets up, when the module applies that plugin, else
+ * after its script. What is read or refused before that is done here at once.
+ */
+private fun Project.oncePublishingPluginIsKnown(
+    conf: FluxoConfigurationExtensionImpl,
+    setup: () -> Unit,
+) {
+    if (areOwnPluginsKnown()) return setup()
+
+    // AGP refuses this plugin after the module's script has run, and both setups use it.
+    pluginManager.apply("maven-publish")
+    // Kotlin reads the variants right after the script.
+    if (conf.modeOrNull === ConfigurationType.KOTLIN_MULTIPLATFORM) publishAndroidVariants()
+
+    var isSetUp = false
+    fun setupOnce() {
+        if (!isSetUp) {
+            isSetUp = true
+            setup()
+        }
+    }
+    // A Gradle plugin module may still apply `com.gradle.plugin-publish`, which decides its setup.
+    if (conf.modeOrNull !== ConfigurationType.GRADLE_PLUGIN) {
+        // Not for the `.base` plugin: the full one applies it first and then configures it.
+        pluginManager.withPlugin(VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID) { setupOnce() }
+    }
+    afterEvaluate { setupOnce() }
+}
+
+internal fun Project.appliesVanniktechPublish() =
+    pluginManager.hasPlugin(VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID) ||
+        pluginManager.hasPlugin(VANNIKTECH_MAVEN_PUBLISH_BASE_PLUGIN_ID)
+
+private fun Project.hiddenVanniktechMessage() =
+    hiddenPluginMessage(VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID, job = "set up the publication")
+
+/** @see com.vanniktech.maven.publish.MavenPublishBaseExtension */
+private const val VANNIKTECH_EXTENSION_CLASS =
+    "com.vanniktech.maven.publish.MavenPublishBaseExtension"
 
 private fun FluxoKmpConfContext.setupGradleProjectPublication(
     p: Project,
@@ -136,8 +200,7 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
     // classpath), so without it the module gets fluxo's own maven-publish setup: a module that
     // publishes still gets its version, group, POM and plugin-marker metadata, and only
     // Vanniktech's extras (e.g. the Maven Central tasks) are missing.
-    val hasVanniktech = p.pluginManager.hasPlugin(VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID) ||
-        p.pluginManager.hasPlugin(VANNIKTECH_MAVEN_PUBLISH_BASE_PLUGIN_ID)
+    val hasVanniktech = p.appliesVanniktechPublish()
     if (conf.useVanniktechPublish != false && !hasVanniktech) {
         logDecision(
             p,
@@ -252,56 +315,20 @@ private fun FluxoKmpConfContext.setupPublicationMultiplatform(
     )
     setupPublicationRepositoryAndSigning(p, config, publishing)
 
+    p.publishAndroidVariants()
+}
+
+private fun Project.publishAndroidVariants() {
     // Kotlin 2.0+ removed the `kotlin { android() }` factory in favour of
     // `androidTarget()`; here we configure already-created Android targets
     // by type rather than navigating the (removed) name-keyed accessor.
-    p.mppExt.targets.withType(KotlinAndroidTarget::class.java).configureEach {
+    mppExt.targets.withType(KotlinAndroidTarget::class.java).configureEach {
         try {
             publishLibraryVariants = listOf(RELEASE, DEBUG)
         } catch (e: Throwable) {
-            p.logger.e("KotlinAndroidTarget.publishLibraryVariants error: $e", e)
+            logger.e("KotlinAndroidTarget.publishLibraryVariants error: $e", e)
         }
     }
-}
-
-private fun FluxoKmpConfContext.setupPublicationAndroidLibrary(
-    p: Project,
-    config: FluxoPublicationConfig,
-    useDokka: Boolean,
-) {
-    if (!isTargetEnabled(KmpTargetCode.ANDROID)) {
-        return
-    }
-
-    val publishing = p.applyMavenPublishPlugin(config)
-
-    val sourcePaths = p.kotlinExtension.sourceSets[MAIN_SOURCE_SET_NAME].kotlin
-    val sourceJarTask = p.registerSourceJarTask(sourcePaths)
-    val javadocTask = setupJavadocTask(p, config, useDokka = useDokka)
-
-    fun PublicationContainer.createMavenPublication(name: String, artifactIdSuffix: String) {
-        create<MavenPublication>(name) {
-            from(p.components[name])
-            artifact(sourceJarTask)
-            artifact(javadocTask)
-
-            val project = p.project
-            groupId = config.group
-            version = config.version
-            artifactId = "${project.name}$artifactIdSuffix"
-
-            setupPublicationPom(project, config)
-        }
-    }
-
-    p.afterEvaluate {
-        publishing.publications {
-            this.createMavenPublication(name = DEBUG, artifactIdSuffix = "-$DEBUG")
-            this.createMavenPublication(name = RELEASE, artifactIdSuffix = "")
-        }
-    }
-
-    setupPublicationRepositoryAndSigning(p, config, publishing)
 }
 
 private fun FluxoKmpConfContext.setupPublicationGradlePlugin(
@@ -389,7 +416,7 @@ private fun FluxoKmpConfContext.setupPublicationJava(p: Project, config: FluxoPu
 }
 
 
-private fun MavenPublication.setupPublicationPom(
+internal fun MavenPublication.setupPublicationPom(
     project: Project,
     config: FluxoPublicationConfig,
 ) = pom { setupPublicationPom(project, config) }
@@ -626,13 +653,7 @@ private fun FluxoKmpConfContext.setupPublicationExtension(
     publishing.publications.withType<MavenPublication> {
         val pName = name
 
-        config.projectName?.let { projectName ->
-            val aid = artifactId
-            if (aid.isNullOrBlank() || !aid.startsWith(projectName, ignoreCase = true)) {
-                p.logger.l("publication '$pName': artifactId replace ($aid -> $projectName)")
-                artifactId = projectName
-            }
-        }
+        config.projectName?.let { setArtifactId(p, projectName = it) }
 
         // Skip manual artifacts control for Gradle plugins
         val skipArtifacts = type === ConfigurationType.GRADLE_PLUGIN
@@ -650,6 +671,31 @@ private fun FluxoKmpConfContext.setupPublicationExtension(
     }
 }
 
+private fun MavenPublication.setArtifactId(p: Project, projectName: String) {
+    // A marker's id comes from the plugin's own id; Gradle resolves `plugins {}` lines by it.
+    if (name.endsWith(PLUGIN_MARKER_SUFFIX)) return
+
+    // Each target of a multiplatform module has its own publication, `<module>-jvm`: with one id
+    // for all, they overwrite each other. Kotlin writes the ids after the script, so rename then.
+    if (p.mppExtOrNull != null) {
+        p.afterEvaluate {
+            val id = artifactId
+            val isKotlins = id == p.name || id.startsWith(p.name + "-")
+            if (isKotlins) artifactId = projectName + id.removePrefix(p.name)
+        }
+        return
+    }
+
+    val id = artifactId
+    if (id.isNullOrBlank() || !id.startsWith(projectName, ignoreCase = true)) {
+        p.logger.l("publication '$name': artifactId replace ($id -> $projectName)")
+        artifactId = projectName
+    }
+}
+
+/** `java-gradle-plugin` names a plugin marker's publication `<plugin>PluginMarkerMaven`. */
+private const val PLUGIN_MARKER_SUFFIX = "PluginMarkerMaven"
+
 
 // TODO: Make configurable (+ sanitize/verify)
 private const val LOCAL_REPO_PATH = "_/local-repo"
@@ -662,7 +708,7 @@ internal const val PUBLISHING_EXT_NAME = "publishing"
 
 private const val GRADLE_PLUGIN_EXT_NAME = "gradlePlugin"
 
-private fun Project.applyMavenPublishPlugin(config: FluxoPublicationConfig): PublishingExtension {
+internal fun Project.applyMavenPublishPlugin(config: FluxoPublicationConfig): PublishingExtension {
     setProjectPublicationProps(config)
     pluginManager.apply("maven-publish")
     return extensions.getByName<PublishingExtension>(PUBLISHING_EXT_NAME)

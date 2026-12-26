@@ -48,6 +48,7 @@ internal fun kotlinJvmConsumerCases(
         add("kotlin-defaults-switch" to { runKotlinDefaultsSwitchCase(row, tempDir) })
         add("publication-setup-failure" to { runPublicationSetupFailureCase(row, tempDir) })
         add("duplicate-coordinates" to { runDuplicateCoordinatesCase(row, tempDir) })
+        add("set-up-by-root" to { runModuleSetUpByRootCase(row, tempDir) })
         add("local-snapshots" to { runLocalSnapshotRepositoryCase(row, tempDir) })
         add("sigstore-gate" to { runSigstoreGateCase(row, tempDir) })
         add("java-platform-publication" to { runJavaPlatformPublicationCase(row, tempDir) })

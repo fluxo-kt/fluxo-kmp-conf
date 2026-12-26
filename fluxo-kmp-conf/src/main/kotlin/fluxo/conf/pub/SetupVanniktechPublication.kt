@@ -81,9 +81,12 @@ internal fun MavenPublishBaseExtension.setupVanniktechPublication(
                 return
             }
             when {
-                mode == ConfigurationType.GRADLE_PLUGIN ||
-                    plugins.hasPlugin(GRADLE_PLUGIN_PUBLISH_PLUGIN_ID) ->
+                plugins.hasPlugin(GRADLE_PLUGIN_PUBLISH_PLUGIN_ID) ->
                     configure(GradlePublishPlugin())
+
+                // The module builds without plugin-publish too (`setupGradlePublishPlugin`).
+                mode == ConfigurationType.GRADLE_PLUGIN ->
+                    configure(GradlePlugin(vanniktechJavaDocOption(p, config, conf)))
 
                 mode == ConfigurationType.KOTLIN_JVM ||
                     plugins.hasPlugin(KOTLIN_JVM_PLUGIN_ID) ->
