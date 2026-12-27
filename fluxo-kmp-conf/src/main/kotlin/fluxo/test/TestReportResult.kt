@@ -1,6 +1,6 @@
 package fluxo.test
 
-import org.gradle.api.internal.tasks.testing.TestDescriptorInternal
+import fluxo.shrink.ShrinkerVerificationTestTask
 import org.gradle.api.tasks.testing.AbstractTestTask
 import org.gradle.api.tasks.testing.TestDescriptor
 import org.gradle.api.tasks.testing.TestResult
@@ -13,6 +13,8 @@ private constructor(
     val testSuite: String,
     val kmpTarget: String?,
     val name: String,
+    /** One API member checked in a shrunk jar: reported like a test, but nobody wrote it. */
+    val isApiCheck: Boolean,
 ) {
     companion object {
         fun from(
@@ -21,11 +23,6 @@ private constructor(
             result: TestResult,
             projectName: String,
         ): TestReportResult {
-            val descInternal = desc as? TestDescriptorInternal
-            if (descInternal?.isComposite == true) {
-                print("")
-            }
-
             val className = desc.className.let {
                 if (it.isNullOrBlank()) desc.name else it
             }
@@ -65,6 +62,7 @@ private constructor(
                 testSuite = testSuite,
                 kmpTarget = kmpTarget,
                 name = name,
+                isApiCheck = task is ShrinkerVerificationTestTask,
             )
         }
     }

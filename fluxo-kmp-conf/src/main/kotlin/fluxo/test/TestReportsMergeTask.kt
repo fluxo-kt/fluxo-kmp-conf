@@ -201,7 +201,7 @@ internal abstract class TestReportsMergeTask : DefaultTask() {
         val summary = "Overall tests result: $status" +
             " in ${TimeCategory.minus(Date(now), Date(now - totalTimeMillis))}" +
             "\n(" +
-            "$totalTests tests, " +
+            "$totalTests tests${apiChecksNote(testResults)}, " +
             "$totalSuccesses successes, " +
             "$totalFailures failures, " +
             "$totalSkipped skipped, " +
@@ -238,6 +238,12 @@ internal abstract class TestReportsMergeTask : DefaultTask() {
     private companion object {
         private const val VERBOSE_OUTPUT = false
     }
+}
+
+/** API checks can outnumber the real tests, so a bare total would overstate how much is tested. */
+private fun apiChecksNote(results: Array<TestReportResult>): String {
+    val checks = results.count { it.isApiCheck }
+    return if (checks > 0) " ($checks of them API checks of shrunk jars)" else ""
 }
 
 internal fun formatSummary(summary: String, fails: List<String> = emptyList()): String {
