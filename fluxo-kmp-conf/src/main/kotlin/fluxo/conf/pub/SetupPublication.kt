@@ -631,10 +631,13 @@ internal fun Project.validateSignedReleaseBeforeRemotePublish(config: FluxoPubli
 
 internal fun SigningExtension.configureInMemoryPgpKeys(config: FluxoPublicationConfig) {
     val signingKeyId = config.signingKeyId
+    // A key may have no password, but Gradle ignores a key given with a null one
+    // and then fails with "No configured signatory".
+    val password = config.signingPassword.orEmpty()
     if (signingKeyId.isNullOrBlank()) {
-        useInMemoryPgpKeys(config.signingKey, config.signingPassword)
+        useInMemoryPgpKeys(config.signingKey, password)
     } else {
-        useInMemoryPgpKeys(signingKeyId, config.signingKey, config.signingPassword)
+        useInMemoryPgpKeys(signingKeyId, config.signingKey, password)
     }
 }
 

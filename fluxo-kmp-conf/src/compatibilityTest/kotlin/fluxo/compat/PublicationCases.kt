@@ -272,9 +272,21 @@ internal fun runLocalSnapshotRepositoryCase(row: Map<String, String>, tempDir: P
 /**
  * CI secrets often hold the signing key with escaped line breaks. fluxo repairs such a key, but
  * Vanniktech reads the raw `signingInMemoryKey` property when it turns signing on, and the last
- * key set wins: with the raw one every release build fails after its tag is pushed.
+ * key set wins: with the raw one every release build fails after its tag is pushed. Gradle also
+ * drops a key whose password is null ("No configured signatory"), though a key may have none.
  */
-internal fun runEscapedSigningKeyCase(row: Map<String, String>, tempDir: Path) {
+internal fun runSigningKeyCase(row: Map<String, String>, tempDir: Path) {
+    for ((key, password) in listOf(ESCAPED_SIGNING_KEY to "compat", KEY_WITHOUT_PASSWORD to null)) {
+        signWithVanniktech(row, tempDir, key, password)
+    }
+}
+
+private fun signWithVanniktech(
+    row: Map<String, String>,
+    tempDir: Path,
+    key: String,
+    password: String?,
+) {
     runConsumerCase(
         row,
         tempDir,
@@ -282,10 +294,10 @@ internal fun runEscapedSigningKeyCase(row: Map<String, String>, tempDir: Path) {
         projectDir = tempDir.resolve(row.getValue("id") + "-signing-key"),
         tasks = listOf("signMavenPublication"),
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
-        environment = mapOf(
-            "ORG_GRADLE_PROJECT_signingInMemoryKey" to ESCAPED_SIGNING_KEY,
-            "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword" to "compat",
-        ),
+        environment = listOfNotNull(
+            "ORG_GRADLE_PROJECT_signingInMemoryKey" to key,
+            password?.let { "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword" to it },
+        ).toMap(),
     ) {
         it.resolve("build.gradle.kts").writeText(
             publicationBuildScript(row)
@@ -312,3 +324,18 @@ private val ESCAPED_SIGNING_KEY = listOf(
     "=xbk+",
     "-----END PGP PRIVATE KEY BLOCK-----",
 ).joinToString("\\n")
+
+/** Made for this test only, like the one above. */
+private val KEY_WITHOUT_PASSWORD = listOf(
+    "-----BEGIN PGP PRIVATE KEY BLOCK-----",
+    "",
+    "lFgEazFSNRYJKwYBBAHaRw8BAQdAyftelX30HvAKkD/Y3hkpbtD3YFSAva5WsOjo",
+    "iybYKdgAAP4oxCvOj2B/MLdSfVOs9nfGB4brb+kCtYCe+GGPPfHvbhJRtDZmbHV4",
+    "byBjb21wYXQgdGVzdCwgc2lnbnMgbm90aGluZyByZWFsIDxjb21wYXRAaW52YWxp",
+    "ZD6IrwQTFgoAVxYhBJGw2224tilXQS+4TMhmW3h2UR+0BQJrMVI1GxSAAAAAAAQA",
+    "Dm1hbnUyLDIuNSsxLjEyLDAsMwIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIX",
+    "gAAKCRDIZlt4dlEftHy3AQDMFhud+6cBdevVjE3hrO8Gv9t0X6FY/Ot13qfgSMko",
+    "LAEA9vTq4NfraDD0VhRmxX25MbOYw3MQQGrx77okDcSNfQA=",
+    "=yk3E",
+    "-----END PGP PRIVATE KEY BLOCK-----",
+).joinToString("\n")
