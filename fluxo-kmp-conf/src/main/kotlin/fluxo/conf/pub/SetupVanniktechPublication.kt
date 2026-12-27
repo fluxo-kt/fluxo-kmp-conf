@@ -118,13 +118,6 @@ internal fun MavenPublishBaseExtension.setupVanniktechPublication(
     if (getIfSigningEnabled(config)) {
         p.logger.l("setup publications signing configuration")
 
-        // Set Vanniktech's props first as a compatibility measure.
-        val extra = p.extensions.extraProperties
-        config.signingKey?.let { extra["signingInMemoryKey"] = it }
-        config.signingKeyId?.takeUnless(String::isBlank)
-            ?.let { extra["signingInMemoryKeyId"] = it }
-        config.signingPassword?.let { extra["signingInMemoryKeyPassword"] = it }
-
         // Before our own key setup: this sets the raw `signingInMemoryKey` property as the key,
         // and the last key set wins. Ours is repaired (`normalizeSigningKey`).
         signAllPublications()
