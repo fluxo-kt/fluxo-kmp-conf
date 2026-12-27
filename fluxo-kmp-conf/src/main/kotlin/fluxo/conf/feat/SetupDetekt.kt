@@ -395,7 +395,8 @@ private fun Project.setupDetekt1(
     val kc = conf.kotlinConfig
     val firstInBuild = conf.ctx::firstInBuild
     val (lang) = kc.langAndApiVersions(isTest = false)
-    val baselineTasks = tasks.withType<DetektCreateBaselineTask> {
+    val baselineTasks = tasks.withType<DetektCreateBaselineTask>()
+    baselineTasks.configureEach {
         s.applyConfigTo(this, config)
         excludeGeneratedSources()
         // FIXME: Use kotlin settings directly from the linked kotlin compilation task?
@@ -415,7 +416,8 @@ private fun Project.setupDetekt1(
 
     detekt1SharedKmpSourceSets()
 
-    val detektTasks = tasks.withType<Detekt> {
+    val detektTasks = tasks.withType<Detekt>()
+    detektTasks.configureEach {
         s.applyConfigTo(this, config)
         if (s.testsDisabled) {
             disableTask("tests are disabled")
@@ -515,7 +517,8 @@ private fun Project.setupDetekt2(
     // task, and its own compiler reads every stdlib fluxo supports; only versions newer than
     // that compiler are capped.
     capDetekt2KotlinVersions()
-    val baselineTasks = tasks.withType<Detekt2CreateBaselineTask> {
+    val baselineTasks = tasks.withType<Detekt2CreateBaselineTask>()
+    baselineTasks.configureEach {
         s.applyConfigTo(this, config)
         s.mergeBaselines?.let {
             baseline.set(s.intermediateBaseline(name))
@@ -535,11 +538,12 @@ private fun Project.setupDetekt2(
         "fluxoDetekt2AnalysisLock",
         Detekt2AnalysisLock::class.java,
     ) { maxParallelUsages.set(1) }
-    tasks.withType<Detekt2CreateBaselineTask> {
+    baselineTasks.configureEach {
         usesService(analysisLock)
         excludeGeneratedSources()
     }
-    val detektTasks = tasks.withType<Detekt2> {
+    val detektTasks = tasks.withType<Detekt2>()
+    detektTasks.configureEach {
         s.applyConfigTo(this, config)
         usesService(analysisLock)
         excludeGeneratedSources()
@@ -764,10 +768,10 @@ private fun Project.useCompileClasspathInAndroidDetekt2() {
             tasks.named(javaName, JavaCompile::class.java).flatMap { it.destinationDirectory },
         )
     }
-    tasks.withType<Detekt2> {
+    tasks.withType<Detekt2>().configureEach {
         compileClasspathOf(this, DETEKT_TASK_NAME)?.let { libraries.setFrom(it) }
     }
-    tasks.withType<Detekt2CreateBaselineTask> {
+    tasks.withType<Detekt2CreateBaselineTask>().configureEach {
         compileClasspathOf(this, DETEKT_BASELINE_TASK_NAME)?.let { classpath.setFrom(it) }
     }
 }

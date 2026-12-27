@@ -15,7 +15,8 @@ internal fun Project.setupValidatePluginTasks(conf: FluxoConfigurationExtensionI
     val disable = conf.ctx.testsDisabled || !conf.setupVerification
 
     // Task added by `java-gradle-plugin`.
-    val tasks = tasks.withType<ValidatePlugins> c@{
+    val validation = tasks.withType<ValidatePlugins>()
+    validation.configureEach c@{
         if (disable) {
             enabled = false
             return@c
@@ -27,7 +28,7 @@ internal fun Project.setupValidatePluginTasks(conf: FluxoConfigurationExtensionI
         enableStricterValidation.set(true)
     }
     if (!disable) {
-        addToCheckAndTestDependencies(tasks)
+        addToCheckAndTestDependencies(validation)
     }
 
     // TODO: Multiset configuration

@@ -42,7 +42,7 @@ internal fun KotlinProjectExtension.setupJvmCompatibility(project: Project, kc: 
                 targetCompatibility = v
             }
         }
-        // Global Java tasks configuration isn't applied (project.tasks.withType<JavaCompile>)
+        // Global Java tasks configuration isn't applied (project.tasks.withType<JavaCompile>())
         // as more fine-grained configuration is preferred.
     }
 

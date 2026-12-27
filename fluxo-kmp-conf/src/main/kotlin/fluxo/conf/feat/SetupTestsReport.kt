@@ -65,13 +65,13 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
             .configureEach(finalizedByReport)
 
         try {
-            tasks.withType(KotlinTestReport::class.java, finalizedByReport)
+            tasks.withType(KotlinTestReport::class.java).configureEach(finalizedByReport)
         } catch (e: Throwable) {
             logger.e("Failed to configure KotlinTestReport tasks: $e", e)
         }
 
         val projectName = name
-        tasks.withType<AbstractTestTask> configuration@{
+        tasks.withType<AbstractTestTask>().configureEach configuration@{
             if (!enabled || !isTestTaskAllowed(this)) {
                 disableTask()
                 return@configuration

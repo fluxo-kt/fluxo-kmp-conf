@@ -334,25 +334,39 @@ abstract class VerifyCompatibilityStaticTask : DefaultTask() {
             .map { "${it["patternId"]}\t${it["file"]}\t${it["contains"]}" }
             .toSet()
         val seen = HashSet<String>()
+        val readFlags = "read flags with `envOrPropFlag`/`envOrPropValue` (PropsAndEnv.kt)"
+        val runCommand = "run processes with `runCommand` (PropsAndEnv.kt)"
+        // Each pattern with what to write instead; the failure prints it to whoever trips it.
         val patterns = mapOf(
-            "rawSystemGetenv" to "System.getenv(",
-            "rawRuntimeExec" to "Runtime.getRuntime().exec",
-            "rawProcessBuilder" to "ProcessBuilder(",
-            "runtimeGetRuntime" to "Runtime.getRuntime()",
-            "taskGraphWhenReady" to "taskGraph.whenReady",
-            "resolvedConfiguration" to "resolvedConfiguration",
+            "rawSystemGetenv" to (Regex("""System\.getenv\(""") to readFlags),
+            "rawRuntimeExec" to (Regex("""Runtime\.getRuntime\(\)\.exec""") to runCommand),
+            "rawProcessBuilder" to (Regex("""ProcessBuilder\(""") to runCommand),
+            "runtimeGetRuntime" to (Regex("""Runtime\.getRuntime\(\)""") to runCommand),
+            "taskGraphWhenReady" to (Regex("""taskGraph\.whenReady""") to
+                "wire inputs with providers, so a configuration-cache hit behaves the same"),
+            "resolvedConfiguration" to (Regex("""resolvedConfiguration""") to
+                "resolve through `incoming` in a task input, never while configuring"),
+            // One such call makes every build of every consumer create and configure all matching
+            // tasks, even for `help`, and nothing fails. `val x = tasks.withType<T>()` is lazy.
+            "eagerTasks" to (
+                // Lazy is only `withType<T>()` or `withType(type)` with no action after it.
+                Regex("""\btasks\s*\.(withType(<[^>]+>(?!\(\)(?!\s*\{))|\([^,)]*(,|\)\s*(\w+@)?\{))|(all|each|forEach|create|getByName)\b)""") to
+                    "it creates every matching task in every build: use " +
+                    "`tasks.withType<T>().configureEach { }`, `tasks.named` or `tasks.register`"
+                ),
         )
         sourceFiles.files.forEach { file ->
             val relative = file.relativePath()
             file.readLines().forEachIndexed { index, line ->
-                patterns.forEach { (patternId, token) ->
-                    if (token !in line) return@forEach
+                patterns.forEach { (patternId, rule) ->
+                    val (pattern, instead) = rule
+                    if (!pattern.containsMatchIn(line)) return@forEach
                     val match = allowed.firstOrNull { entry ->
                         val parts = entry.split('\t')
                         parts.size == 3 && parts[0] == patternId &&
                             parts[1] == relative && parts[2] in line
                     }
-                    if (match == null) failures += "$relative:${index + 1}: unallowlisted $patternId"
+                    if (match == null) failures += "$relative:${index + 1}: $patternId: $instead"
                     else seen += match
                 }
             }

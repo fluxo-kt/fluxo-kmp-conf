@@ -152,13 +152,12 @@ internal fun Project.wireAndroidLintTaskGraph(
     configureAndroidLintTasks(conf, disableIgnoredVariants)
 
     if (variants.isNullOrEmpty()) {
-        tasks.withType<AndroidLintAnalysisTask> { reportLintVersion() }
+        tasks.withType<AndroidLintAnalysisTask>().configureEach { reportLintVersion() }
         return
     }
-    tasks.withType<AndroidLintTextOutputTask>(disableIgnoredVariants)
-    tasks.withType<AndroidLintAnalysisTask>(disableIgnoredVariants)
-    tasks.withType<LintModelWriterTask>(disableIgnoredVariants)
-    // tasks.withType<AndroidLintTask>(disableIgnoredVariants) // Already configured
+    tasks.withType<AndroidLintTextOutputTask>().configureEach(disableIgnoredVariants)
+    tasks.withType<AndroidLintAnalysisTask>().configureEach(disableIgnoredVariants)
+    tasks.withType<LintModelWriterTask>().configureEach(disableIgnoredVariants)
 }
 
 /**
@@ -208,25 +207,17 @@ private fun Project.configureAndroidLintTasks(
     conf: FluxoConfigurationExtensionImpl,
     disableIgnoredVariants: AndroidVariantTask.() -> Unit,
 ) {
-    // Registered here: Gradle allows no registration while it configures a Lint task.
-    val lintReports = conf.ctx.lintReports
-    tasks.withType<AndroidLintTask> {
-        disableIgnoredVariants()
+    tasks.withType<AndroidLintTask>().configureEach(disableIgnoredVariants)
 
-        val taskName = name
+    val reports = tasks.withType<AndroidLintTask>().matching { it.name.startsWith("lintReport") }
+    conf.ctx.lintReports?.configure {
         // A skipped variant's task is disabled above, but depending on it would still compile
         // that variant, so it stays out of the merge.
-        if (lintReports != null && enabled && taskName.startsWith("lintReport")) {
-            if (SHOW_DEBUG_LOGS) {
-                logger.v("Setup merging of sarif Lint reports for task $taskName")
-            }
-            val lintTask = this
-            val strict = conf.failOnLintIssues
-            lintReports.configure {
-                input.from(lintTask.sarifReportOutputFile)
-                if (strict) strictInput.from(lintTask.sarifReportOutputFile)
-                dependsOn(lintTask)
-            }
+        for (lintTask in reports) {
+            if (!lintTask.enabled) continue
+            input.from(lintTask.sarifReportOutputFile)
+            if (conf.failOnLintIssues) strictInput.from(lintTask.sarifReportOutputFile)
+            dependsOn(lintTask)
         }
     }
 }

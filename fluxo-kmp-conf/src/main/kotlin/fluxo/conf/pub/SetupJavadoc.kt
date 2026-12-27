@@ -63,7 +63,7 @@ internal fun vanniktechJavaDocOption(
     }
 
     return if (plainJavadocSupported) {
-        p.tasks.withType<Javadoc> {
+        p.tasks.withType<Javadoc>().configureEach {
             val options = options as StandardJavadocDocletOptions
 
             /** @see com.vanniktech.maven.publish.javaVersion */

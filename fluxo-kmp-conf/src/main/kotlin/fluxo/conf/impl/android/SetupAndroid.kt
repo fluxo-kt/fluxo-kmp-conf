@@ -314,8 +314,8 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
     if (ctx.testsDisabled) {
         val tasks = project.tasks
         val disableTask = getDisableTaskAction()
-        tasks.withType(AndroidLintTask::class.java, disableTask)
-        tasks.withType(AndroidLintTextOutputTask::class.java, disableTask)
+        tasks.withType(AndroidLintTask::class.java).configureEach(disableTask)
+        tasks.withType(AndroidLintTextOutputTask::class.java).configureEach(disableTask)
     }
 
     project.setupAndroidDependencies(

@@ -248,7 +248,7 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
     // https://github.com/JetBrains/kotlin/commit/68fdeaf
     if (conf.reproducibleArtifacts != false) {
         p.logger.l("reproducible artifacts set up")
-        p.tasks.withType<AbstractArchiveTask> {
+        p.tasks.withType<AbstractArchiveTask>().configureEach {
             isPreserveFileTimestamps = false
             isReproducibleFileOrder = true
             applyReproducibleArchivePermissions()
@@ -508,15 +508,13 @@ internal fun FluxoKmpConfContext.setupPublicationRepositoryAndSigning(
         tasks.withType<JarJvm>(),
         tasks.namedCompat { it.endsWith("Jar") },
     )
-    val signingTasks = when {
-        !isSigningEnabled -> null
-        else -> tasks.withType<Sign> {
-            // logger.v("setup signing task '$name' ('$path')")
-            jarTasks.forEach { mustRunAfter(it) }
-        }
+    val signingTasks = if (isSigningEnabled) tasks.withType<Sign>() else null
+    signingTasks?.configureEach {
+        // logger.v("setup signing task '$name' ('$path')")
+        jarTasks.forEach { mustRunAfter(it) }
     }
     // AbstractPublishToMaven is a parent for PublishToMavenRepository
-    tasks.withType<AbstractPublishToMaven> {
+    tasks.withType<AbstractPublishToMaven>().configureEach {
         // logger.v("setup publication task '$name' ('$path')")
         signingTasks?.let { dependsOn(it) } // `shouldRunAfter` is not enough
         jarTasks.forEach { mustRunAfter(it) }

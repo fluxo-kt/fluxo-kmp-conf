@@ -45,7 +45,7 @@ internal fun FluxoKmpConfContext.prepareDependencyUpdatesPlugin() {
 }
 
 private fun Project.setupGradleVersionsProject() {
-    tasks.withType<DependencyUpdatesTask> {
+    tasks.withType<DependencyUpdatesTask>().configureEach {
         if (REJECT_CANDIDATE_RELEASES) {
             rejectVersionIf {
                 !isNonStable(currentVersion) && isNonStable(candidate.version)
