@@ -70,6 +70,14 @@ fkcSetupGradlePlugin(
     experimentalLatestCompilation = true
     setupCoroutines = false
 
+    // Dead code gets deleted: a baseline entry hides it for good.
+    detektRulesNeverBaselined = setOf(
+        "UnusedPrivateClass",
+        "UnusedPrivateFunction",
+        "UnusedPrivateProperty",
+        "UnusedVariable",
+    )
+
     // Check shrinking possibilities with `R8(full)` chain,
     // but don't replace the outgoing jar.
     replaceOutgoingJar = false
