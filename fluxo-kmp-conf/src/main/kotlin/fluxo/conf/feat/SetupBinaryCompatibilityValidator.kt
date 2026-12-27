@@ -46,7 +46,7 @@ internal fun setupBinaryCompatibilityValidator(
             }
             // BCV in the root has registered this module's checks whatever fluxo does.
             if (isCheckedByRootBcv(ctx)) {
-                tasks.withType<KotlinApiCompareTask> { enabled = false }
+                tasks.withType<KotlinApiCompareTask>().configureEach { enabled = false }
             }
             return
         }
@@ -89,7 +89,7 @@ private fun Project.setupKmpBinaryCompatibilityValidator(
 }
 
 private fun Project.setupKmpBcvTargetFilters(ctx: FluxoKmpConfContext) {
-    tasks.withType<KotlinApiCompareTask> {
+    tasks.withType<KotlinApiCompareTask>().configureEach {
         val target = when (name) {
             ANDROID_API_CHECK_TASK -> KmpTargetCode.ANDROID
             "jvmApiCheck" -> KmpTargetCode.JVM

@@ -45,10 +45,10 @@ internal fun pinInnerJdk(projectDir: Path, major: Int) {
 /**
  * Gradle checks every 10 s whether a daemon may stop, and stops an idle one as soon as another
  * compatible one is idle too. Cases end and start all the time, so warm daemons kept dying and the
- * next cases paid for cold ones. TestKit stops all of them when the test JVM exits, so the check
- * (its interval here is a day, in milliseconds) protects nothing.
+ * next cases paid for cold ones. TestKit stops them all when the test JVM exits; after a killed one
+ * only this check does, so it still runs, every 10 minutes (longer than the suite takes here).
  */
-private const val KEEP_IDLE_DAEMONS = "org.gradle.daemon.healthcheckinterval=86400000"
+private const val KEEP_IDLE_DAEMONS = "org.gradle.daemon.healthcheckinterval=600000"
 
 /**
  * Stops at the quick JIT compiler: a daemon runs a few short builds, so code the optimising one
