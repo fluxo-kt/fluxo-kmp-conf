@@ -554,7 +554,7 @@ private fun Project.setupDetekt2(
             debug.set(true)
         }
         // Conventions: a consumer's own Detekt task (a probe, a policy gate reading checkstyle)
-        // keeps the reports it asked for, though this runs after its registration action.
+        // keeps the reports it asked for, whichever action runs first.
         reports.sarif.required.convention(true)
         reports.html.required.convention(true)
         reports.markdown.required.convention(false)
