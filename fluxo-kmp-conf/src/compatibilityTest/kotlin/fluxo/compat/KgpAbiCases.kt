@@ -32,7 +32,9 @@ internal fun runKgpAbiCase(row: Map<String, String>, tempDir: Path, kgp: String,
         rootProjectName = "compat-$kind-abi",
         projectDir = projectDir,
         tasks = tasks,
-        arguments = listOf("-PFLUXO_EXPLAIN=true"),
+        // Kotlin otherwise unpacks its 800 MB native toolchain into the Gradle home once per
+        // build-script classpath, four times a run, though `~/.konan` holds the same one.
+        arguments = listOf("-PFLUXO_EXPLAIN=true", "-Pkotlin.native.toolchain.enabled=false"),
         expectFailure = expectFailure,
         assertTasksSucceed = !dryRun,
     ) {

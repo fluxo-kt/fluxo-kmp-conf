@@ -35,14 +35,27 @@ internal fun pinInnerJdk(projectDir: Path, major: Int) {
     val lines = listOf(
         "org.gradle.java.home=$home",
         COMPAT_DAEMON_JVM_ARGS,
+        KEEP_IDLE_DAEMONS,
     )
     val file = projectDir.resolve("gradle.properties").toFile()
     val text = if (file.exists()) file.readText() else ""
     lines.filter { it !in text }.forEach { file.appendText("\n$it\n") }
 }
 
-internal const val COMPAT_DAEMON_JVM_ARGS =
-    "org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+/**
+ * Gradle checks every 10 s whether a daemon may stop, and stops an idle one as soon as another
+ * compatible one is idle too. Cases end and start all the time, so warm daemons kept dying and the
+ * next cases paid for cold ones. TestKit stops all of them when the test JVM exits, so the check
+ * (its interval here is a day, in milliseconds) protects nothing.
+ */
+private const val KEEP_IDLE_DAEMONS = "org.gradle.daemon.healthcheckinterval=86400000"
+
+/**
+ * Stops at the quick JIT compiler: a daemon runs a few short builds, so code the optimising one
+ * produces rarely pays back. On the same 18 builds the daemons used less than half the CPU.
+ */
+internal const val COMPAT_DAEMON_JVM_ARGS = "org.gradle.jvmargs=-Xmx2g " +
+    "-XX:MaxMetaspaceSize=1g -XX:TieredStopAtLevel=1 -Dfile.encoding=UTF-8"
 
 /**
  * Every row is executed by a TestKit fixture, so `jdkVersion` must name exactly one JDK major;
@@ -89,7 +102,7 @@ internal fun resolveCompatJdkHome(major: Int): File {
  * load-bearing — without it `JAVA_HOME_170_*` would match `major=17` and `JAVA_HOME_17_*` would
  * match `major=1`. A literal prefix, never a regex (this is fixed syntax, not a pattern language).
  */
-internal fun isJavaHomeEnvKey(key: String, major: Int): Boolean =
+private fun isJavaHomeEnvKey(key: String, major: Int): Boolean =
     key.startsWith("JAVA_HOME_${major}_")
 
 /**

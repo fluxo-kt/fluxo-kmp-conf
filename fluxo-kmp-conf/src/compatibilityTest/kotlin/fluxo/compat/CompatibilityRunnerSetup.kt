@@ -3,6 +3,7 @@ package fluxo.compat
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.writeText
 import org.gradle.testkit.runner.BuildResult
 
@@ -137,20 +138,26 @@ private val RUNTIME_FRAME_PREFIXES = listOf(
 private val OWN_FRAME_PREFIXES = listOf("fluxo.", "Fkc", "Build_gradle", "Settings_gradle")
 
 /**
- * One TestKit Gradle user home shared by every fixture and kept between runs.
+ * The TestKit Gradle user home of this test thread, kept between runs. A case runs on one thread,
+ * so all its builds use one home (configuration-cache entries are encrypted with the home's key);
+ * `compatibility-workspace.gradle.kts` says how many threads share a home.
  *
  * A fresh home per row re-downloaded the whole toolchain (about half a gigabyte per row) and
  * started a cold daemon each time, which was most of the suite's wall time, and the temp dirs
- * were never deleted. The suite creates and locks this home before launching the test JVM.
+ * were never deleted. The suite creates and locks the homes before launching the test JVM.
  * Gradle locks shared caches and each fixture has its own project. Consumers reuse daemons
  * too, so state leaking between builds in one daemon is a real defect to surface.
  */
-internal val compatGradleUserHome: File by lazy {
-    val dir = checkNotNull(System.getProperty("fluxo.compat.gradle.home")) {
-        "fluxo.compat.gradle.home system property is missing"
-    }
-    File(dir)
-}
+internal val compatGradleUserHome: File get() = HOME_OF_THREAD.get()
+
+private val HOMES = checkNotNull(System.getProperty("fluxo.compat.gradle.homes")) {
+    "fluxo.compat.gradle.homes system property is missing"
+}.split(File.pathSeparator).map(::File)
+
+private val THREADS_SEEN = AtomicInteger()
+
+private val HOME_OF_THREAD: ThreadLocal<File> =
+    ThreadLocal.withInitial { HOMES[THREADS_SEEN.getAndIncrement() % HOMES.size] }
 
 /**
  * Keep cases under the leased TestKit projects root. The task deletes it after a green run

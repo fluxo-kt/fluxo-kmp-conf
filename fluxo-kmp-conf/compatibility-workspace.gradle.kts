@@ -27,11 +27,14 @@ abstract class CompatibilityWorkspace : BuildService<BuildServiceParameters.None
     }
 
     fun fixtureSlots(workers: Int): Int {
-        // Each live fixture can start both Gradle and Kotlin daemons. Five GB is
-        // a sizing estimate, not a heap ceiling. Check after waiting for the lease.
+        // Up to two fixture daemons per slot live at once, as idle ones of another Gradle or JDK
+        // stay, at about 1 GB each with their share of the Kotlin daemons. With 2 GB per slot the
+        // Mac came under memory pressure and the suite took longer. Off the Mac all memory is
+        // counted, so first take off the outer build's two daemons (7 GB of heap limits).
+        // Check after waiting for the lease.
         val os = ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean
-        val budget = if (os.name == "Mac OS X") macHeadroom() else os.totalMemorySize
-        return minOf(workers, os.availableProcessors, (budget / (5L shl 30)).toInt()).coerceAtLeast(1)
+        val budget = if (os.name == "Mac OS X") macHeadroom() else os.totalMemorySize - (7L shl 30)
+        return minOf(workers, os.availableProcessors, (budget / (3L shl 30)).toInt()).coerceAtLeast(1)
     }
 
     private fun macHeadroom(): Long {
@@ -69,7 +72,6 @@ tasks.named<Test>("compatibilityTest") {
     // Checkout cleanup used to discard the downloads along with generated projects.
     val testKitHome = gradle.gradleUserHomeDir.resolve("fluxo-compat")
     usesService(workspace)
-    systemProperty("fluxo.compat.gradle.home", testKitHome.absolutePath)
     // Fixture projects run to hundreds of MB per run. A failed run keeps its own
     // for debugging; a green run, and the next run's start, delete them. They are
     // deleted here, not by JUnit: TestKit daemons hold files in them until the test
@@ -88,6 +90,13 @@ tasks.named<Test>("compatibilityTest") {
         val test = this as Test
         // TestKit starts independent builds. Without a share each one takes the whole host.
         test.systemProperty("fluxo.compat.workersPerBuild", workers / slots)
+        // Gradle locks a home's file hashes and access journal across processes. With all slots in
+        // one home, most build threads stood in that queue, so four slots share one. More homes
+        // would each keep their own copy of the downloads (3 GB).
+        val homes = List((slots + 3) / 4) { i ->
+            if (i == 0) testKitHome else testKitHome.resolve("home-$i")
+        }
+        test.systemProperty("fluxo.compat.gradle.homes", homes.joinToString(File.pathSeparator))
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", slots)
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", slots)
         suite.files.delete { delete(projects) }
@@ -100,10 +109,10 @@ tasks.named<Test>("compatibilityTest") {
         // Only those two kinds: `.tmp/.cache` is the Kotlin compiler's klib
         // expansion cache, which a partial delete would corrupt.
         val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-        val logs = testKitHome.resolve("test-kit-daemon").listFiles().orEmpty()
+        val logs = homes.flatMap { it.resolve("test-kit-daemon").listFiles().orEmpty().asList() }
             .flatMap { it.listFiles().orEmpty().asList() }
             .filter { it.name.startsWith("daemon-") && it.name.endsWith(".log") }
-        val workerClasspaths = testKitHome.resolve(".tmp").listFiles().orEmpty()
+        val workerClasspaths = homes.flatMap { it.resolve(".tmp").listFiles().orEmpty().asList() }
             .filter { it.name.startsWith("gradle-worker-classpath") }
         (logs + workerClasspaths)
             .filter { it.isFile && it.lastModified() < cutoff }
@@ -111,9 +120,8 @@ tasks.named<Test>("compatibilityTest") {
 
         // Different checkouts can share this home. Repair stale scripts without
         // invalidating unchanged files on every suite.
-        val initDir = testKitHome.resolve("init.d").apply { mkdirs() }
-        fun installScript(name: String, script: String) {
-            val file = initDir.resolve(name)
+        fun installScript(name: String, script: String) = homes.forEach { home ->
+            val file = home.resolve("init.d").apply { mkdirs() }.resolve(name)
             if (!file.isFile || file.readText() != script) file.writeText(script)
         }
 
