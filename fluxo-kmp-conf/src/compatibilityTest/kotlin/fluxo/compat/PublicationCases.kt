@@ -274,18 +274,27 @@ internal fun runLocalSnapshotRepositoryCase(row: Map<String, String>, tempDir: P
  * Vanniktech reads the raw `signingInMemoryKey` property when it turns signing on, and the last
  * key set wins: with the raw one every release build fails after its tag is pushed. Gradle also
  * drops a key whose password is null ("No configured signatory"), though a key may have none.
+ * Given an empty one instead, a forgotten password surfaces as Bouncy Castle's "checksum
+ * mismatch in checksum of 20 bytes", so fluxo must name the setting itself.
  */
 internal fun runSigningKeyCase(row: Map<String, String>, tempDir: Path) {
-    for ((key, password) in listOf(ESCAPED_SIGNING_KEY to "compat", KEY_WITHOUT_PASSWORD to null)) {
-        signWithVanniktech(row, tempDir, key, password)
-    }
+    signPublication(row, tempDir, ESCAPED_SIGNING_KEY, password = "compat", useVanniktech = true)
+    signPublication(row, tempDir, KEY_WITHOUT_PASSWORD)
+    signPublication(
+        row,
+        tempDir,
+        ESCAPED_SIGNING_KEY,
+        expectFailure = listOf("SIGNING_PASSWORD (or signingInMemoryKeyPassword) is not set"),
+    )
 }
 
-private fun signWithVanniktech(
+private fun signPublication(
     row: Map<String, String>,
     tempDir: Path,
     key: String,
-    password: String?,
+    password: String? = null,
+    useVanniktech: Boolean = false,
+    expectFailure: List<String> = emptyList(),
 ) {
     runConsumerCase(
         row,
@@ -293,17 +302,20 @@ private fun signWithVanniktech(
         rootProjectName = "compat-signing-key",
         projectDir = tempDir.resolve(row.getValue("id") + "-signing-key"),
         tasks = listOf("signMavenPublication"),
+        expectFailure = expectFailure,
+        assertTasksSucceed = expectFailure.isEmpty(),
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
         environment = listOfNotNull(
             "ORG_GRADLE_PROJECT_signingInMemoryKey" to key,
             password?.let { "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword" to it },
         ).toMap(),
     ) {
+        val plugin = if (useVanniktech) VANNIKTECH else ""
         it.resolve("build.gradle.kts").writeText(
             publicationBuildScript(row)
-                .replace("plugins {", "plugins {\n    $VANNIKTECH")
+                .replace("plugins {", "plugins {\n    $plugin")
                 .replace("group = \"compat\"", "group = \"compat\"\nversion = \"1.0.0\"")
-                .replace("useVanniktechPublish = false", "useVanniktechPublish = true"),
+                .replace("useVanniktechPublish = false", "useVanniktechPublish = $useVanniktech"),
         )
         writeKotlinJvmSources(it)
     }

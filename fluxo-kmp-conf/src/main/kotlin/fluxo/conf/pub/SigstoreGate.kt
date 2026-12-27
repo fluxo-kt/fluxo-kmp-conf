@@ -50,7 +50,7 @@ private fun Project.publishesLocally(graph: TaskExecutionGraph): Boolean =
  * This project's tasks of type [T] that the build runs. Looked up by name: looping over the tasks
  * themselves would create every publish task in every build, even `help`.
  */
-private inline fun <reified T : Task> Project.requested(graph: TaskExecutionGraph): List<T> {
+internal inline fun <reified T : Task> Project.requested(graph: TaskExecutionGraph): List<T> {
     val ofType = tasks.withType(T::class.java)
     return ofType.names.filter { graph.hasTask(absoluteProjectPath(it)) }.map(ofType::getByName)
 }

@@ -23,7 +23,8 @@
 - On AGP 8.8 and newer 8.x versions, the Android target of `com.android.kotlin.multiplatform.library` is set up as Android. Before, fluxo took it for a JVM target: a release build failed with "android.jar … declares java.* classes, so the JDK API limit to JVM 17 does not hold".
 - `apiDump` and `check` can run in one build, with Kotlin's own API checks and with BCV. Before, Gradle failed it with "Task ':apiCheck' uses this output of task ':apiDump' without declaring an explicit or implicit dependency" (seen on Gradle 9.9).
 - With the Vanniktech plugin, a signing key whose line breaks are stored as `\n` also works when you pass it as `ORG_GRADLE_PROJECT_signingInMemoryKey`. Before, signing failed with "Could not read PGP secret key", while the same key passed as `SIGNING_KEY` worked. When both are set, `SIGNING_KEY` now wins, as it already did without that plugin.
-- Without the Vanniktech plugin, a signing key that has no password signs. Before, signing failed with "No configured signatory", also with an empty `SIGNING_PASSWORD`.
+- A signing key that has no password signs. Before, signing failed with "No configured signatory", also with an empty `SIGNING_PASSWORD`; only the Vanniktech plugin with the key in `signingInMemoryKey` signed.
+- A missing or wrong signing password fails the build with a message naming `SIGNING_PASSWORD`, before any signature file is written. Before, a missing one failed with "No configured signatory", and a wrong one with "checksum mismatch in checksum of 20 bytes" and an empty `.asc` file left behind.
 - The Gradle daemon no longer keeps `build/tests-report-merged.xml` open after a build that ran tests.
 
 ### Changed

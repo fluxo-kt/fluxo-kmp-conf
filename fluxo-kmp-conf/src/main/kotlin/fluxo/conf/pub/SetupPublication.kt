@@ -54,6 +54,7 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 import org.gradle.plugin.devel.GradlePluginDevelopmentExtension
 import org.gradle.plugins.signing.Sign
 import org.gradle.plugins.signing.SigningExtension
+import org.gradle.plugins.signing.signatory.pgp.PgpSignatory
 import org.jetbrains.kotlin.gradle.dsl.kotlinExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinAndroidTarget
 
@@ -638,6 +639,29 @@ internal fun SigningExtension.configureInMemoryPgpKeys(config: FluxoPublicationC
         useInMemoryPgpKeys(config.signingKey, password)
     } else {
         useInMemoryPgpKeys(signingKeyId, config.signingKey, password)
+    }
+    project.failOnLockedSigningKey(if (password.isEmpty()) "not set" else "wrong")
+}
+
+/**
+ * With a missing or wrong password Gradle reports only "checksum mismatch in checksum of 20 bytes",
+ * so a build that will sign tries the key first, by signing nothing. In `whenReady`, because the
+ * configuration cache already unlocks the key when it stores the tasks, before any of them runs.
+ * A signatory the build set itself (such as `useGpgCmd()`) has its own password source.
+ */
+private fun Project.failOnLockedSigningKey(passwordState: String) {
+    gradle.taskGraph.whenReady {
+        val signatory = requested<Sign>(this).firstOrNull()?.signatory as? PgpSignatory
+        @Suppress("TooGenericExceptionCaught")
+        try {
+            signatory?.sign(ByteArray(0).inputStream())
+        } catch (e: Exception) {
+            throw GradleException(
+                "Can't sign with the PGP signing key, most likely because " +
+                    "SIGNING_PASSWORD (or signingInMemoryKeyPassword) is $passwordState.",
+                e,
+            )
+        }
     }
 }
 
