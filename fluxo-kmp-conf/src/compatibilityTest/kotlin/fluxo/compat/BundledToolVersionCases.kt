@@ -11,7 +11,6 @@ import kotlin.io.path.writeText
  * versions: the tasks that use them are configured (`--dry-run`), which is where it calls them.
  */
 internal fun runBundledToolVersionCase(row: Map<String, String>, tempDir: Path) {
-    if (row.kgpMinor() < NEWEST_TESTED_KOTLIN) return
     fun case(
         tasks: List<String>,
         arguments: List<String> = emptyList(),

@@ -14,32 +14,23 @@ internal class AndroidLibraryCompatibilityTestKitSmokeTest {
 
     @TestFactory
     fun generatedAndroidLibraryConsumersUseLegacyAndroidPath(): Iterable<DynamicTest> =
-        selectedRows(
-            "android-lib-agp8",
-            "android-lib-agp8-exec",
-            "android-lib-agp9",
-            "android-lib-agp9-exec",
-        ).map { row ->
+        selectedRows("android-lib-agp8", "android-lib-agp9").map { row ->
             compatTest(row.getValue("id")) {
                 runAndroidLibraryConsumer(row, tempDir)
             }
         }
 
     @TestFactory
-    fun generatedAndroidAppConsumers(): Iterable<DynamicTest> = selectedRows(
-        "android-lib-agp8",
-        "android-lib-agp8-exec",
-        "android-lib-agp9",
-        "android-lib-agp9-exec",
-    ).flatMap { row ->
-        androidAppCases(row).map { (name, run) ->
-            compatTest(row.getValue("id") + " " + name) { run(tempDir) }
+    fun generatedAndroidAppConsumers(): Iterable<DynamicTest> =
+        selectedRows("android-lib-agp8", "android-lib-agp9").flatMap { row ->
+            androidAppCases(row).map { (name, run) ->
+                compatTest(row.getValue("id") + " " + name) { run(tempDir) }
+            }
         }
-    }
 
     @TestFactory
     fun generatedAndroidLibrariesPublish(): Iterable<DynamicTest> =
-        selectedRows("android-lib-agp8-exec", "android-lib-agp9-exec").map { row ->
+        selectedRows("android-lib-agp8", "android-lib-agp9").map { row ->
             compatTest(row.getValue("id") + " android-library-publication") {
                 runAndroidLibraryPublicationCase(row, tempDir)
             }
@@ -47,7 +38,7 @@ internal class AndroidLibraryCompatibilityTestKitSmokeTest {
 
     @TestFactory
     fun generatedAndroidLibraryNewApiFailsCheckAtBuildEnd(): Iterable<DynamicTest> =
-        selectedRows("android-lib-agp8-exec", "android-lib-agp9-exec").map { row ->
+        selectedRows("android-lib-agp8", "android-lib-agp9").map { row ->
             compatTest(row.getValue("id")) {
                 runAndroidLibraryNewApiFailsCheck(row, tempDir)
             }

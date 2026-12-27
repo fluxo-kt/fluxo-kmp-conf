@@ -99,7 +99,7 @@ private fun compatRunner(
  * [rootProjectName] and may be overwritten. [tasks] (by default the row's `requiredTasks`) run
  * with [arguments] appended, after a dependency-guard baseline is seeded when they include
  * `check` and [seedBaseline] is on (off where the build has no dependency-guard, as under
- * `DISABLE_TESTS`). A row marked `unsupported` must pass a non-empty [expectFailure].
+ * `DISABLE_TESTS`).
  * With [expectFailure] empty the build must pass, print none of
  * [forbiddenOutput] and, when [assertTasksSucceed], succeed every task in [tasks]; otherwise it
  * must fail and print every [expectFailure] text. Returns the result for case-specific checks.
@@ -124,14 +124,6 @@ internal fun runConsumerCase(
     createsBaseline: Boolean = false,
     writeProject: (Path) -> Unit,
 ): BuildResult {
-    // `status` is the row's claim; the runner's expectation is what actually gets checked.
-    // One direction only: a supported row may still carry a case that must fail (a consumer
-    // misconfiguration the plugin rejects), and a row wrongly expected to fail is caught by
-    // `buildAndFail()` itself once the build passes.
-    check(row.getValue("status") != "unsupported" || expectFailure.isNotEmpty()) {
-        "Row ${row.getValue("id")}: status 'unsupported' in compat/matrix.tsv contradicts its " +
-            "runner, which expects the build to pass"
-    }
     Files.createDirectories(projectDir)
     projectDir.resolve("settings.gradle.kts").writeText(markerSettingsScript(rootProjectName))
     writeProject(projectDir)
@@ -228,9 +220,6 @@ private val FIXTURE_ENV_KEYS = setOf(
 )
 
 private val FIXTURE_ENV_PREFIXES = listOf("LC_", "XDG_", "JAVA_HOME_", "ANDROID_")
-
-internal fun Map<String, String>.isExecutionFixture(): Boolean =
-    getValue("fixture").endsWith("-exec")
 
 internal fun String.containsAny(needles: Iterable<String>): Boolean = needles.any { it in this }
 

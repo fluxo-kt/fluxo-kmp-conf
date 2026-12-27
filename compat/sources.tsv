@@ -1,6 +1,0 @@
-id	url	note
-kotlin-kgp	https://kotlinlang.org/docs/gradle-configure-project.html	KGP: the Gradle and AGP ranges each Kotlin release is tested with.
-android-agp-gradle	https://developer.android.com/build/releases/about-agp	AGP: the minimum Gradle each AGP release requires.
-android-kotlin-support	https://developer.android.com/build/kotlin-support	Android: the AGP and R8 each Kotlin release needs.
-compose-compat	https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html	Compose Multiplatform: the Kotlin and Compose Compiler each release needs.
-gradle-compat	https://docs.gradle.org/current/userguide/compatibility.html	Gradle: the JVM and Kotlin ranges each Gradle release supports.

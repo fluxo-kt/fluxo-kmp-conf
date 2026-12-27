@@ -9,14 +9,13 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
- * The app cases an Android library row also runs, by name: routing-only rows check the app
- * setup, execution rows its gates. Each becomes its own dynamic test so the JUnit pool runs them
- * side by side; run in sequence inside the library test, they made one row the suite's critical
- * path.
+ * The app cases an Android library row also runs, by name. Each becomes its own dynamic test so
+ * the JUnit pool runs them side by side; run in sequence inside the library test, they made one
+ * row the suite's critical path.
  */
 internal fun androidAppCases(row: Map<String, String>): List<Pair<String, (Path) -> Unit>> {
-    if (!row.isExecutionFixture()) return listOf("app" to { dir -> runAndroidAppCase(row, dir) })
     val cases = mutableListOf<Pair<String, (Path) -> Unit>>(
+        "app" to { dir -> runAndroidAppCase(row, dir) },
         "app-signing" to { dir -> runAndroidAppSigningCases(row, dir) },
         "app-play-permissions" to { dir -> runAndroidPlayPermissionsCases(row, dir) },
         "app-dev-version" to { dir -> runAndroidAppDevVersionCase(row, dir) },
@@ -56,8 +55,8 @@ internal fun runAndroidAppCase(row: Map<String, String>, tempDir: Path) {
  * it fails before packaging with fluxo's message (where to put which key) on both AGP lines,
  * where AGP 8 alone would silently write an unsigned APK. `SIGN_RELEASE_WITH_DEBUG` signs it
  * with the debug key for local runs, but never under `RELEASE`, whose artifacts ship; a
- * debuggable build type using that config gets the debug key with no flag. Execution rows only
- * (packaging compiles and dexes). Run 1: RELEASE + opt-in, `packageRelease` must fail with the
+ * debuggable build type using that config gets the debug key with no flag.
+ * Run 1: RELEASE + opt-in, `packageRelease` must fail with the
  * message. Run 2: no flags, the debuggable `staging` must package.
  */
 internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) {
@@ -124,41 +123,37 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
  * so a copy of its path in `release` fails `validateSigning<V>` first on a machine without one.
  */
 internal fun runAndroidAppDevVersionCase(row: Map<String, String>, tempDir: Path) {
-    for (shipping in listOf(true, false)) {
-        runConsumerCase(
-            row,
-            tempDir,
-            rootProjectName = "compat-android-app-dev-version",
-            projectDir = tempDir.resolve(row.getValue("id") + "-dev-version-" + shipping),
-            tasks = listOf(if (shipping) "packageRelease" else "packageStaging"),
-            forbiddenOutput = ANDROID_NOISE,
-            // One failure lists both problems; the blocker leaves `staging` alone.
-            expectFailure = when {
-                shipping -> listOf(BLOCKER, "names a development build")
-                else -> emptyList()
-            },
-        ) { projectDir ->
-            // Declared after `fkcSetup*()`: a blocker must count wherever the script sets it.
-            val blockers = "extensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> " +
-                "{ androidReleaseBlockers = listOf(\"$BLOCKER\") }"
-            projectDir.resolve("build.gradle.kts").writeText(
-                markerAndroidAppBuildScript(row) + "\n" + blockers + "\n" + """
-                extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
-                    defaultConfig.versionName = "1.0-SNAPSHOT"
-                    buildTypes.getByName("release").signingConfig = signingConfigs.getByName("debug")
-                    buildTypes.create("staging") {
-                        isMinifyEnabled = true
-                        signingConfig = signingConfigs.getByName("debug")
-                    }
+    val result = runConsumerCase(
+        row,
+        tempDir,
+        rootProjectName = "compat-android-app-dev-version",
+        projectDir = tempDir.resolve(row.getValue("id") + "-dev-version"),
+        tasks = listOf("packageRelease", "packageStaging"),
+        arguments = listOf("--continue"),
+        // One failure lists both problems; the blocker leaves `staging` alone.
+        expectFailure = listOf(BLOCKER, "names a development build"),
+    ) { projectDir ->
+        // Declared after `fkcSetup*()`: a blocker must count wherever the script sets it.
+        val blockers = "extensions.configure<fluxo.conf.dsl.FluxoConfigurationExtension> " +
+            "{ androidReleaseBlockers = listOf(\"$BLOCKER\") }"
+        projectDir.resolve("build.gradle.kts").writeText(
+            markerAndroidAppBuildScript(row) + "\n" + blockers + "\n" + """
+            extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+                defaultConfig.versionName = "1.0-SNAPSHOT"
+                buildTypes.getByName("release").signingConfig = signingConfigs.getByName("debug")
+                buildTypes.create("staging") {
+                    isMinifyEnabled = true
+                    signingConfig = signingConfigs.getByName("debug")
                 }
-                """.trimIndent(),
-            )
-            val main = projectDir.resolve("src/main").createDirectories()
-            main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
-            main.resolve("res").createDirectories().resolve("resources.properties")
-                .writeText("unqualifiedResLocale=en\n")
-        }
+            }
+            """.trimIndent(),
+        )
+        val main = projectDir.resolve("src/main").createDirectories()
+        main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
+        main.resolve("res").createDirectories().resolve("resources.properties")
+            .writeText("unqualifiedResLocale=en\n")
     }
+    result.assertTaskSuccess("packageStaging")
 }
 
 // Declared after `fkcSetup*()`: both must still count. A unit-test stub returning its default

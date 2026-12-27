@@ -19,7 +19,7 @@ internal fun markerAgp8KmpBuildScript(row: Map<String, String>): String =
 
     fkcSetupMultiplatform(
         config = {
-            setupVerification = ${row.isExecutionFixture()}
+            setupVerification = true
             enablePublication = false
             enableGradleDoctor = false
             setupCoroutines = false
@@ -55,15 +55,10 @@ internal fun markerAgp8KmpBuildScript(row: Map<String, String>): String =
     """.trimIndent()
 
 // BCV isn't loaded dynamically (canLoadDynamically=false), so a consumer enabling apiValidation
-// must declare it on the classpath itself. Exec rows do; version is the matrix `bcvVersion` column.
-// Config-only rows get "" so they keep asserting shape without applying BCV.
+// must declare it on the classpath itself; the version is the matrix `bcvVersion` column.
 private fun bcvPluginDeclaration(row: Map<String, String>): String =
-    if (row.isExecutionFixture()) {
-        "\n        id(\"org.jetbrains.kotlinx.binary-compatibility-validator\") " +
-            "version \"${row.getValue("bcvVersion")}\" apply false"
-    } else {
-        ""
-    }
+    "\n        id(\"org.jetbrains.kotlinx.binary-compatibility-validator\") " +
+        "version \"${row.getValue("bcvVersion")}\" apply false"
 
 // Inherently-long build-script template literal: the `plugins {}` block, the fkcSetupMultiplatform
 // config, and the `assertAgp9KmpShape` verification task read as one coherent consumer script.
@@ -92,9 +87,9 @@ internal fun markerAgp9KmpBuildScript(
 
     fkcSetupMultiplatform(
         config = {
-            setupVerification = ${row.isExecutionFixture()}
-            // ABI validation must configure on the AGP-9 KMP Android target. Exec-only.
-            enableApiValidation = ${row.isExecutionFixture()}
+            setupVerification = true
+            // ABI validation must configure on the AGP-9 KMP Android target.
+            enableApiValidation = true
             enablePublication = false
             enableGradleDoctor = false
             setupCoroutines = false
@@ -189,7 +184,7 @@ internal fun markerAndroidLibraryBuildScript(row: Map<String, String>): String {
     fkcSetupAndroidLibrary(
         namespace = "compat.${row.getValue("id").replace('-', '.')}",
         config = {
-            setupVerification = ${row.isExecutionFixture()}
+            setupVerification = true
             enablePublication = false
             enableGradleDoctor = false
             setupCoroutines = false

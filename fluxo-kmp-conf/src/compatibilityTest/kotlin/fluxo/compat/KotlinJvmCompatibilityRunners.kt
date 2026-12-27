@@ -27,7 +27,6 @@ internal fun kotlinJvmConsumerCases(
     add("settings-classpath-pin" to { runSettingsClasspathPinCase(row, tempDir) })
     add("fetched-tool" to { runFetchedToolCase(row, tempDir) })
     add("tool-injection" to { runToolInjectionCase(row, tempDir) })
-    add("bundled-tool-versions" to { runBundledToolVersionCase(row, tempDir) })
     add("detekt-type-resolution" to { runDetektTypeResolutionCase(row, tempDir) })
     add("detekt-baseline-merge" to { runDetektBaselineMergeCase(row, tempDir) })
     add("detekt-config-never-runs" to { runDetektConfigNeverRunsCase(row, tempDir) })
@@ -41,6 +40,7 @@ internal fun kotlinJvmConsumerCases(
     add("kover-log" to { runKoverLogCase(row, tempDir) })
     add("build-config" to { runGeneratedBuildConfigCase(row, tempDir) })
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
+        add("bundled-tool-versions" to { runBundledToolVersionCase(row, tempDir) })
         add("spotless-editorconfig" to { runSpotlessEditorConfigCase(row, tempDir) })
         add("spotless-guard" to { runSpotlessWithDependencyGuardCase(row, tempDir) })
         add("isolated-projects" to { runIsolatedProjectsCase(row, tempDir) })
@@ -71,9 +71,9 @@ private fun runKotlinJvmLifecycle(row: Map<String, String>, tempDir: Path) {
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
         writeProject = writeProject,
     ).output
-    case(row.getValue("requiredTasks").split(' '), emptyList())
-    // Resolves every configuration, so it must do so without reaching `Project` at execution.
-    case(listOf("resolveDependencies"), emptyList())
+    // `resolveDependencies` resolves every configuration, so it must do so without reaching
+    // `Project` at execution.
+    case(row.getValue("requiredTasks").split(' ') + "resolveDependencies", emptyList())
 
     // FLUXO_EXPLAIN prints the derived settings at build end. The second run is a
     // configuration-cache hit, where configuration never runs, so the block must come from

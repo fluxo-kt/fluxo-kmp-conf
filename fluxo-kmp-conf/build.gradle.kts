@@ -291,12 +291,6 @@ abstract class VerifyCompatibilityStaticTask : DefaultTask() {
     abstract val rootDirPath: org.gradle.api.provider.Property<String>
 
     @get:org.gradle.api.tasks.InputFile
-    abstract val matrixFile: org.gradle.api.file.RegularFileProperty
-
-    @get:org.gradle.api.tasks.InputFile
-    abstract val sourcesFile: org.gradle.api.file.RegularFileProperty
-
-    @get:org.gradle.api.tasks.InputFile
     abstract val unsafeAllowlistFile: org.gradle.api.file.RegularFileProperty
 
     @get:org.gradle.api.tasks.InputFiles
@@ -308,7 +302,6 @@ abstract class VerifyCompatibilityStaticTask : DefaultTask() {
     @org.gradle.api.tasks.TaskAction
     fun verify() {
         val failures = ArrayList<String>()
-        verifyMatrix(failures)
         verifyUnsafePatterns(failures)
         if (failures.isNotEmpty()) {
             throw GradleException(failures.joinToString(separator = "\n"))
@@ -332,42 +325,6 @@ abstract class VerifyCompatibilityStaticTask : DefaultTask() {
                 failures += "${relativePath()}:${index + 2}: expected ${header.size} columns, got ${cells.size}"
             }
             header.mapIndexed { i, key -> key to cells.getOrElse(i) { "" } }.toMap()
-        }
-    }
-
-    private fun requireField(
-        row: Map<String, String>,
-        field: String,
-        path: String,
-        failures: MutableList<String>,
-    ): String {
-        val value = row[field]
-        if (value.isNullOrBlank()) {
-            failures += "$path: row ${row["id"] ?: "<unknown>"} missing $field"
-            return ""
-        }
-        return value
-    }
-
-    private fun verifyMatrix(failures: MutableList<String>) {
-        val matrixPath = matrixFile.asFile.get().relativePath()
-        val sources = sourcesFile.asFile.get().readTsvRows(failures).map { it["id"] }.toSet()
-        val matrix = matrixFile.asFile.get().readTsvRows(failures)
-        val duplicateIds = matrix.groupingBy { it["id"].orEmpty() }.eachCount()
-            .filterValues { it > 1 }.keys
-        if (matrix.isEmpty()) failures += "$matrixPath: matrix is empty"
-        duplicateIds.forEach { failures += "$matrixPath: duplicate id $it" }
-
-        val statuses = setOf("declaredSupported", "unsupported")
-        matrix.forEach { row ->
-            val id = row["id"].orEmpty()
-            val status = requireField(row, "status", matrixPath, failures)
-            if (status !in statuses) failures += "$matrixPath: $id: unknown status $status"
-            requireField(row, "sourceRefs", matrixPath, failures).split(',')
-                .filter(String::isNotBlank)
-                .forEach { ref ->
-                    if (ref !in sources) failures += "$matrixPath: $id: unknown source $ref"
-                }
         }
     }
 
@@ -498,10 +455,8 @@ buildConfig {
 
 val verifyCompatibilityStatic = tasks.register<VerifyCompatibilityStaticTask>("verifyCompatibilityStatic") {
     group = "verification"
-    description = "Run cheap compatibility-model and static-drift checks."
+    description = "Reject unsafe API use without a rationale, and unpinned workflow actions."
     rootDirPath.set(rootDir.absolutePath)
-    matrixFile.set(rootProject.file("compat/matrix.tsv"))
-    sourcesFile.set(rootProject.file("compat/sources.tsv"))
     unsafeAllowlistFile.set(rootProject.file("compat/unsafe-pattern-allowlist.tsv"))
     sourceFiles.from(rootProject.fileTree("fluxo-kmp-conf/src/main/kotlin") { include("**/*.kt") })
     workflowFiles.from(rootProject.fileTree(".github/workflows") { include("*.yml", "*.yaml") })

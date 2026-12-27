@@ -17,22 +17,23 @@ internal fun runAgp9KmpConsumer(row: Map<String, String>, tempDir: Path) {
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS + ANDROID_NOISE,
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(markerAgp9KmpBuildScript(row))
-        if (row.isExecutionFixture()) {
-            writeAndroidKmpSources(projectDir)
-        }
+        writeAndroidKmpSources(projectDir)
     }
     check("[:] Android namespace = compat.agp9.kmp (" in result.output) {
         result.output
     }
-    if (row.isExecutionFixture()) {
-        runAgp9KmpAndroidFilteredOutCase(row, tempDir)
-        runAgp9KmpSiblingDetektCase(row, tempDir, detekt1 = true)
-        runAgp9KmpSiblingDetektCase(row, tempDir, detekt1 = false)
-        runKmpPlainDetektCase(row, tempDir)
-        runAgp9KmpResourcesAndHostTestsCase(row, tempDir)
-        runAgp9KmpKgpAbiCase(row, tempDir)
-    }
 }
+
+/** Each its own dynamic test: run in sequence, they made this row the suite's critical path. */
+internal fun agp9KmpCases(row: Map<String, String>): List<Pair<String, (Path) -> Unit>> = listOf(
+    "lifecycle" to { dir -> runAgp9KmpConsumer(row, dir) },
+    "android-filtered-out" to { dir -> runAgp9KmpAndroidFilteredOutCase(row, dir) },
+    "sibling-detekt-1" to { dir -> runAgp9KmpSiblingDetektCase(row, dir, detekt1 = true) },
+    "sibling-detekt-2" to { dir -> runAgp9KmpSiblingDetektCase(row, dir, detekt1 = false) },
+    "plain-detekt" to { dir -> runKmpPlainDetektCase(row, dir) },
+    "resources-host-tests" to { dir -> runAgp9KmpResourcesAndHostTestsCase(row, dir) },
+    "kgp-abi" to { dir -> runAgp9KmpKgpAbiCase(row, dir) },
+)
 
 /**
  * On Kotlin 2.4+ the Kotlin Gradle plugin's ABI engine dumps the AGP 9 KMP Android `main`
@@ -215,9 +216,7 @@ internal fun runAgp8KmpConsumer(row: Map<String, String>, tempDir: Path) {
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS + ANDROID_NOISE,
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(markerAgp8KmpBuildScript(row))
-        if (row.isExecutionFixture()) {
-            writeAndroidKmpSources(projectDir)
-        }
+        writeAndroidKmpSources(projectDir)
     }
 }
 
@@ -234,19 +233,14 @@ private fun runAndroidLibraryBuild(row: Map<String, String>, tempDir: Path) {
         val script = markerAndroidLibraryBuildScript(row)
             .replace(NO_COROUTINES, "$NO_COROUTINES\nsetupKotlinXAtomicfu = true")
         projectDir.resolve("build.gradle.kts").writeText(script)
-        if (row.isExecutionFixture()) {
-            writeAndroidLibrarySources(projectDir)
-            writeAtomicCounter(projectDir)
-        }
+        writeAndroidLibrarySources(projectDir)
+        writeAtomicCounter(projectDir)
     }.output
-    if (row.isExecutionFixture()) {
-        val compiled = consumerDir.resolve("build").toFile().walk()
-            .first { it.name == "Counter.class" }
-        checkCounterTransformed(compiled.toPath().parent.parent, output)
-        // AGP 8 alone builds for Java 8, which can't inline from AndroidX or our KMP libraries.
-        val major = DataInputStream(compiled.inputStream()).use(::classFileMajor)
-        check(major == JAVA_11_CLASS_MAJOR) { "Android library compiled to major $major" }
-    }
+    val compiled = consumerDir.resolve("build").toFile().walk().first { it.name == "Counter.class" }
+    checkCounterTransformed(compiled.toPath().parent.parent, output)
+    // AGP 8 alone builds for Java 8, which can't inline from AndroidX or our KMP libraries.
+    val major = DataInputStream(compiled.inputStream()).use(::classFileMajor)
+    check(major == JAVA_11_CLASS_MAJOR) { "Android library compiled to major $major" }
 }
 
 internal fun runAndroidLibraryConsumer(row: Map<String, String>, tempDir: Path) {
@@ -275,7 +269,7 @@ internal fun runAndroidLibraryConsumer(row: Map<String, String>, tempDir: Path) 
     // AGP 9's built-in Kotlin fails configuration on `org.jetbrains.kotlin.kapt`; its kapt is
     // `com.android.legacy-kapt`, from an artifact AGP doesn't depend on. `setupKapt` must apply
     // it when the consumer declared it, and otherwise name the line to add.
-    if (row.getValue("fixture") != "android-lib-agp9-exec") return
+    if (row.getValue("fixture") != "android-lib-agp9") return
     for (declared in listOf(false, true)) {
         val output = runConsumerCase(
             row,
