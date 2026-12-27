@@ -27,7 +27,7 @@
 
 ### Changed
 - **Breaking:** with the settings plugin, a module gets its `fluxoConfiguration` when Gradle starts that module, not when the root applies fluxo. So `subprojects { fluxoConfiguration { … } }` in the root script fails with "Extension with name 'fluxoConfiguration' does not exist". Put shared settings in the root's own `fluxoConfiguration {}`, which every module inherits, or write `subprojects { fkcSetupRaw { … } }`. The `fkcSetup*()` functions work there as before, and builds without the settings plugin are not affected.
-- Builds configure less: fluxo no longer creates the Detekt, Lint, test, archive and publishing tasks that the build you started does not need. Running `help` in our multiplatform sample creates about 230 fewer. What each task does is unchanged.
+- Builds configure less: fluxo no longer creates the Detekt, Lint, test, archive and publishing tasks that the build you started does not need (Kotlin/JS and Wasm test tasks still are, because Kotlin needs them to set up their npm packages). Running `help` in our multiplatform sample creates about 230 fewer. What each task does is unchanged.
 - The test summary at the end of a build says how many of its tests are API checks of shrunk jars. Before, they were counted as ordinary tests.
 - `setupKotlinXSerialization = true` now also applies Kotlin's serialization plugin. Before, it only added the BOM, so without your own `kotlin("plugin.serialization")` line no serializers were generated, without a word. You can delete that line.
 - When Apple tests are skipped because the selected developer tools lack Xcode, the warning now names an Xcode found in `/Applications` and how to use it. Before, it told you to install Xcode even when it was only not selected.
