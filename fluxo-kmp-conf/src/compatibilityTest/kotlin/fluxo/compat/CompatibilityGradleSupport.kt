@@ -87,7 +87,7 @@ private fun compatRunner(
                 ("ANDROID_USER_HOME" to compatAndroidUserHome.toString()) + environment,
         )
         // The case's own arguments last: of two opposite flags Gradle takes the later one.
-        .withArguments(tripwireArguments(projectDir, row) + arguments)
+        .withArguments(tripwireArguments(projectDir, row, arguments) + arguments)
         .forwardOutput()
 }
 
@@ -140,6 +140,7 @@ internal fun runConsumerCase(
     }
     result.assertInnerJdk(row)
     result.assertNoOwnDeprecations()
+    result.assertNoTaskCreatedByFluxo()
     assertFalse(result.output.containsAny(FORBIDDEN_OUTPUT_SIGNATURES), result.output)
     if (expectFailure.isNotEmpty()) {
         // A failure without the expected text is a third outcome, not the expected one: usually

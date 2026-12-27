@@ -2,6 +2,7 @@ package fluxo.conf.pub
 
 import fluxo.conf.dsl.FluxoPublicationConfig
 import org.gradle.api.Project
+import org.gradle.api.Task
 import org.gradle.api.execution.TaskExecutionGraph
 import org.gradle.api.publish.maven.tasks.PublishToMavenLocal
 import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
@@ -34,19 +35,25 @@ internal fun Project.gateSigstoreSigning(config: FluxoPublicationConfig) =
 
 /** Only this project's tasks: reading other projects' tasks would block Isolated Projects. */
 private fun Project.uploadsRemotely(graph: TaskExecutionGraph): Boolean =
-    tasks.withType(PublishToMavenRepository::class.java).any {
-        graph.hasTask(it) && it.repository.url.scheme != "file"
-    } || tasks.findByName(PUBLISH_PLUGINS_TASK_NAME)?.let(graph::hasTask) == true
+    requested<PublishToMavenRepository>(graph).any { it.repository.url.scheme != "file" } ||
+        graph.hasTask(absoluteProjectPath(PUBLISH_PLUGINS_TASK_NAME))
 
 /**
  * A sign task requested with no publish at all (a release re-run that signs a version the
  * repository already has) must sign: skip only when the graph publishes locally instead.
  */
 private fun Project.publishesLocally(graph: TaskExecutionGraph): Boolean =
-    tasks.withType(PublishToMavenLocal::class.java).any(graph::hasTask) ||
-        tasks.withType(PublishToMavenRepository::class.java).any {
-            graph.hasTask(it) && it.repository.url.scheme == "file"
-        }
+    requested<PublishToMavenLocal>(graph).isNotEmpty() ||
+        requested<PublishToMavenRepository>(graph).any { it.repository.url.scheme == "file" }
+
+/**
+ * This project's tasks of type [T] that the build runs. Looked up by name: looping over the tasks
+ * themselves would create every publish task in every build, even `help`.
+ */
+private inline fun <reified T : Task> Project.requested(graph: TaskExecutionGraph): List<T> {
+    val ofType = tasks.withType(T::class.java)
+    return ofType.names.filter { graph.hasTask(absoluteProjectPath(it)) }.map(ofType::getByName)
+}
 
 private const val SIGSTORE_PLUGIN_ID = "dev.sigstore.sign"
 private const val SIGSTORE_TASK_PREFIX = "sigstoreSign"

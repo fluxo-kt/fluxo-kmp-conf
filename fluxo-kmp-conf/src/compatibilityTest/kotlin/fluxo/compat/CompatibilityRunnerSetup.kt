@@ -20,13 +20,19 @@ import org.gradle.testkit.runner.BuildResult
  *   on CI or release builds, hence [TRIPWIRE_ENVIRONMENT]. Going through the consumer switch keeps
  *   the plugin's deliberate exclusions (tests, metadata, JS), so a fixture fails exactly where a
  *   strict consumer would, e.g. on a compiler flag that the consumer's Kotlin no longer knows.
+ * - A `help` build needs none of the tasks fluxo sets up, so there the script prints each task
+ *   that came to exist through fluxo's code, checked by [assertNoTaskCreatedByFluxo].
  *
  * The same script applies the row's `kotlinLangVersion`/`kotlinApiVersion` columns through the
  * plugin's root DSL, which every module inherits; `-` keeps the consumer's KGP default. Set
  * centrally because each fixture writes its own build scripts, and a column a fixture forgets to
  * read would claim coverage that never ran.
  */
-internal fun tripwireArguments(projectDir: Path, row: Map<String, String>): List<String> {
+internal fun tripwireArguments(
+    projectDir: Path,
+    row: Map<String, String>,
+    arguments: List<String>,
+): List<String> {
     val workers = checkNotNull(System.getProperty("fluxo.compat.workersPerBuild")) {
         "Run :plugin:compatibilityTest so each nested Gradle build gets its share of --max-workers"
     }
@@ -78,6 +84,7 @@ internal fun tripwireArguments(projectDir: Path, row: Map<String, String>): List
                     .invoke(conf, true)
                 $versionSetters
             }
+            ${PRINT_TASKS_CREATED_BY_FLUXO.takeIf { HELP_TASK in arguments }.orEmpty()}
         }
         """.trimIndent(),
     )
@@ -94,6 +101,41 @@ internal fun tripwireArguments(projectDir: Path, row: Map<String, String>): List
 }
 
 internal val TRIPWIRE_ENVIRONMENT = mapOf("CI" to "true")
+
+private const val HELP_TASK = "help"
+private const val CREATED_BY_FLUXO = "CREATED-BY-FLUXO "
+
+private val PRINT_TASKS_CREATED_BY_FLUXO = """
+    tasks.configureEach {
+        val stack = Throwable().stackTrace
+        val own = stack.indexOfFirst { it.className.startsWith("fluxo.") }
+        val byGradle = stack.take(maxOf(own, 0))
+            .any { it.className.startsWith("org.gradle.api.publish.") }
+        if (own >= 0 && !byGradle) {
+            println("$CREATED_BY_FLUXO${'$'}path (${'$'}{this::class.java.simpleName}) at ${'$'}{stack[own]}")
+        }
+    }
+"""
+
+/**
+ * Fails when fluxo's code made a `help` build create a task: every build of every consumer then
+ * pays for it, and nothing else shows it. Read from the stack that created the task, because the
+ * static check on call spellings (`eagerTasks`) cannot know every way to loop over tasks.
+ * Gradle's own publishing creates a publication's tasks and artifacts as soon as anyone adds it, so
+ * the script leaves those out.
+ *
+ * Kotlin/JS and Wasm test tasks are created on purpose (`setupTestsReport` says why), and
+ * `fluxo.bcvts` is the separate fluxo-bcv-js plugin.
+ */
+internal fun BuildResult.assertNoTaskCreatedByFluxo() {
+    val created = output.lines().filter {
+        it.startsWith(CREATED_BY_FLUXO) && "(KotlinJsTest" !in it && "fluxo.bcvts." !in it
+    }
+    check(created.isEmpty()) {
+        "fluxo created tasks this build does not run. Set them up in `configureEach`, and look " +
+            "up only names the task graph holds:\n" + created.joinToString("\n")
+    }
+}
 
 /**
  * Fails when a Gradle deprecation printed by the build was triggered by our code.

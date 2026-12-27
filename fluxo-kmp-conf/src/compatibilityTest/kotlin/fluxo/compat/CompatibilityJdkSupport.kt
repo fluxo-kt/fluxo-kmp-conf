@@ -53,9 +53,14 @@ private const val KEEP_IDLE_DAEMONS = "org.gradle.daemon.healthcheckinterval=600
 /**
  * Stops at the quick JIT compiler: a daemon runs a few short builds, so code the optimising one
  * produces rarely pays back. On the same 18 builds the daemons used less than half the CPU.
+ *
+ * That flag alone also cuts the JVM's code cache from 240 MB to 48 MB, which a daemon serving many
+ * cases fills: a build then fails with "Out of space in CodeCache for adapters". So the size is
+ * set back to the JVM's usual default.
  */
 internal const val COMPAT_DAEMON_JVM_ARGS = "org.gradle.jvmargs=-Xmx2g " +
-    "-XX:MaxMetaspaceSize=1g -XX:TieredStopAtLevel=1 -Dfile.encoding=UTF-8"
+    "-XX:MaxMetaspaceSize=1g -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=240m " +
+    "-Dfile.encoding=UTF-8"
 
 /**
  * Every row is executed by a TestKit fixture, so `jdkVersion` must name exactly one JDK major;
