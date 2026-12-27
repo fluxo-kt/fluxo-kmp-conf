@@ -140,7 +140,7 @@ internal fun runConsumerCase(
     }
     result.assertInnerJdk(row)
     result.assertNoOwnDeprecations()
-    result.assertNoTaskCreatedByFluxo()
+    result.assertNoNeedlessTasks()
     assertFalse(result.output.containsAny(FORBIDDEN_OUTPUT_SIGNATURES), result.output)
     if (expectFailure.isNotEmpty()) {
         // A failure without the expected text is a third outcome, not the expected one: usually

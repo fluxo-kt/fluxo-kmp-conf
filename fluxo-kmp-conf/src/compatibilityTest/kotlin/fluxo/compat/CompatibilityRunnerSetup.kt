@@ -20,8 +20,7 @@ import org.gradle.testkit.runner.BuildResult
  *   on CI or release builds, hence [TRIPWIRE_ENVIRONMENT]. Going through the consumer switch keeps
  *   the plugin's deliberate exclusions (tests, metadata, JS), so a fixture fails exactly where a
  *   strict consumer would, e.g. on a compiler flag that the consumer's Kotlin no longer knows.
- * - A `help` build needs none of the tasks fluxo sets up, so there the script prints each task
- *   that came to exist through fluxo's code, checked by [assertNoTaskCreatedByFluxo].
+ * - A `help` build needs none of the tasks fluxo sets up: [assertNoNeedlessTasks].
  *
  * The same script applies the row's `kotlinLangVersion`/`kotlinApiVersion` columns through the
  * plugin's root DSL, which every module inherits; `-` keeps the consumer's KGP default. Set
@@ -84,7 +83,7 @@ internal fun tripwireArguments(
                     .invoke(conf, true)
                 $versionSetters
             }
-            ${PRINT_TASKS_CREATED_BY_FLUXO.takeIf { HELP_TASK in arguments }.orEmpty()}
+            ${PRINT_NEEDLESS_TASKS.takeIf { HELP_TASK in arguments }.orEmpty()}
         }
         """.trimIndent(),
     )
@@ -103,44 +102,45 @@ internal fun tripwireArguments(
 internal val TRIPWIRE_ENVIRONMENT = mapOf("CI" to "true")
 
 private const val HELP_TASK = "help"
-private const val CREATED_BY_FLUXO = "CREATED-BY-FLUXO "
+private const val NEEDLESS_TASK = "NEEDLESS-TASK "
 
-private val PRINT_TASKS_CREATED_BY_FLUXO = """
+/**
+ * Prints each task created for no reason in a `help` build, judged by the stack that created it:
+ * - fluxo's own code asked for it (a loop over tasks, `getByName`);
+ * - it was created while being registered, which only an eager rule causes (`withType<T> { }`,
+ *   `all { }`). Whose rule it is the stack can't say, so every such task counts, except those of
+ *   Compose Hot Reload, which does this to its own.
+ *
+ * Gradle's publishing creates a publication's artifacts at once for anybody, so those don't count.
+ */
+private val PRINT_NEEDLESS_TASKS = """
     tasks.configureEach {
         val stack = Throwable().stackTrace
-        val own = stack.indexOfFirst { it.className.startsWith("fluxo.") }
         // Gradle, the language runtimes and this script only pass the request on.
-        val asker = stack.indexOfFirst { frame ->
+        val asker = stack.firstOrNull { frame ->
             listOf("org.gradle.", "java.", "jdk.", "kotlin.", "Fluxo_compat")
                 .none(frame.className::startsWith)
         }
-        val between = stack.take(maxOf(asker, 0))
-        // Created while being registered: some `withType<T> { }` or `all { }` wants it at once.
-        val byEagerRule = between.any { it.methodName == "register" }
-        val byPublishing = between.any { it.className.startsWith("org.gradle.api.publish.") }
-        if (own >= 0 && (asker == own || byEagerRule) && !byPublishing) {
-            println("$CREATED_BY_FLUXO${'$'}path (${'$'}{this::class.java.simpleName}) at ${'$'}{stack[own]}")
+        val by = asker?.className.orEmpty()
+        val between = stack.takeWhile { it != asker }
+        val eagerRule = between.any { it.methodName == "register" } &&
+            !by.startsWith("org.jetbrains.compose.reload.")
+        val publishing = between.any { it.className.startsWith("org.gradle.api.publish.") }
+        if (eagerRule || by.startsWith("fluxo.") && !publishing) {
+            println("$NEEDLESS_TASK${'$'}path (${'$'}{this::class.java.simpleName}), asked for by ${'$'}asker")
         }
     }
 """
 
 /**
- * Fails when fluxo's code made a `help` build create a task: every build of every consumer then
- * pays for it, and nothing else shows it. Read from the stack that created the task, because the
- * static check on call spellings (`eagerTasks`) cannot know every way to loop over tasks.
- * Being on that stack is not enough: when fluxo adds an Android target, Kotlin itself creates tasks
- * to list its sources. Gradle's own publishing does the same for a new publication.
- *
- * Kotlin/JS and Wasm test tasks are created on purpose (`setupTestsReport` says why), and
- * `fluxo.bcvts` is the separate fluxo-bcv-js plugin.
+ * A task that a `help` build creates, every build of every consumer creates and configures, and
+ * nothing else shows it.
  */
-internal fun BuildResult.assertNoTaskCreatedByFluxo() {
-    val created = output.lines().filter {
-        it.startsWith(CREATED_BY_FLUXO) && "(KotlinJsTest" !in it && "fluxo.bcvts." !in it
-    }
+internal fun BuildResult.assertNoNeedlessTasks() {
+    val created = output.lines().filter { it.startsWith(NEEDLESS_TASK) }
     check(created.isEmpty()) {
-        "fluxo created tasks this build does not run. Set them up in `configureEach`, and look " +
-            "up only names the task graph holds:\n" + created.joinToString("\n")
+        "This build created tasks it does not run. Set tasks up in `configureEach`, and look up " +
+            "only names the task graph holds:\n" + created.joinToString("\n")
     }
 }
 

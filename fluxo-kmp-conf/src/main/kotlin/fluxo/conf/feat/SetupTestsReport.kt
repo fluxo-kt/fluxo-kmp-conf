@@ -70,11 +70,6 @@ internal fun FluxoKmpConfContext.setupTestsReport() {
             logger.e("Failed to configure KotlinTestReport tasks: $e", e)
         }
 
-        // Eager on purpose. Kotlin puts the npm packages a JS or Wasm test needs (Mocha, Karma)
-        // into `package.json` only once that test task exists, and makes the lock file from it.
-        // Lazily, both would depend on which tasks a build was asked for.
-        tasks.withType<KotlinJsTest> {}
-
         val projectName = name
         tasks.withType<AbstractTestTask>().configureEach configuration@{
             if (!enabled || !isTestTaskAllowed(this)) {

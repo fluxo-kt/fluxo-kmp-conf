@@ -163,8 +163,8 @@ internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
     fun signOutcomes(result: BuildResult) =
         result.tasks.filter { it.path.startsWith(":sigstoreSign") }.map { it.outcome }
 
-    // The gate reads every build's task graph and must not create tasks for it, which the
-    // `help` tripwire checks (`assertNoTaskCreatedByFluxo`).
+    // The gate reads every build's task graph and must not create tasks for it, which
+    // `assertNoNeedlessTasks` checks.
     case(listOf("help"), expectFailure = emptyList())
     val local = case(
         listOf("publishToMavenLocal", "publishAllPublicationsToLocalDirRepository"),

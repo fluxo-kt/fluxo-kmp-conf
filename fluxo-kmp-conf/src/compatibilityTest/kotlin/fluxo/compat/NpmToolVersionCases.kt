@@ -37,6 +37,8 @@ private fun runNpmToolCase(
     rootProjectName = "compat-kmp-npm-tools",
     projectDir = projectDir,
     tasks = listOf("jsTestPackageJson"),
+    // Every npm install builds the root file too, and that is when Kotlin adds the test tools.
+    arguments = listOf("rootPackageJson"),
     forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
 ) { dir ->
     dir.resolve("build.gradle.kts").writeText(npmToolBuildScript(row, dslMocha))
