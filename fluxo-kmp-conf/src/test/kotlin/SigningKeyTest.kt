@@ -4,22 +4,14 @@ import org.junit.jupiter.api.Test
 internal class SigningKeyTest {
 
     @Test
-    fun `normalizes escaped newlines`() {
-        assertEquals(PGP_KEY, PGP_KEY.replace("\n", "\\n").normalizeSigningKey())
+    fun `finds the key inside a pasted property line with escaped line breaks`() {
+        val pasted = "signingInMemoryKey=\"$PGP_KEY\"".replace("\n", "\\n")
+        assertEquals(PGP_KEY, pasted.normalizeSigningKey())
     }
 
     @Test
-    fun `extracts armored private key from wrapped secret`() {
-        val wrapped = """
-            signingInMemoryKey="$PGP_KEY"
-        """.trimIndent()
-
-        assertEquals(PGP_KEY, wrapped.normalizeSigningKey())
-    }
-
-    @Test
-    fun `leaves non armored value unchanged after trimming`() {
-        assertEquals("not-a-key", "  not-a-key  ".normalizeSigningKey())
+    fun `keeps a key given without its header lines, only trimmed`() {
+        assertEquals("key-body", "  key-body  ".normalizeSigningKey())
     }
 
     private companion object {

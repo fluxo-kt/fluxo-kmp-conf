@@ -5,6 +5,8 @@ import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.withType
 import fluxo.log.d
 import fluxo.log.l
+import java.io.ByteArrayOutputStream
+import java.io.ObjectOutputStream
 import java.io.Serializable
 import java.net.URLClassLoader
 import org.gradle.api.Action
@@ -43,14 +45,12 @@ internal object FluxoCache {
 
     private val cache = HashMap<SerializedKey, URLClassLoader>()
 
-    fun classloader(state: JarState) = classloader(state, state)
-
     @Synchronized
-    fun classloader(key: Serializable, state: JarState): ClassLoader {
-        return cache.computeIfAbsent(SerializedKey(key)) {
+    fun classloader(state: JarState): ClassLoader {
+        return cache.computeIfAbsent(SerializedKey(state)) {
             logger?.d(
                 "Allocating an additional ClassLoader for key={} Cache.size was {}",
-                key,
+                state,
                 cache.size,
             )
             URLClassLoader(state.jarUrls(), javaClass.classLoader)
@@ -89,14 +89,12 @@ internal object FluxoCache {
     }
 
 
-    internal class SerializedKey(key: Serializable) {
-        val serialized: ByteArray
-        private val hashCode: Int
+    private class SerializedKey(key: Serializable) {
+        private val serialized = ByteArrayOutputStream()
+            .also { bytes -> ObjectOutputStream(bytes).use { it.writeObject(key) } }
+            .toByteArray()
 
-        init {
-            serialized = LazyForwardingEquality.toBytes(key)
-            hashCode = serialized.contentHashCode()
-        }
+        private val hashCode = serialized.contentHashCode()
 
         override fun equals(other: Any?) =
             (other is SerializedKey && serialized.contentEquals(other.serialized))

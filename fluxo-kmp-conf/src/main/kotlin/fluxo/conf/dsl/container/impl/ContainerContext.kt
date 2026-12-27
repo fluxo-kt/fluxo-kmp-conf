@@ -12,7 +12,5 @@ internal open class ContainerContext(
 
     val ctx: FluxoKmpConfContext get() = conf.ctx
 
-    val kotlinPluginVersion: KotlinVersion get() = ctx.kotlinPluginVersion
-
     val objects: ObjectFactory get() = project.objects
 }

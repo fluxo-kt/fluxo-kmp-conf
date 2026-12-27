@@ -10,7 +10,6 @@
 package fluxo.conf.impl
 
 import java.io.File
-import org.gradle.api.provider.Provider
 
 internal enum class OS {
     Linux,
@@ -34,11 +33,6 @@ internal val isWindowsOs: Boolean
 internal fun executableName(nameWithoutExtension: String): String =
     if (isWindowsOs) "$nameWithoutExtension.exe" else nameWithoutExtension
 
-internal fun javaExecutable(javaHome: String): String =
-    File(javaHome).resolve("bin/${executableName("java")}").absolutePath
-
-internal fun jvmToolFile(toolName: String, javaHome: Provider<String>): File =
-    jvmToolFile(toolName, File(javaHome.get()))
 
 internal fun jvmToolFile(toolName: String, javaHome: File): File {
     val jtool = javaHome.resolve("bin/${executableName(toolName)}")

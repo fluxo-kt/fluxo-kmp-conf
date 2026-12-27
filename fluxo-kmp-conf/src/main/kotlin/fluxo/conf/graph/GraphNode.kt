@@ -5,7 +5,6 @@ internal open class GraphNode(
     private val name: String = id.toString(),
 ) : RenderableNode {
     override val children = sortedSetOf<GraphNode>()
-    override val attrs = mutableMapOf<String, Any?>()
 
     val parents = mutableSetOf<GraphNode>()
 

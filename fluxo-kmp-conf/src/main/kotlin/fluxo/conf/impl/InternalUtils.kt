@@ -41,12 +41,6 @@ internal fun Project.envOrPropFlagValue(name: String): Boolean {
 }
 
 
-internal fun Project.envOrProp(name: String): Provider<String> {
-    // Provider<T : Any> bound — coerce missing values to "" (callers historically
-    // treated empty and missing identically: `isNullOrEmpty()` / `isBlank()`).
-    return provider<String> { envOrPropValue(name).orEmpty() }.memoizeSafe(logger)
-}
-
 internal fun Project.envOrPropValue(name: String): String? {
     return envVarValue(name)?.takeIf { it.isNotEmpty() }
         ?: stringPropValue(name)?.takeIf { it.isNotEmpty() }

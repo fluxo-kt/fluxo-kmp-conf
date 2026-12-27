@@ -10,7 +10,6 @@ package fluxo.gradle
 import fluxo.conf.impl.isWindowsOs
 import java.io.File
 import org.gradle.api.file.FileSystemLocation
-import org.gradle.api.provider.Provider
 
 internal fun <T : Any?> MutableCollection<String>.cliArg(
     name: String,
@@ -26,17 +25,6 @@ internal fun <T : Any?> MutableCollection<String>.cliArg(
     }
 }
 
-internal fun <T : Any> MutableCollection<String>.cliArg(
-    name: String,
-    value: Provider<T>,
-    base: File? = null,
-    fn: (T) -> String = defaultToString(base = base),
-) {
-    cliArg(name = name, value = value.orNull, base = base, fn = fn)
-}
-
-internal fun MutableCollection<String>.javaOption(value: String) =
-    cliArg(name = "--java-options", value = value)
 
 private fun <T : Any?> defaultToString(base: File? = null): (T) -> String =
     {

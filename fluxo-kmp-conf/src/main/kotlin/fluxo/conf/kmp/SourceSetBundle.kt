@@ -1,8 +1,5 @@
 package fluxo.conf.kmp
 
-import fluxo.conf.impl.memoize
-import getValue
-import org.gradle.api.provider.Provider
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 
 public interface SourceSetBundle {
@@ -20,12 +17,6 @@ public interface SourceSetBundle {
     public operator fun <T> invoke(action: SourceSetBundle.() -> T): T = action()
 }
 
-internal fun SourceSetBundle(
-    main: Provider<KotlinSourceSet>,
-    test: Provider<KotlinSourceSet>,
-    moreTests: Provider<Array<KotlinSourceSet>>? = null,
-    isAndroid: Boolean = false,
-): SourceSetBundle = SourceSetBundleLazy(main, test, moreTests, isAndroid = isAndroid)
 
 internal fun SourceSetBundle(
     main: KotlinSourceSet,
@@ -34,18 +25,6 @@ internal fun SourceSetBundle(
     isAndroid: Boolean = false,
 ): SourceSetBundle = SourceSetBundleSimple(main, test, moreTests, isAndroid = isAndroid)
 
-private class SourceSetBundleLazy(
-    main: Provider<KotlinSourceSet>,
-    test: Provider<KotlinSourceSet>,
-    moreTests: Provider<Array<KotlinSourceSet>>?,
-    override val isAndroid: Boolean = false,
-) : SourceSetBundleBase() {
-    override val main: KotlinSourceSet by main.memoize()
-    override val test: KotlinSourceSet by test.memoize()
-
-    private val _moreTests = moreTests?.memoize()
-    override val moreTests: Array<KotlinSourceSet>? get() = _moreTests?.orNull
-}
 
 private class SourceSetBundleSimple(
     override val main: KotlinSourceSet,

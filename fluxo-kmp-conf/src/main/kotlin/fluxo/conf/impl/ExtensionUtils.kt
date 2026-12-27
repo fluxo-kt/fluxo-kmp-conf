@@ -7,11 +7,7 @@ import org.gradle.api.Action
 import org.gradle.api.UnknownDomainObjectException
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.plugins.ExtensionContainer
-import org.gradle.api.plugins.ExtraPropertiesExtension
-import org.gradle.api.reflect.TypeOf
 
-internal fun ExtensionAware.hasExtension(name: String): Boolean =
-    extensions.findByName(name) != null
 
 /**
  * WARN: Prefer using [hasExtension] with name parameter instead of this if possible.
@@ -127,17 +123,6 @@ internal inline fun <reified T : Any> ExtensionAware.configureExtension(
     noinline action: T.() -> Unit,
 ) = extensions.configure(T::class.java, actionOf(action))
 
-
-internal val ExtensionAware.extra: ExtraPropertiesExtension
-    get() = extensions.extraProperties
-
-
-/** Saves deep generic type requirements. */
-internal inline fun <reified T> typeOf(): TypeOf<T> = object : TypeOf<T>() {}
-
-
-internal inline fun <reified T : Any> ExtensionContainer.getByTypeStrict(): T =
-    getByType(typeOf<T>())
 
 internal inline fun <reified T : Any> ExtensionContainer.getByType(type: KClass<T>? = null): T =
     getByType(T::class.java)

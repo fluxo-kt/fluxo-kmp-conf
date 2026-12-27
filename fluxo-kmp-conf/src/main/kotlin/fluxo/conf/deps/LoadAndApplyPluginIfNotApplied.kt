@@ -85,7 +85,7 @@ internal fun FluxoKmpConfContext.loadAndApplyPluginIfNotApplied(
         }
     }
 
-    return ApplyPluginResult(applied = true, pluginClass = pluginClass, id = id)
+    return ApplyPluginResult.TRUE
 }
 
 /**
@@ -370,9 +370,8 @@ private fun loadingWarnExample(pluginId: String, catalogPluginAlias: String?): S
 
 internal class ApplyPluginResult(
     val applied: Boolean,
-    val id: String? = null,
-    val alias: String? = null,
-    val pluginClass: Class<*>? = null,
+    private val id: String? = null,
+    private val alias: String? = null,
 ) {
     fun orThrow() {
         if (!applied) {

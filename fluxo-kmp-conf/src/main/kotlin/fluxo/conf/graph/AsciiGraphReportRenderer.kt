@@ -10,10 +10,9 @@ import org.gradle.internal.logging.text.StyledTextOutput
  * @see com.dropbox.gradle.plugins.dependencyguard.internal.tree.AsciiDependencyReportRenderer2
  */
 internal class AsciiGraphReportRenderer(
-    private val renderRoot: Boolean = true,
-    private val showTests: Boolean = false,
-    private val showOnlyTests: Boolean = false,
-    private val nodeRenderer: NodeRenderer = SimpleNodeRenderer(showTests = showTests),
+    private val showTests: Boolean,
+    private val showOnlyTests: Boolean,
+    private val nodeRenderer: NodeRenderer,
 ) : TextReportRenderer() {
     private var hasNodes = false
     private lateinit var renderer: GraphRenderer
@@ -28,12 +27,9 @@ internal class AsciiGraphReportRenderer(
         hasNodes = false
         val out = checkNotNull(textOutput) { "TextReportRenderer.textOutput is null" }
         renderer = GraphRenderer(out)
-        val nodeRenderer = nodeRenderer
-        val rootRenderer = if (renderRoot) nodeRenderer else NodeRenderer.NO_OP
         nodeGraphsRenderer = NodeGraphsRenderer(
             output = out,
             renderer = renderer,
-            rootRenderer = rootRenderer,
             nodeRenderer = nodeRenderer,
             showTests = showTests,
             showOnlyTests = showOnlyTests,

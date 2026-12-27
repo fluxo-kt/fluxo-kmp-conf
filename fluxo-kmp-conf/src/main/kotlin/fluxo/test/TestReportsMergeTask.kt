@@ -251,21 +251,21 @@ internal fun formatSummary(summary: String, fails: List<String> = emptyList()): 
 
     @Suppress("MagicNumber")
     val sb = StringBuilder(maxLength * (6 + fails.size))
-    for (i in 1..(maxLength + 2)) sb.append('_')
+    repeat(maxLength + 2) { sb.append('_') }
     sb.appendLine()
 
     summary.lines().joinTo(sb, separator = "\n", postfix = "\n") {
         "| " + it + " ".repeat(maxLength - it.length) + '|'
     }
 
-    for (i in 1..(maxLength + 2)) sb.append('-')
+    repeat(maxLength + 2) { sb.append('-') }
 
     if (fails.isNotEmpty()) {
         sb.appendLine()
         for (fail in fails) {
             sb.append("| FAILED ").append(fail).appendLine()
         }
-        for (i in 1..(maxLength + 2)) sb.append('-')
+        repeat(maxLength + 2) { sb.append('-') }
     }
 
     return sb.toString()

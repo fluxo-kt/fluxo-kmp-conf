@@ -33,7 +33,6 @@ internal fun Project.checkIsRootProject(name: String) {
 internal inline fun Project.dependencies(configuration: DependencyHandler.() -> Unit) =
     dependencies.configuration()
 
-
 internal fun PluginAware.withPlugin(id: String, action: Action<in AppliedPlugin>) {
     pluginManager.withPlugin(id, action)
 }

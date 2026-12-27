@@ -22,16 +22,6 @@ internal operator fun <T : Any> NamedDomainObjectCollection<T>.get(name: String)
     getByName(name)
 
 
-internal fun <T : Any> NamedDomainObjectContainer<T>.getOrCreate(
-    name: String,
-    onCreated: (T.() -> Unit)? = null,
-): T {
-    findByName(name)?.let { return it }
-    return create(name).also {
-        onCreated?.invoke(it)
-    }
-}
-
 internal fun <T : Any> NamedDomainObjectContainer<T>.maybeRegister(
     name: String,
     configure: (T.() -> Unit)? = null,
@@ -53,28 +43,10 @@ internal fun <T : Any> NamedDomainObjectCollection<T>.namedOrNull(
 
 internal fun NamedDomainObjectCollection<*>.has(name: String): Boolean = name in names
 
-
-internal inline fun <reified T : Any> PolymorphicDomainObjectContainer<in T>.register(
-    name: String,
-): NamedDomainObjectProvider<T> = register(name, T::class.java)
-
-internal inline fun <reified T : Any> PolymorphicDomainObjectContainer<in T>.register(
-    name: String,
-    noinline configuration: T.() -> Unit,
-): NamedDomainObjectProvider<T> = register(name, T::class.java, actionOf(configuration))
-
 internal inline fun <reified U : Any> PolymorphicDomainObjectContainer<in U>.create(
     name: String,
     noinline configuration: U.() -> Unit,
 ) = create(name, U::class.java, actionOf(configuration))
-
-internal inline fun <reified U : Any> PolymorphicDomainObjectContainer<in U>.create(name: String) =
-    create(name, U::class.java)
-
-internal inline fun <reified U : Any> PolymorphicDomainObjectContainer<in U>.maybeCreate(
-    name: String,
-) = maybeCreate(name, U::class.java)
-
 
 /**
  * Creates a new [NamedDomainObjectContainer]

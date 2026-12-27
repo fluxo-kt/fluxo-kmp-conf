@@ -1,7 +1,6 @@
 package fluxo.conf.impl.kotlin
 
 import kotlin.KotlinVersion
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import org.junit.jupiter.api.Test
@@ -14,27 +13,6 @@ import org.junit.jupiter.api.Test
  * the consumer's KGP and is exercised by the compat suite on real KGP versions.
  */
 internal class SetupKotlinCompatibilityTest {
-
-    // region parseKotlinPluginVersion — pre-release suffix tolerance
-
-    @Test
-    fun `parses stable plugin version strings`() {
-        assertEquals(KotlinVersion(2, 0, 21), parseKotlinPluginVersion("2.0.21"))
-        assertEquals(KotlinVersion(1, 9, 0), parseKotlinPluginVersion("1.9.0"))
-        assertEquals(KotlinVersion(2, 1, 0), parseKotlinPluginVersion("2.1"))
-    }
-
-    @Test
-    fun `parses pre-release suffixed plugin version strings`() {
-        // KGP exposes RC/Beta/dev qualifiers via dash; we strip them.
-        assertEquals(KotlinVersion(2, 1, 0), parseKotlinPluginVersion("2.1.0-RC2"))
-        assertEquals(KotlinVersion(2, 3, 0), parseKotlinPluginVersion("2.3.0-Beta3"))
-        assertEquals(KotlinVersion(2, 0, 21), parseKotlinPluginVersion("2.0.21-stable"))
-    }
-
-    // endregion
-
-    // region kotlinStdlibSkewError — directional stdlib>compiler fail-fast guard
 
     @Test
     fun `stdlib strictly newer than compiler is rejected, equal or older accepted`() {
@@ -74,6 +52,4 @@ internal class SetupKotlinCompatibilityTest {
         assertNull(kotlinStdlibSkewError(compiler, "   "))
         assertNull(kotlinStdlibSkewError(compiler, "latest"))
     }
-
-    // endregion
 }

@@ -64,10 +64,7 @@ internal fun FluxoVersionCatalog.b(alias: String?): Provider<ExternalModuleDepen
 internal fun FluxoVersionCatalog.onBundle(
     alias: String,
     body: (Provider<ExternalModuleDependencyBundle>) -> Unit,
-): Boolean {
-    fallback
-    return on({ findBundle(alias) }, body)
-}
+): Boolean = on({ findBundle(alias) }, body)
 
 // endregion
 

@@ -7,7 +7,6 @@ import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.variant.AndroidComponentsExtension
-import com.android.build.api.variant.ApplicationVariant
 import com.android.build.gradle.internal.lint.AndroidLintTask
 import com.android.build.gradle.internal.lint.AndroidLintTextOutputTask
 import fluxo.annotation.VersionGated
@@ -18,7 +17,6 @@ import fluxo.conf.impl.get
 import fluxo.conf.impl.getDisableTaskAction
 import fluxo.conf.impl.kotlin.ksp
 import fluxo.conf.impl.kotlin.raiseUnsetAndroidJavaVersion
-import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.the
 import fluxo.log.e
 import fluxo.log.l
@@ -26,7 +24,6 @@ import fluxo.log.logDecision
 import fluxo.log.w
 import fluxo.vc.onLibrary
 import org.gradle.api.Project
-import org.gradle.api.tasks.Exec
 
 /**
  * Common Android setup for both legacy AGP-8 `com.android.library` /
@@ -488,32 +485,6 @@ private fun CommonExtension.applyRoomKspAndAndroidTestAssets(project: Project) {
         )
 }
 
-private fun Project.configureMonkeyLauncherTasks() {
-    the(AndroidComponentsExtension::class).onVariants { variant ->
-        if (variant !is ApplicationVariant) {
-            return@onVariants
-        }
-        val appIdProvider = variant.applicationId
-        val variantName = variant.name.replaceFirstChar { it.uppercase() }
-        val installTask = tasks.named("install$variantName")
-        tasks.registerCompat<Exec>("connected${variant.name}MonkeyTest") {
-            dependsOn(installTask)
-            // Resolved at execution time via Provider — CC-safe.
-            argumentProviders.add {
-                listOf(
-                    "shell",
-                    "monkey",
-                    "-p",
-                    appIdProvider.get(),
-                    "-c",
-                    "android.intent.category.LAUNCHER",
-                    "1",
-                )
-            }
-            executable = "adb"
-        }
-    }
-}
 
 /** Each Android unit-test JVM sizes GC and framework thread pools for this many cores. */
 private const val UNIT_TEST_JVM_PROCESSORS = 2

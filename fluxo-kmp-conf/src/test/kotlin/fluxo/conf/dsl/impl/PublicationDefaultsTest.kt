@@ -45,39 +45,19 @@ internal class PublicationDefaultsTest {
     }
 
     @Test
-    fun `snapshot defaults derive from scm tag when reproducible artifacts are enabled`() {
-        val config = FluxoPublicationConfig(
-            group = "io.github.fluxo-kt",
-            version = "0.14.1-SNAPSHOT",
-            projectName = "fluxo-kmp-conf",
-            publicationUrl = null,
-            scmTag = null,
-        )
-
-        config.finalizePublicationDefaults(
-            githubProjectUrl = "https://github.com/fluxo-kt/fluxo-kmp-conf",
-            fallbackScmTag = { "abc1234" },
-            reproducibleArtifacts = true,
-            localSnapshotSuffix = "-local",
-        )
-
-        assertTrue(config.isSnapshot)
-        assertEquals("0.14-abc1234-SNAPSHOT", config.version)
-        assertEquals("abc1234", config.scmTag)
-        assertEquals(
-            "https://github.com/fluxo-kt/fluxo-kmp-conf/tree/abc1234",
-            config.publicationUrl,
-        )
+    fun `a reproducible snapshot is named after the configured scm tag, else the git one`() {
+        for ((configured, tag) in listOf(null to "abc1234", "custom123" to "custom123")) {
+            assertSnapshotNamedAfter(configured, tag)
+        }
     }
 
-    @Test
-    fun `snapshot reproducible version uses configured scm tag when present`() {
+    private fun assertSnapshotNamedAfter(configuredTag: String?, tag: String) {
         val config = FluxoPublicationConfig(
             group = "io.github.fluxo-kt",
             version = "0.14.1-SNAPSHOT",
             projectName = "fluxo-kmp-conf",
             publicationUrl = null,
-            scmTag = "custom123",
+            scmTag = configuredTag,
         )
 
         config.finalizePublicationDefaults(
@@ -88,10 +68,10 @@ internal class PublicationDefaultsTest {
         )
 
         assertTrue(config.isSnapshot)
-        assertEquals("0.14-custom123-SNAPSHOT", config.version)
-        assertEquals("custom123", config.scmTag)
+        assertEquals("0.14-$tag-SNAPSHOT", config.version)
+        assertEquals(tag, config.scmTag)
         assertEquals(
-            "https://github.com/fluxo-kt/fluxo-kmp-conf/tree/custom123",
+            "https://github.com/fluxo-kt/fluxo-kmp-conf/tree/$tag",
             config.publicationUrl,
         )
     }

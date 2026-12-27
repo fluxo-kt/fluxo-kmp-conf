@@ -33,11 +33,6 @@ internal fun Logger.t(message: String, e: Throwable?) {
     }
 }
 
-internal inline fun Logger.t(message: () -> String) {
-    if (SHOW_DEBUG_LOGS || isTraceEnabled) {
-        t(message())
-    }
-}
 
 internal inline fun Logger.tb(message: StringBuilder.() -> Unit) {
     if (SHOW_DEBUG_LOGS || isTraceEnabled) {
@@ -49,7 +44,6 @@ internal fun Logger.v(message: String) = t(message)
 
 internal fun Logger.v(message: String, e: Throwable?) = t(message, e)
 
-internal inline fun Logger.v(message: () -> String) = t(message)
 
 internal inline fun Logger.vb(message: StringBuilder.() -> Unit) = tb(message)
 
@@ -67,11 +61,6 @@ internal fun Logger.d(message: String, arg1: Any?) = when {
 internal fun Logger.d(message: String, arg1: Any?, arg2: Any?) = when {
     !SHOW_DEBUG_LOGS -> debug("{}: $message", TAG, arg1, arg2)
     else -> lifecycle("{}$message", D, arg1, arg2)
-}
-
-internal fun Logger.d(message: String, arg1: Any?, arg2: Any?, arg3: Any?) = when {
-    !SHOW_DEBUG_LOGS -> debug("{}: $message", TAG, arg1, arg2, arg3)
-    else -> lifecycle("{}$message", D, arg1, arg2, arg3)
 }
 
 
@@ -109,9 +98,3 @@ internal fun Logger.w(message: String, e: Throwable?) = warn("$W$message", e)
 internal fun Logger.e(message: String) = error("$E{}", message)
 
 internal fun Logger.e(message: String, e: Throwable?) = error("$E$message", e)
-
-internal fun Logger.e(message: String, arg1: Any?) = error("$E$message", arg1)
-
-internal fun Logger.e(message: String, arg1: Any?, arg2: Any?) = error("$E$message", arg1, arg2)
-
-internal fun Logger.e(message: String, vararg args: Any?) = error("$E$message", *args)

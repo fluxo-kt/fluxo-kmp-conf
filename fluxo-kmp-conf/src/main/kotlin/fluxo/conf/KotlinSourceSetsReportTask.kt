@@ -6,9 +6,6 @@ import fluxo.conf.graph.AsciiGraphReportRenderer
 import fluxo.conf.graph.GraphNode
 import fluxo.conf.graph.RenderableNode
 import fluxo.conf.graph.SimpleNodeRenderer
-import fluxo.conf.impl.uncheckedCast
-import java.io.File
-import kotlin.reflect.KProperty
 import org.gradle.api.Project
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
@@ -58,16 +55,11 @@ internal abstract class KotlinSourceSetsReportTask :
         )
     }
 
-    private val projectDir: File = project.layout.projectDirectory.asFile
-
     override fun getRenderer() = lazyRenderer
 
 
     override fun generateReportFor(pd: ProjectDetails, stub: StubModel) {
-        val projectDir = projectDir
-        val model = KotlinSourceSetsModel(project.kotlinExtension.sourceSets) {
-            it.relativeTo(projectDir).path
-        }
+        val model = KotlinSourceSetsModel(project.kotlinExtension.sourceSets)
         var trees = model.buildTrees()
         while (true) {
             val filtered = trees.filter { it.canShow() }
@@ -89,10 +81,7 @@ internal abstract class KotlinSourceSetsReportTask :
     /**
      * @see org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
      */
-    internal class KotlinSourceSetsModel(
-        private val items: Collection<KotlinSourceSet>,
-        private val pathMapper: (File) -> String,
-    ) {
+    internal class KotlinSourceSetsModel(private val items: Collection<KotlinSourceSet>) {
         private val roots = mutableListOf<KotlinSourceSetGraphNode>()
         private val map = mutableMapOf<String, KotlinSourceSetGraphNode>()
 
@@ -103,14 +92,10 @@ internal abstract class KotlinSourceSetsReportTask :
             node: KotlinSourceSetGraphNode,
             s: KotlinSourceSet,
         ) {
-            node.kotlinSourceDirs = s.kotlin.srcDirs.map(pathMapper)
-            node.resourcesDirs = s.resources.srcDirs.map(pathMapper)
-
             s.languageSettings.run {
                 node.languageVersion = languageVersion
                 node.apiVersion = apiVersion
                 node.progressiveMode = progressiveMode
-                node.optIns = optInAnnotationsInUse.sorted()
             }
 
             val dependencies = LinkedHashSet(s.dependsOn)
@@ -129,8 +114,6 @@ internal abstract class KotlinSourceSetsReportTask :
                 }
                 if (targets.size == 1) {
                     targets.first().run {
-                        node.targetName = name
-                        node.platformType = platformType.name
                         try {
                             if (this is KotlinNativeTarget && konanTarget in deprecatedTargets) {
                                 node.isDeprecatedTarget = true
@@ -226,19 +209,10 @@ internal abstract class KotlinSourceSetsReportTask :
     internal class KotlinSourceSetGraphNode(id: Any, name: String = id.toString()) :
         GraphNode(id, name) {
 
-        @Suppress("UnusedPrivateMember")
-        private operator fun <V, V1 : V> Map<String, V>.getValue(r: Any?, p: KProperty<*>): V1 =
-            uncheckedCast(get(p.name))
-
-        var kotlinSourceDirs: List<String> by attrs
-        var resourcesDirs: List<String> by attrs
-        var optIns: List<String> by attrs
-        var languageVersion: String? by attrs
-        var apiVersion: String? by attrs
-        var progressiveMode: Boolean by attrs
-        var targetName: String? by attrs
-        var platformType: String? by attrs
-        var isDeprecatedTarget: Boolean? by attrs
+        var languageVersion: String? = null
+        var apiVersion: String? = null
+        var progressiveMode = false
+        var isDeprecatedTarget = false
     }
 
     internal class SourceSetNodeRenderer(showTests: Boolean) : SimpleNodeRenderer(showTests) {
@@ -249,7 +223,7 @@ internal abstract class KotlinSourceSetsReportTask :
             node: RenderableNode,
             parent: RenderableNode?,
         ) {
-            if (node.attrs.isEmpty() || node !is KotlinSourceSetGraphNode) {
+            if (node !is KotlinSourceSetGraphNode) {
                 return
             }
             if (parent !is KotlinSourceSetGraphNode?) {
@@ -276,8 +250,7 @@ internal abstract class KotlinSourceSetsReportTask :
                 items.add("progressive")
             }
 
-            val isDeprecatedTarget = node.isDeprecatedTarget == true
-            if (isDeprecatedTarget && parent?.isDeprecatedTarget != true) {
+            if (node.isDeprecatedTarget && parent?.isDeprecatedTarget != true) {
                 hasWarning = true
                 items.add("deprecated target")
             }
