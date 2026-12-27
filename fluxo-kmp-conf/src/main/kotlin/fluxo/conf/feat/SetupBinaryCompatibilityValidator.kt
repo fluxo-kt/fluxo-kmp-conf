@@ -89,17 +89,16 @@ private fun Project.setupKmpBinaryCompatibilityValidator(
 }
 
 private fun Project.setupKmpBcvTargetFilters(ctx: FluxoKmpConfContext) {
-    // API checks are available only for JVM and Android targets.
-    if (!ctx.isTargetEnabled(KmpTargetCode.JVM) || !ctx.isTargetEnabled(KmpTargetCode.ANDROID)) {
-        tasks.withType<KotlinApiCompareTask> {
-            val target = getTargetForTaskName(taskName = name)
-            if (target != null) {
-                val isAllowed = ctx.isMultiplatformApiTargetAllowed(target)
-                if (!isAllowed && enabled) {
-                    enabled = false
-                    logger.l("API check $this disabled!")
-                }
-            }
+    tasks.withType<KotlinApiCompareTask> {
+        val target = when (name) {
+            ANDROID_API_CHECK_TASK -> KmpTargetCode.ANDROID
+            "jvmApiCheck" -> KmpTargetCode.JVM
+            "jsApiCheck" -> KmpTargetCode.JS
+            else -> null // Checks of other kinds, as `klibApiCheck` (`skipPartialAbiDump`).
+        }
+        if (target != null && !ctx.isTargetEnabled(target)) {
+            enabled = false
+            logger.l("API check $this disabled!")
         }
     }
 }
@@ -263,16 +262,6 @@ private val KOTLINX_BCV_PLUGIN_ALIASES = arrayOf(
     "kotlinx-binCompatValidator",
     "binCompatValidator",
 )
-
-// `getTargetForTaskName` + `ApiTarget` live in the KGP-free `ApiTarget.kt`
-// (split out so they're unit-testable; see that file's KDoc).
-private fun FluxoKmpConfContext.isMultiplatformApiTargetAllowed(target: ApiTarget): Boolean =
-    when (target) {
-        ApiTarget.ANDROID -> isTargetEnabled(KmpTargetCode.ANDROID)
-        ApiTarget.JVM -> isTargetEnabled(KmpTargetCode.JVM)
-        ApiTarget.JS -> isTargetEnabled(KmpTargetCode.JS)
-    }
-
 
 /**
  * @see kotlinx.validation.configureCheckTasks
