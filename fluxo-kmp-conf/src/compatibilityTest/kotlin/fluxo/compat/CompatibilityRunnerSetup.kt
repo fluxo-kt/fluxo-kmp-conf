@@ -109,9 +109,16 @@ private val PRINT_TASKS_CREATED_BY_FLUXO = """
     tasks.configureEach {
         val stack = Throwable().stackTrace
         val own = stack.indexOfFirst { it.className.startsWith("fluxo.") }
-        val byGradle = stack.take(maxOf(own, 0))
-            .any { it.className.startsWith("org.gradle.api.publish.") }
-        if (own >= 0 && !byGradle) {
+        // Gradle, the language runtimes and this script only pass the request on.
+        val asker = stack.indexOfFirst { frame ->
+            listOf("org.gradle.", "java.", "jdk.", "kotlin.", "Fluxo_compat")
+                .none(frame.className::startsWith)
+        }
+        val between = stack.take(maxOf(asker, 0))
+        // Created while being registered: some `withType<T> { }` or `all { }` wants it at once.
+        val byEagerRule = between.any { it.methodName == "register" }
+        val byPublishing = between.any { it.className.startsWith("org.gradle.api.publish.") }
+        if (own >= 0 && (asker == own || byEagerRule) && !byPublishing) {
             println("$CREATED_BY_FLUXO${'$'}path (${'$'}{this::class.java.simpleName}) at ${'$'}{stack[own]}")
         }
     }
@@ -121,8 +128,8 @@ private val PRINT_TASKS_CREATED_BY_FLUXO = """
  * Fails when fluxo's code made a `help` build create a task: every build of every consumer then
  * pays for it, and nothing else shows it. Read from the stack that created the task, because the
  * static check on call spellings (`eagerTasks`) cannot know every way to loop over tasks.
- * Gradle's own publishing creates a publication's tasks and artifacts as soon as anyone adds it, so
- * the script leaves those out.
+ * Being on that stack is not enough: when fluxo adds an Android target, Kotlin itself creates tasks
+ * to list its sources. Gradle's own publishing does the same for a new publication.
  *
  * Kotlin/JS and Wasm test tasks are created on purpose (`setupTestsReport` says why), and
  * `fluxo.bcvts` is the separate fluxo-bcv-js plugin.
