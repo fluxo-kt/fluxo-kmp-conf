@@ -34,7 +34,9 @@ abstract class CompatibilityWorkspace : BuildService<BuildServiceParameters.None
         // Check after waiting for the lease.
         val os = ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean
         val budget = if (os.name == "Mac OS X") macHeadroom() else os.totalMemorySize - (7L shl 30)
-        return minOf(workers, os.availableProcessors, (budget / (3L shl 30)).toInt()).coerceAtLeast(1)
+        // A quarter of the cores stays free: with a slot per core the suite took longer.
+        val slots = os.availableProcessors * 3 / 4
+        return minOf(workers, slots, (budget / (3L shl 30)).toInt()).coerceAtLeast(1)
     }
 
     private fun macHeadroom(): Long {
