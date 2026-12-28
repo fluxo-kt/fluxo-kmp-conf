@@ -3,6 +3,8 @@
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-28
+
 ### Added
 - fluxo works with Gradle's [Isolated Projects](https://docs.gradle.org/current/userguide/isolated_projects.html), seen on Gradle 9.9 with Kotlin 2.5 for JVM, Android and multiplatform modules. A build with several modules needs the fluxo settings plugin in `settings.gradle.kts`; without it the build stops and names the line to add. Kotlin/JS and Wasm in several modules need Kotlin 2.5.20-Beta1 or newer. Leave `enableGradleDoctor` off, and use `--task-graph` instead of `taskTree`: those two plugins don't support Isolated Projects, and neither does the `org.jetbrains.kotlinx.atomicfu` plugin (seen on 0.33.0): use `setupKotlinXAtomicfu` instead. [All limits](https://github.com/fluxo-kt/fluxo-kmp-conf/blob/main/docs/isolated-projects.md).
 - `setupKotlinXAtomicfu = true` sets up AtomicFU with the plugin Kotlin ships, for JVM, JS and Native, and adds the `atomicfu` library where each target needs it. You can then delete the `org.jetbrains.kotlinx.atomicfu` plugin and its `kotlinx.atomicfu.enable*IrTransformation` properties; a library with 21 targets published the same dependencies both ways. A module that still applies that plugin keeps using it, and the build ends with a warning that names the module. A module that applies Kotlin's own atomicfu plugin can keep it. The library version comes from `kotlinx-atomicfu` or `atomicfu` in your version catalog, else it is 0.33.0, or 0.28.0 on Kotlin 2.1, which can't read newer ones for JS, Wasm and Native.
@@ -827,7 +829,8 @@ _Stabilization release._
 
 ## Notes
 
-[Unreleased]: https://github.com/fluxo-kt/fluxo-kmp-conf/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/fluxo-kt/fluxo-kmp-conf/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.25.0
 [0.24.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.24.0
 [0.23.1]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.23.1
 [0.23.0]: https://github.com/fluxo-kt/fluxo-kmp-conf/releases/tag/v0.23.0
