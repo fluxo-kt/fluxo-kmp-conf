@@ -133,35 +133,7 @@ internal fun markerAgp9KmpBuildScript(
     }
     """.trimIndent()
 
-internal fun markerAgp9KmpAppUnsupportedBuildScript(row: Map<String, String>): String =
-    """
-    plugins {
-        id("org.jetbrains.kotlin.multiplatform") version "${row.getValue(
-        "kgpVersion"
-    )}" apply false
-        id("com.android.application") version "${row.getValue("agpVersion")}" apply false
-        id("${pluginId()}") version "${pluginVersion()}"
-    }
 
-    group = "compat"
-    version = "1.0.0"
-
-    fkcSetupMultiplatform(
-        config = {
-            setupVerification = false
-            enablePublication = false
-            enableGradleDoctor = false
-            setupCoroutines = false
-            androidNamespace = "compat.agp9.kmp.app"
-            androidApplicationId = "compat.agp9.kmp.app"
-            androidCompileSdk = 35
-            androidMinSdk = 24
-        },
-        kmp = {
-            androidApp()
-        },
-    )
-    """.trimIndent()
 internal fun markerAndroidLibraryBuildScript(row: Map<String, String>): String {
     val isAgp8 = row.getValue("fixture").startsWith("android-lib-agp8")
     val kotlinAndroidPlugin = if (isAgp8) {

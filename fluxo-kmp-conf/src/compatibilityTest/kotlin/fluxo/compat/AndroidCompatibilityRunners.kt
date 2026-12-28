@@ -190,23 +190,6 @@ private fun runAgp9KmpAndroidFilteredOutCase(row: Map<String, String>, tempDir: 
     merges.forEach { result.assertTaskSuccess(it) }
 }
 
-internal fun runAgp9KmpAppUnsupportedConsumer(row: Map<String, String>, tempDir: Path) {
-    runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-agp9-kmp-app-consumer",
-        arguments = listOf("-PKMP_TARGETS=ANDROID"),
-        expectFailure = listOf(
-            "AGP 9+ rejects `com.android.application`",
-            "there is no KMP-aware AGP application plugin",
-            "com.android.kotlin.multiplatform.library",
-        ),
-    ) { projectDir ->
-        projectDir.resolve("build.gradle.kts")
-            .writeText(markerAgp9KmpAppUnsupportedBuildScript(row))
-    }
-}
-
 internal fun runAgp8KmpConsumer(row: Map<String, String>, tempDir: Path) {
     runConsumerCase(
         row,

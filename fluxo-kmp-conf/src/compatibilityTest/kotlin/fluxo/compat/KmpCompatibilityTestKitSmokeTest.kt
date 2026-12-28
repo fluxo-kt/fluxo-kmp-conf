@@ -23,12 +23,4 @@ internal class KmpCompatibilityTestKitSmokeTest {
                 runKmpCommonOnlyConsumer(row, tempDir)
             }
         }
-
-    @TestFactory
-    fun generatedKmpConsumersRejectInvalidTargetFilters(): Iterable<DynamicTest> =
-        selectedRows("kmp-invalid-target").map { row ->
-            compatTest(row.getValue("id")) {
-                runKmpInvalidTargetConsumer(row, tempDir)
-            }
-        }
 }

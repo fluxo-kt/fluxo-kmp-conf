@@ -10,7 +10,7 @@ import kotlin.io.path.writeText
  * own must reach the test `package.json`. Only the file is generated, so the version needn't
  * exist on npm. A newer Mocha major than KGP's own breaks Kotlin's test reporter, so it must
  * warn, also when set through Kotlin's own DSL with `setupDependencies` off (Kotlin's own Mocha
- * must not: the Playwright case forbids the warning).
+ * must not: the browser tests case forbids the warning).
  */
 internal fun runKmpNpmToolVersionCase(row: Map<String, String>, tempDir: Path) {
     val projectDir = tempDir.resolve(row.getValue("id") + "-npm-tools")

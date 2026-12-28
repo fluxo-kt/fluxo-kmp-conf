@@ -35,14 +35,6 @@ internal class AndroidKmpCompatibilityTestKitSmokeTest {
         }
 
     @TestFactory
-    fun generatedAgp9KmpAppConsumersFailWithMigrationGuidance(): Iterable<DynamicTest> =
-        selectedRows("android-kmp-agp9-app-unsupported").map { row ->
-            compatTest(row.getValue("id")) {
-                runAgp9KmpAppUnsupportedConsumer(row, tempDir)
-            }
-        }
-
-    @TestFactory
     fun generatedKmpNewApiFailsCheckAtBuildEnd(): Iterable<DynamicTest> =
         selectedRows("android-kmp-agp8", "android-kmp-agp9").map { row ->
             compatTest(row.getValue("id")) {

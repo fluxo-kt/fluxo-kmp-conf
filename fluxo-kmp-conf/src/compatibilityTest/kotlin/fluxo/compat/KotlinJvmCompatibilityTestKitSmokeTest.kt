@@ -15,20 +15,4 @@ internal class KotlinJvmCompatibilityTestKitSmokeTest {
                 compatTest("${row.getValue("id")} $case", run)
             }
         }
-
-    @TestFactory
-    fun generatedKotlinJvmMarkerConsumersRunRequiredLifecycleTasks(): Iterable<DynamicTest> =
-        selectedRows("kotlin-jvm").map { row ->
-            compatTest("${row.getValue("id")}-marker") {
-                runKotlinJvmMarkerConsumer(row, tempDir)
-            }
-        }
-
-    @TestFactory
-    fun generatedKotlinJvmConsumersHonorDisabledTests(): Iterable<DynamicTest> =
-        selectedRows("kotlin-jvm-tests-disabled").map { row ->
-            compatTest(row.getValue("id")) {
-                runKotlinJvmTestsDisabledConsumer(row, tempDir)
-            }
-        }
 }

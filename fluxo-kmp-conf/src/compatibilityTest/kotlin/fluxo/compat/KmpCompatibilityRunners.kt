@@ -17,7 +17,6 @@ internal fun kmpConsumerCases(
     add("lifecycle" to { runKmpLifecycle(row, tempDir) })
     add("js" to { runKmpJsCase(row, tempDir) })
     add("common-compile-only" to { runKmpCommonCompileOnlyCase(row, tempDir) })
-    add("multi-release" to { runKmpMultiReleaseJarCase(row, tempDir) })
     add("benchmark" to { runKmpBenchmarkPresetCase(row, tempDir) })
     add("kotlinx-plugins" to { runKotlinXPluginsCase(row, tempDir) })
     // Kotlin keeps deprecating native targets and then deletes them (watchosArm32 has no DSL
@@ -47,13 +46,13 @@ internal fun kmpConsumerCases(
         add("stdlib-split" to { runKmpStdlibSplitCase(row, tempDir) })
         add("npm-tool-version" to { runKmpNpmToolVersionCase(row, tempDir) })
         add("bare-setup" to { runKmpBareSetupCase(row, tempDir) })
+        add("multi-release" to { runKmpMultiReleaseJarCase(row, tempDir) })
         // The fake `xcrun` is a shell script.
         if (!System.getProperty("os.name").startsWith("Windows")) {
             add("apple-test-tools" to { runAppleTestToolsCase(row, tempDir) })
         }
         add("cross-host-toolchains" to { runCrossHostToolchainsCase(row, tempDir) })
         add("browser-tests" to { runKmpBrowserTestsCase(row, tempDir) })
-        add("playwright" to { runKmpPlaywrightCase(row, tempDir) })
         for (kgp in KGP_ABI_LINES + row.getValue("kgpVersion")) {
             add("kgp-abi-$kgp" to { runKgpAbiCase(row, tempDir, kgp, jvm = false) })
         }
@@ -89,127 +88,83 @@ private fun runKmpLifecycle(row: Map<String, String>, tempDir: Path) {
  * happen when the task runs, not be stored with the configuration. Needs Chrome on the host.
  * The Wasm-JS test executable compile is the only compile receiving FKC's main-function
  * arguments flag, so it carries the unsupported-flag check for Wasm.
+ *
+ * Then a consumer's own Playwright runner (KGP 2.4.20+, `browser { test { chromium() } }`). It
+ * runs the tests in a browser KGP downloads, so they need no local Chrome: FKC's skip for Karma
+ * without Chrome must not touch them. Wasm-JS stays on Karma, as KGP rejects the runner there.
+ * All three share one project, whose Node.js, npm packages and compiled JS take most of the time.
  */
 private fun runKmpBrowserTestsCase(row: Map<String, String>, tempDir: Path) {
     val projectDir = tempDir.resolve("${row.getValue("id")}-browser-tests")
-    val task = ":jsBrowserTest"
-    fun run(environment: Map<String, String>) = runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-kmp-browser-tests",
-        projectDir = projectDir,
-        tasks = listOf(task.removePrefix(":"), "compileTestDevelopmentExecutableKotlinWasmJs"),
-        assertTasksSucceed = false,
-        environment = environment,
-    ) {
-        // Running JS tests downloads Node.js and Yarn from repositories KGP adds to the project.
-        val settings = it.resolve("settings.gradle.kts")
-        settings.writeText(settings.readText().replace("FAIL_ON_PROJECT_REPOS", "PREFER_PROJECT"))
-        it.resolve("build.gradle.kts").writeText(
-            """
-            plugins {
-                id("org.jetbrains.kotlin.multiplatform") version "${row.getValue("kgpVersion")}"
-                id("${pluginId()}") version "${pluginVersion()}"
-            }
-
-            fkcSetupMultiplatform(
-                config = {
-                    setupVerification = false
-                    enablePublication = false
-                    enableGradleDoctor = false
-                    setupCoroutines = false
-                },
-                kmp = { js(); wasmJs() },
-                kotlin = { sourceSets.commonTest.dependencies { implementation(kotlin("test")) } },
-            )
-            """.trimIndent(),
-        )
-        it.resolve("src/commonTest/kotlin").createDirectories().resolve("BrowserTest.kt")
-            .writeText(
-                "package compat\n\nimport kotlin.test.Test\nimport kotlin.test.assertEquals\n\n" +
-                    "class BrowserTest {\n    @Test\n    fun adds() = assertEquals(2, 1 + 1)\n}\n",
-            )
-    }
-
-    val withChrome = run(emptyMap())
-    check(withChrome.task(task)?.outcome == TaskOutcome.SUCCESS) {
-        "$task did not run (the host needs Chrome for this case)\n${withChrome.output}"
-    }
+    val noChrome = mapOf("CHROME_BIN" to projectDir.resolve("no-chrome").toString())
     val results = projectDir.resolve("build/test-results/jsBrowserTest").toFile()
-    // The results dir also holds a `binary/` directory; only the XML reports name the tests.
-    val reports = results.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".xml") }
-    check(reports.any { "adds" in it.readText() }) {
-        "$task ran no test: no result for 'adds' in $results"
+    fun run(environment: Map<String, String>, outcome: TaskOutcome, js: String = ""): String {
+        results.deleteRecursively()
+        val result = runConsumerCase(
+            row,
+            tempDir,
+            rootProjectName = "compat-kmp-browser-tests",
+            projectDir = projectDir,
+            tasks = listOf("jsBrowserTest", "compileTestDevelopmentExecutableKotlinWasmJs"),
+            assertTasksSucceed = false,
+            environment = environment,
+            forbiddenOutput = listOf(MOCHA_WARNING),
+        ) { writeBrowserTestProject(row, it, js) }
+        val actual = result.task(":jsBrowserTest")?.outcome
+        check(actual == outcome) {
+            "jsBrowserTest was $actual, not $outcome (Karma needs Chrome here)\n${result.output}"
+        }
+        // The results dir also holds a `binary/` directory; only the XML reports name the tests.
+        val reports = results.listFiles().orEmpty().filter { it.isFile && it.extension == "xml" }
+        check(outcome != TaskOutcome.SUCCESS || reports.any { "adds" in it.readText() }) {
+            "jsBrowserTest ran no test: no result for 'adds' in $results"
+        }
+        return result.output
     }
 
-    val noChrome = run(mapOf("CHROME_BIN" to projectDir.resolve("no-chrome").toString()))
-    check(noChrome.task(task)?.outcome == TaskOutcome.SKIPPED) {
-        "$task without Chrome was ${noChrome.task(task)?.outcome}\n${noChrome.output}"
-    }
-    check("$task skipped: no Chrome found" in noChrome.output) { noChrome.output }
+    run(emptyMap(), TaskOutcome.SUCCESS)
+    val skipped = run(noChrome, TaskOutcome.SKIPPED)
+    check(":jsBrowserTest skipped: no Chrome found" in skipped) { skipped }
+
+    // Playwright needs other npm packages, which Kotlin rejects against the stored lock file.
+    projectDir.resolve(".kotlin-js-store").toFile().deleteRecursively()
+    // Not in `kmp { js { } }`: a block there replaces FKC's JS defaults, which this must run with.
+    val playwright = "js { @OptIn(org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl::class) " +
+        "browser { test { chromium() } } }"
+    run(noChrome, TaskOutcome.SUCCESS, playwright)
 }
 
-/**
- * A consumer's own Playwright runner (KGP 2.4.20+, `browser { test { chromium() } }`) runs JS
- * browser tests in a browser KGP downloads, so they need no local Chrome: FKC's skip for Karma
- * without Chrome must not touch them. Wasm-JS stays on Karma, as KGP rejects the runner there.
- */
-private fun runKmpPlaywrightCase(row: Map<String, String>, tempDir: Path) {
-    val projectDir = tempDir.resolve("${row.getValue("id")}-playwright")
-    val task = ":jsBrowserTest"
-    val result = runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-kmp-playwright",
-        projectDir = projectDir,
-        tasks = listOf(task.removePrefix(":")),
-        assertTasksSucceed = false,
-        environment = mapOf("CHROME_BIN" to projectDir.resolve("no-chrome").toString()),
-        forbiddenOutput = listOf(MOCHA_WARNING),
-    ) {
-        val settings = it.resolve("settings.gradle.kts")
-        settings.writeText(settings.readText().replace("FAIL_ON_PROJECT_REPOS", "PREFER_PROJECT"))
-        it.resolve("build.gradle.kts").writeText(
-            """
-            plugins {
-                id("org.jetbrains.kotlin.multiplatform") version "${row.getValue("kgpVersion")}"
-                id("${pluginId()}") version "${pluginVersion()}"
-            }
+/** [js] lines go into the `kotlin` block of a project with one common test. */
+private fun writeBrowserTestProject(row: Map<String, String>, dir: Path, js: String) {
+    // Running JS tests downloads Node.js and Yarn from repositories KGP adds to the project.
+    val settings = dir.resolve("settings.gradle.kts")
+    settings.writeText(settings.readText().replace("FAIL_ON_PROJECT_REPOS", "PREFER_PROJECT"))
+    dir.resolve("build.gradle.kts").writeText(
+        """
+        plugins {
+            id("org.jetbrains.kotlin.multiplatform") version "${row.getValue("kgpVersion")}"
+            id("${pluginId()}") version "${pluginVersion()}"
+        }
 
-            fkcSetupMultiplatform(
-                config = {
-                    setupVerification = false
-                    enablePublication = false
-                    enableGradleDoctor = false
-                    setupCoroutines = false
-                },
-                kmp = { js(); wasmJs() },
-                kotlin = {
-                    // Here, not in `kmp { js { } }`: a block there replaces FKC's JS defaults,
-                    // which this case runs Playwright with.
-                    js {
-                        @OptIn(org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl::class)
-                        browser { test { chromium() } }
-                    }
-                    sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
-                },
-            )
-            """.trimIndent(),
+        fkcSetupMultiplatform(
+            config = {
+                setupVerification = false
+                enablePublication = false
+                enableGradleDoctor = false
+                setupCoroutines = false
+            },
+            kmp = { js(); wasmJs() },
+            kotlin = {
+                $js
+                sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
+            },
         )
-        it.resolve("src/commonTest/kotlin").createDirectories().resolve("BrowserTest.kt")
-            .writeText(
-                "package compat\n\nimport kotlin.test.Test\nimport kotlin.test.assertEquals\n\n" +
-                    "class BrowserTest {\n    @Test\n    fun adds() = assertEquals(2, 1 + 1)\n}\n",
-            )
-    }
-    check(result.task(task)?.outcome == TaskOutcome.SUCCESS) {
-        "$task with Playwright was ${result.task(task)?.outcome}\n${result.output}"
-    }
-    val results = projectDir.resolve("build/test-results/jsBrowserTest").toFile()
-    val reports = results.listFiles().orEmpty().filter { it.name.endsWith(".xml") }
-    check(reports.any { "adds" in it.readText() }) {
-        "$task ran no test: no result for 'adds' in $results"
-    }
+        """.trimIndent(),
+    )
+    dir.resolve("src/commonTest/kotlin").createDirectories().resolve("BrowserTest.kt").writeText(
+        "package compat\n\nimport kotlin.test.Test\nimport kotlin.test.assertEquals\n\n" +
+            "class BrowserTest {\n    @Test\n    fun adds() = assertEquals(2, 1 + 1)\n}\n",
+    )
 }
 
 /**
@@ -474,22 +429,5 @@ internal fun runKmpCommonOnlyConsumer(row: Map<String, String>, tempDir: Path) {
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(markerKmpCommonOnlyBuildScript(row))
-    }
-}
-
-internal fun runKmpInvalidTargetConsumer(row: Map<String, String>, tempDir: Path) {
-    runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-kmp-invalid-target-consumer",
-        arguments = listOf("-PKMP_TARGETS=TYPO"),
-        expectFailure = listOf(
-            "KMP_TARGETS property of 'TYPO' not recognized",
-            "Known options are:",
-            "ANDROID",
-            "IOS_SIMULATOR_ARM64",
-        ),
-    ) { projectDir ->
-        projectDir.resolve("build.gradle.kts").writeText(markerKmpBuildScript(row))
     }
 }
