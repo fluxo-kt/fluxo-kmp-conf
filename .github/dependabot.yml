@@ -129,8 +129,6 @@ updates:
       - "dependencies"
     cooldown:
       default-days: 7
-    ignore:
-      - dependency-name: "anthropics/claude-code-action"
     groups:
       gh-actions:
         patterns:

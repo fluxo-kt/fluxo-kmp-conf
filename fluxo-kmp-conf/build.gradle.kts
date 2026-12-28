@@ -386,7 +386,6 @@ abstract class VerifyCompatibilityStaticTask : DefaultTask() {
             file.readLines().forEachIndexed { index, line ->
                 val trimmed = line.trim()
                 if (!trimmed.startsWith("uses: ") || trimmed.startsWith("uses: ./")) return@forEachIndexed
-                if ("anthropics/claude-code-action" in trimmed) return@forEachIndexed
                 if (!actionPin.containsMatchIn(trimmed)) {
                     failures += "$relative:${index + 1}: workflow action is not SHA-pinned"
                 }
