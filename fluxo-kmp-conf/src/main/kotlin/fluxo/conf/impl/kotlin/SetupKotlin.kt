@@ -3,6 +3,7 @@ package fluxo.conf.impl.kotlin
 import com.android.build.api.dsl.CommonExtension
 import fkcSetupMultiplatform
 import fluxo.annotation.AllowedGradleApi
+import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.data.BuildConstants.KSP_PLUGIN_VERSION
 import fluxo.conf.deps.loadAndApplyPluginIfNotApplied
 import fluxo.conf.dsl.container.Container
@@ -57,6 +58,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.Named
 import org.gradle.api.Project
 import org.gradle.api.plugins.UnknownPluginException
+import org.gradle.api.tasks.testing.AbstractTestTask
 import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
@@ -378,6 +380,7 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
         conf.setupCompose()
         setupModuleKotlinOptions(conf)
         setupTargets(conf)
+        project.disableTestTasksIfTestsAreOff(conf.ctx)
         setupSourceSetsKotlinCompatibility(project, kc)
 
         // TODO: Check KSP setup for KMP modules
@@ -397,6 +400,15 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
     // Apply FKC defaults — namespace, compileSdk, minSdk — to the new extension when the
     // consumer applies the new plugin.
     project.setupKmpAndroidExtension(conf)
+}
+
+/**
+ * Skipping test compilation alone leaves the classes of an earlier build, and the test tasks then
+ * run those old tests against the new code.
+ */
+private fun Project.disableTestTasksIfTestsAreOff(ctx: FluxoKmpConfContext) {
+    if (!ctx.testsDisabled) return
+    tasks.withType(AbstractTestTask::class.java).configureEach(getDisableTaskAction())
 }
 
 // Shared defaults sit on the module (`setupModuleKotlinOptions`) and, in KMP, on each target;
@@ -524,7 +536,7 @@ private fun KotlinProjectExtension.setupTargets(
             }
         }
 
-        // Disable test compilation if tests are disabled.
+        // `disableTestTasksIfTestsAreOff` stops the runs.
         if (isTest && ctx.testsDisabled) {
             disableCompilation()
         }

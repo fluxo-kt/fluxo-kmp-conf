@@ -61,41 +61,54 @@ internal fun kotlinJvmConsumerCases(
     }
 }
 
-/** The row's main project: its required tasks, dependency resolution and `FLUXO_EXPLAIN`. */
+/**
+ * The row's main project: its required tasks, dependency resolution, the classpath FKC leaves on
+ * the build, `FLUXO_EXPLAIN` and `DISABLE_TESTS`.
+ */
 private fun runKotlinJvmLifecycle(row: Map<String, String>, tempDir: Path) {
     val writeProject = { projectDir: Path ->
-        projectDir.resolve("build.gradle.kts").writeText(kotlinJvmConsumerBuildScript(row))
+        projectDir.resolve("build.gradle.kts").writeText(markerKotlinJvmBuildScript(row))
         writeKotlinJvmSources(projectDir)
     }
-    fun case(tasks: List<String>, arguments: List<String>) = runConsumerCase(
+    val projectDir = tempDir.resolve(row.getValue("id"))
+    fun case(tasks: List<String>, arguments: List<String> = emptyList()) = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-kotlin-jvm-consumer",
+        projectDir = projectDir,
         tasks = tasks,
         arguments = arguments,
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
+        // With `DISABLE_TESTS` nothing is left for `check` to do.
+        assertTasksSucceed = arguments.isEmpty(),
         writeProject = writeProject,
-    ).output
+    )
     // `resolveDependencies` resolves every configuration, so it must do so without reaching
     // `Project` at execution.
-    case(row.getValue("requiredTasks").split(' ') + "resolveDependencies", emptyList())
+    val plain = case(row.getValue("requiredTasks").split(' ') + "resolveDependencies").output
+    check(EXPLAIN_HEADER !in plain) { "Without FLUXO_EXPLAIN no block is printed:\n$plain" }
+    assertNoForbiddenResolvedClasspathLeaks(projectDir)
 
     // FLUXO_EXPLAIN prints the derived settings at build end. The second run is a
     // configuration-cache hit, where configuration never runs, so the block must come from
-    // the stored entry; without the flag nothing is printed.
-    val explain = listOf("-PFLUXO_EXPLAIN=true")
+    // the stored entry. `DISABLE_TESTS` rides along: `check` stays green and skips the tests.
+    val flags = listOf("-PFLUXO_EXPLAIN=true", "-PDISABLE_TESTS=true")
     val derivedJvmTarget = "[:] jvmTarget = 17 ("
     for (run in listOf("configured", "cached")) {
-        val output = case(HELP, explain)
+        val result = case(listOf(CHECK_TASK), flags)
+        val output = result.output
         check(EXPLAIN_HEADER in output && derivedJvmTarget in output) {
             "FLUXO_EXPLAIN ($run run) must print '$derivedJvmTarget…':\n$output"
         }
         check((run == "cached") == (CONFIGURATION_CACHE_REUSED in output)) {
             "Only the second FLUXO_EXPLAIN run may reuse the configuration cache:\n$output"
         }
+        // SKIPPED, never UP-TO-DATE: the first build ran both, so a flag that does nothing shows.
+        for (task in listOf(":compileTestKotlin", ":test")) {
+            val outcome = result.task(task)?.outcome
+            check(outcome == TaskOutcome.SKIPPED) { "DISABLE_TESTS: $task was $outcome\n$output" }
+        }
     }
-    val plain = case(HELP, emptyList())
-    check(EXPLAIN_HEADER !in plain) { "Without FLUXO_EXPLAIN no block is printed:\n$plain" }
 }
 
 /**
@@ -323,8 +336,6 @@ private fun runDeprecatedLanguageVersionCase(row: Map<String, String>, tempDir: 
     }
 }
 
-private val HELP = listOf("help")
-
 /** Copy of `fluxo.log.EXPLAIN_HEADER`: this test source set cannot see the plugin's internals. */
 private const val EXPLAIN_HEADER = "FluxoKMPConf derived settings (FLUXO_EXPLAIN):"
 
@@ -368,39 +379,3 @@ private fun kotlinJvmConsumerBuildScript(row: Map<String, String>, vararg setup:
         useJUnitPlatform()
     }
     """.trimIndent().replace("SETUP_SLOT", setup.joinToString("\n    "))
-
-internal fun runKotlinJvmTestsDisabledConsumer(row: Map<String, String>, tempDir: Path) {
-    val result = runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-kotlin-jvm-tests-disabled-consumer",
-        arguments = listOf("-PDISABLE_TESTS=true"),
-        assertTasksSucceed = false,
-    ) { projectDir ->
-        projectDir.resolve("build.gradle.kts").writeText(markerKotlinJvmBuildScript(row))
-        writeKotlinJvmSources(projectDir)
-    }
-    check(result.task(":test")?.outcome != TaskOutcome.SUCCESS) {
-        result.output
-    }
-    check(result.task(":compileTestKotlin")?.outcome != TaskOutcome.SUCCESS) {
-        result.output
-    }
-    row.getValue("requiredTasks").split(' ').forEach {
-        checkNotNull(result.task(":$it")) { result.output }
-    }
-}
-
-internal fun runKotlinJvmMarkerConsumer(row: Map<String, String>, tempDir: Path) {
-    val projectDir = tempDir.resolve("${row.getValue("id")}-marker")
-    runConsumerCase(
-        row,
-        tempDir,
-        rootProjectName = "compat-kotlin-jvm-marker-consumer",
-        projectDir = projectDir,
-    ) {
-        it.resolve("build.gradle.kts").writeText(markerKotlinJvmBuildScript(row))
-        writeKotlinJvmSources(it)
-    }
-    assertNoForbiddenResolvedClasspathLeaks(projectDir)
-}
