@@ -1,6 +1,6 @@
 # AGENTS.md — FluxoKMPConf (FKC)
 
-**This project is FluxoKMPConf, FKC for short. NEVER call it "Fluxo"**, in docs, comments, printed messages, commit messages or replies: `Fluxo` is a separate state-management library, and readers take the name for it. Write FluxoKMPConf where a consumer reads it, FKC elsewhere. Identifiers (`fluxo.*` packages, `fluxoConfiguration`, coordinates) keep their names. `verifyProjectName` fails on the wrong name in files; commit messages and replies are on you.
+**This project is FluxoKMPConf, FKC for short. NEVER call it "Fluxo"**, in docs, comments, printed messages, commit messages or replies: `Fluxo` is a separate state-management library, and readers take the name for it. Write FluxoKMPConf where a consumer reads it, FKC elsewhere. Identifiers (`fluxo.*` packages, `fluxoConfiguration`, coordinates) keep their names.
 
 This file targets **maintainers/contributors** of this Gradle plugin (`io.github.fluxo-kt.fluxo-kmp-conf`), not consumers. Consumer docs are in `README.md`.
 

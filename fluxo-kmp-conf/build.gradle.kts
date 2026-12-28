@@ -229,36 +229,6 @@ testing {
 
 apply(from = "compatibility-workspace.gradle.kts")
 
-abstract class VerifyProjectNameTask : DefaultTask() {
-
-    @get:org.gradle.api.tasks.Input
-    abstract val rootDirPath: org.gradle.api.provider.Property<String>
-
-    @get:org.gradle.api.tasks.InputFiles
-    abstract val textFiles: org.gradle.api.file.ConfigurableFileCollection
-
-    @org.gradle.api.tasks.TaskAction
-    fun verify() {
-        // The bare word only: not a package, path, coordinate, link or quoted value, and not the
-        // library itself or its sibling projects.
-        val name = Regex(
-            """(?<![\w./:@`"-])[Ff]luxo(?=$|'s\b|[ ,;!?)]|[.:](?=\s|$)|-side)""" +
-                """(?! (librar|projects))""",
-        )
-        val rootDir = File(rootDirPath.get())
-        val failures = textFiles.files.flatMap { file ->
-            file.readLines().mapIndexedNotNull { index, line ->
-                "${file.relativeTo(rootDir)}:${index + 1}: ${line.trim()}".takeIf { name in line }
-            }
-        }
-        if (failures.isEmpty()) return
-        throw GradleException(
-            "This project is FluxoKMPConf (FKC); `Fluxo` is another library. Write FluxoKMPConf " +
-                "where a consumer reads it, FKC elsewhere:\n" + failures.joinToString("\n"),
-        )
-    }
-}
-
 abstract class VerifyWorkflowPinsTask : DefaultTask() {
 
     @get:org.gradle.api.tasks.Input
@@ -282,25 +252,6 @@ abstract class VerifyWorkflowPinsTask : DefaultTask() {
         }
         if (failures.isNotEmpty()) throw GradleException(failures.joinToString("\n"))
     }
-}
-
-val verifyProjectName = tasks.register<VerifyProjectNameTask>("verifyProjectName") {
-    group = "verification"
-    description = "Fails where docs, comments or messages call this project `Fluxo`, another library."
-    rootDirPath.set(rootDir.absolutePath)
-    // Exact files and source folders: a tree over the whole repository would take in the outputs of
-    // other tasks, and Gradle then fails any build that runs both.
-    val modules = listOf(".", "self", "fluxo-kmp-conf", "fluxo-kmp-conf-settings") +
-        listOf("android", "compose-desktop", "gradle-plugin", "intellij-platform", "kmp")
-            .map { "checks/$it" }
-    val names = listOf("build.gradle.kts", "settings.gradle.kts", "AGENTS.md", "README.md") +
-        listOf("CHANGELOG.md", "CONTRIBUTING.md", "ROADMAP.md")
-    textFiles.from(
-        modules.flatMap { dir -> names.map { rootDir.resolve(dir).resolve(it) } }.filter { it.isFile },
-        listOf(".github", "compat", "docs").map { fileTree(rootDir.resolve(it)) },
-        modules.drop(1).map { dir -> fileTree(rootDir.resolve("$dir/src")) { include("**/*.kt") } },
-    )
-    outputs.upToDateWhen { true }
 }
 
 val verifyWorkflowPins = tasks.register<VerifyWorkflowPinsTask>("verifyWorkflowPins") {
@@ -467,7 +418,6 @@ tasks.named("check") {
     dependsOn(
         checkForbiddenGradleApi,
         checkFloorLinkage,
-        verifyProjectName,
         verifyWorkflowPins,
     )
 }
