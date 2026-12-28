@@ -105,6 +105,10 @@ tasks.named<Test>("compatibilityTest") {
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", slots)
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", slots)
         suite.files.delete { delete(projects) }
+        // Spotless takes line endings from the nearest `.gitattributes` above a file, and without
+        // one from the operating system: on Windows it then rejects every fixture source.
+        projects.mkdirs()
+        projects.resolve(".gitattributes").writeText("* text=auto eol=lf\n")
 
         // Gradle's own cleanup bounds the caches and distributions of this home
         // (versions unused for 30 days go), but deletes daemon logs only under
