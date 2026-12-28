@@ -3,6 +3,12 @@
 # receiver is called and however the line is wrapped. Syntax:
 # https://github.com/policeman-tools/forbidden-apis/wiki/SignaturesFormat
 #
+# Rules come from our own fixes, Gradle's best practices
+# (https://docs.gradle.org/current/userguide/best_practices.html) and two community lists:
+# https://github.com/liutikas/gradle-best-practices and
+# https://github.com/autonomousapps/gradle-best-practices-plugin (`Task.getProject()` in an action,
+# which that plugin also finds, fails the compat builds through the configuration cache instead).
+#
 # A needed exception goes into a small function annotated `@AllowedGradleApi("reason")`; the
 # annotation does not reach into the lambdas of that function.
 # Not visible here: loops over tasks (`tasks.withType<T>().any { }`). The compat suite's `help`
