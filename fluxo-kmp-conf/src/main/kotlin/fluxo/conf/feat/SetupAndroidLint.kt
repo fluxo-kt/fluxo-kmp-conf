@@ -7,9 +7,7 @@ import com.android.build.gradle.internal.lint.AndroidLintTask
 import com.android.build.gradle.internal.lint.AndroidLintTextOutputTask
 import com.android.build.gradle.internal.lint.LINT_XML_CONFIG_FILE_NAME
 import com.android.build.gradle.internal.lint.LintModelWriterTask
-import com.android.build.gradle.internal.lint.LintTool
 import com.android.build.gradle.internal.tasks.AndroidVariantTask
-import com.android.build.gradle.tasks.ExtractAnnotations
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.dsl.container.impl.KmpTargetCode
 import fluxo.conf.dsl.impl.FluxoConfigurationExtensionImpl
@@ -23,13 +21,9 @@ import fluxo.conf.impl.kotlin.mppExtOrNull
 import fluxo.conf.impl.registerCompat
 import fluxo.conf.impl.withType
 import fluxo.log.SHOW_DEBUG_LOGS
-import fluxo.log.l
 import fluxo.log.v
-import fluxo.log.w
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 import org.gradle.api.Project
-import org.gradle.api.Task
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.tasks.TaskProvider
 
@@ -137,7 +131,6 @@ internal fun Project.wireAndroidLintTaskGraph(
     val variants = (ignoredBuildTypes + ignoredFlavors)
         .ifNotEmpty { toHashSet().toTypedArray() }
     val disableIgnoredVariants: AndroidVariantTask.() -> Unit = {
-        reportLintVersion()
         if (enabled && !variants.isNullOrEmpty()) {
             for (v in variants) {
                 // TODO: Check variantName instead of the task name?
@@ -149,12 +142,10 @@ internal fun Project.wireAndroidLintTaskGraph(
         }
     }
 
+    reportLintVersion()
     configureAndroidLintTasks(conf, disableIgnoredVariants)
 
-    if (variants.isNullOrEmpty()) {
-        tasks.withType<AndroidLintAnalysisTask>().configureEach { reportLintVersion() }
-        return
-    }
+    if (variants.isNullOrEmpty()) return
     tasks.withType<AndroidLintTextOutputTask>().configureEach(disableIgnoredVariants)
     tasks.withType<AndroidLintAnalysisTask>().configureEach(disableIgnoredVariants)
     tasks.withType<LintModelWriterTask>().configureEach(disableIgnoredVariants)
@@ -317,54 +308,6 @@ internal fun Lint.configureAndroidLintExtension(
     noLines = true
     warningsAsErrors = !disableLint
 }
-
-private fun Task.reportLintVersion() {
-    if (IS_VERSION_REPORTED.get()) {
-        return
-    }
-
-    // Android Lint version reporting
-    //
-    // Version can be altered in runtime,
-    // so we need to get the actual loaded version from the task.
-    // https://vadzimv.dev/2021/07/28/calculate-lint-version.html
-    // https://mvnrepository.com/artifact/com.android.tools.lint/lint
-    /** @see com.android.build.gradle.options.StringOption.LINT_VERSION_OVERRIDE */
-
-    val lintTool = when (this) {
-        is AndroidLintTask -> lintTool
-        is AndroidLintAnalysisTask -> lintTool
-        is ExtractAnnotations -> lintTool
-        else -> null
-    } ?: return
-
-    // Usually, the version is available only right before the task execution.
-    if (!reportLintVersion(lintTool)) {
-        doFirst {
-            reportLintVersion(lintTool)
-        }
-    }
-}
-
-@Suppress("ReturnCount")
-private fun Task.reportLintVersion(lintTool: LintTool?): Boolean {
-    // `versionKey` exists on every supported AGP (8.4+); the catch covers a future AGP that
-    // drops it, since this line is informational and must never fail the build.
-    val lintVersion = try {
-        lintTool?.versionKey?.orNull?.trim()
-    } catch (e: Throwable) {
-        logger.w("Failed to get Android Lint version", e)
-        return false
-    }
-    if (lintVersion.isNullOrEmpty() || !IS_VERSION_REPORTED.compareAndSet(false, true)) {
-        return false
-    }
-    logger.l("Android Lint version: $lintVersion")
-    return true
-}
-
-private val IS_VERSION_REPORTED = AtomicBoolean()
-
 
 /** @see com.android.build.api.dsl.Lint */
 private const val LINT_EXTENSION_NAME = "lint"

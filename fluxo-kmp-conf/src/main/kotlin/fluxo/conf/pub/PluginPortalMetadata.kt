@@ -24,6 +24,9 @@ internal fun Project.setupPluginPortalMetadataCheck(conf: FluxoConfigurationExte
     val task = tasks.register(TASK_NAME, CheckPluginPortalMetadataTask::class.java) {
         group = VERIFICATION_GROUP
         description = "Checks the Plugin Portal metadata of every declared plugin."
+        // It writes nothing, and Gradle reruns a task without outputs in every build unless told
+        // that its inputs alone decide.
+        outputs.upToDateWhen { true }
     }
     // Read after the build script, so later declarations count, but never through a provider the
     // task resolves: without the configuration cache that happens while the task runs, where

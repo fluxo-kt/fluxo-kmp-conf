@@ -166,7 +166,8 @@ internal fun builtPaths(projectDir: Path): Set<String> = projectDir.toFile().wal
     .filter { "build" in it.split('/').dropLast(1) && !it.endsWith("build/reports") }
     .toSet()
 
-private val GRADLE_OWN_DIRS = setOf(".gradle", ".kotlin", "problems", "configuration-cache")
+private val GRADLE_OWN_DIRS =
+    setOf(".gradle", ".kotlin", "problems", "configuration-cache", "dependency-verification")
 
 /**
  * A `help` build runs no task that writes. Whatever appears was written while configuring, which a
