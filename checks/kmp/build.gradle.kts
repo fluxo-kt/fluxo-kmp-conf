@@ -93,9 +93,9 @@ fkcSetupMultiplatform(
 listOf("kotlinYarn", "kotlinWasmYarn").forEach { extensionName ->
     extensions.findByName(extensionName)?.let { extension ->
         (extension as BaseYarnRootExtension).apply {
-            resolution("diff", "8.0.3")
+            resolution("diff", "8.0.4")
             // Newest 4.x: earlier 4.x releases carry DoS advisories; the tooling requests ^4.
-            resolution("js-yaml", "4.3.2")
+            resolution("js-yaml", "4.3.3")
             resolution("serialize-javascript", "7.1.3")
             // Scoped to the requesters of the vulnerable majors (glob 9–14.0.1, minimatch 7–11.0.0):
             // a bare pin would also move karma's and rimraf's glob 7 / minimatch 3 to the new majors,
