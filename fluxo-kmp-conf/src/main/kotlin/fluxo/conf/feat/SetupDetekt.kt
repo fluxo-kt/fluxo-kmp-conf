@@ -16,6 +16,7 @@ import fluxo.conf.impl.android.withKmpAndroidLibPlugin
 import fluxo.conf.impl.configureExtensionIfAvailable
 import fluxo.conf.impl.dependencies
 import fluxo.conf.impl.disableTask
+import fluxo.conf.impl.kotlin.FALSE_CAN_BE_VAL_WARNINGS
 import fluxo.conf.impl.kotlin.mppExtOrNull
 import fluxo.conf.impl.kotlin.setupTargets
 import fluxo.conf.impl.namedCompat
@@ -151,11 +152,18 @@ internal fun Project.setupDetekt(
 
     val baselineIntermediateDir = project.layout.buildDirectory.dir("intermediates/detekt")
     val rootProjectDir = isolated.rootProject.projectDirectory
-    val hasLibrariesRules = conf.enablePublication == true
+    val rulePackSettings = when {
+        // No pack is added then.
+        testsDisabled -> ""
+
+        else -> detektRulePackSettings(detekt2, published = conf.enablePublication == true)
+    }
+    val hasRulePackSettings = rulePackSettings.isNotEmpty()
     val configTask = tasks.registerCompat<DetektConfigTask>(DetektConfigTask.TASK_NAME) {
         workNotePolicy.set(layout.buildDirectory.file("fluxo/detekt-work-notes.yml"))
-        if (hasLibrariesRules) {
-            libraryDefaults.set(layout.buildDirectory.file("fluxo/detekt-library.yml"))
+        if (hasRulePackSettings) {
+            this.rulePackSettings.set(rulePackSettings)
+            rulePackDefaults.set(layout.buildDirectory.file("fluxo/detekt-rule-packs.yml"))
         }
     }
     val settings = DetektSettings(
@@ -167,7 +175,8 @@ internal fun Project.setupDetekt(
         basePath = rootProjectDir,
         config = detektConfigFiles(rootProjectDir, setupCompose = conf.kotlinConfig.setupCompose),
         configGenerators = tasks.namedCompat { it == "detektGenerateConfig" },
-        libraryDefaults = configTask.takeIf { hasLibrariesRules }?.flatMap { it.libraryDefaults },
+        rulePackDefaults = configTask.takeIf { hasRulePackSettings }
+            ?.flatMap { it.rulePackDefaults },
         workNotePolicy = configTask.flatMap { it.workNotePolicy },
         baseline = when {
             !detektMergeStarted -> detektBaselineFile
@@ -273,7 +282,7 @@ private class DetektSettings(
     val basePath: Directory,
     val config: List<RegularFile>,
     private val configGenerators: TaskCollection<Task>,
-    private val libraryDefaults: Provider<RegularFile>?,
+    private val rulePackDefaults: Provider<RegularFile>?,
     private val workNotePolicy: Provider<RegularFile>,
     val baseline: File,
     /** Where a baseline task writes its part when `detektBaselineMerge` merges them. */
@@ -286,7 +295,7 @@ private class DetektSettings(
     fun applyConfigTo(task: Task, target: ConfigurableFileCollection) {
         // Keep the extension's live config in the middle. Detekt gives later files precedence.
         // The generator reads the extension directly and must keep the consumer's destination.
-        target.setFrom(listOfNotNull(libraryDefaults) + target.from + workNotePolicy)
+        target.setFrom(listOfNotNull(rulePackDefaults) + target.from + workNotePolicy)
         // The generator can write this input when requested. A plain lint run uses existing config.
         task.mustRunAfter(configGenerators)
     }
@@ -833,6 +842,22 @@ internal fun String.capitalized() = replaceFirstChar { it.uppercase() }
 
 private fun Project.detektPlugins(dh: DependencyHandler, dependencyNotation: Any) =
     addAndLog(dh, "detektPlugins", dependencyNotation)
+
+/** Detekt config for the added rule packs whose own defaults report correct code; "" for none. */
+private fun detektRulePackSettings(detekt2: Boolean, published: Boolean): String = buildString {
+    // Public declarations are expected in a published library.
+    if (published) {
+        append("libraries:\n  LibraryEntitiesShouldNotBePublic:\n    active: false\n")
+    }
+    // The pack repeats the warnings of the Kotlin compiler inside Detekt 2, whatever Kotlin the
+    // module uses. Detekt's own `VarCouldBeVal` still finds a `var` that is never reassigned.
+    // The list replaces the pack's own, so it repeats that one entry.
+    if (detekt2) {
+        append("compiler:\n  CompilerDiagnostics:\n    ignoreDiagnostic:\n")
+        (listOf("REDUNDANT_VISIBILITY_MODIFIER") + FALSE_CAN_BE_VAL_WARNINGS)
+            .forEach { append("      - '$it'\n") }
+    }
+}
 
 /** Catalog keys of the rule packs every module gets; `compose`/`libraries` are conditional. */
 private val DETEKT1_RULE_PACKS = arrayOf(

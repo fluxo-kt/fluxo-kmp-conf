@@ -39,4 +39,19 @@ internal class KotlinDefaultTest {
         assertTrue("Did you mean" !in message, message)
         assertTrue("jdk-release" in message, message)
     }
+
+    /** The compiler fails on a warning named twice, so the consumer's level must replace FKC's. */
+    @Test
+    fun `drops a flag the consumer passes and a warning level only for the same warning`() {
+        val a = "-Xwarning-level=CAN_BE_VAL:disabled"
+        val b = "-Xwarning-level=CAN_BE_VAL_DELAYED_INITIALIZATION:disabled"
+        val ours = listOf("-Xjsr305=strict", a, b)
+        fun kept(vararg consumer: String) = withoutInheritedFlags(ours, consumer.toList())
+        assertEquals(listOf(a, b), kept("-Xjsr305=warn"))
+        assertEquals(ours, kept("-Xwarning-level=UNUSED_VARIABLE:error"))
+        assertEquals(
+            listOf("-Xjsr305=strict", b),
+            kept("-Xwarning-level=UNUSED_VARIABLE:error,CAN_BE_VAL:warning"),
+        )
+    }
 }

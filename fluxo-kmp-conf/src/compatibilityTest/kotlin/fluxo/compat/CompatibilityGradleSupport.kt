@@ -98,9 +98,9 @@ private fun compatRunner(
  * [writeProject] fills [projectDir]; a `settings.gradle.kts` is written first from
  * [rootProjectName] and may be overwritten. [tasks] (by default the row's `requiredTasks`) run
  * with [arguments] appended.
- * With [expectFailure] empty the build must pass, print none of
- * [forbiddenOutput] and, when [assertTasksSucceed], succeed every task in [tasks]; otherwise it
- * must fail and print every [expectFailure] text. Returns the result for case-specific checks.
+ * With [expectFailure] empty the build must pass and, when [assertTasksSucceed], succeed every
+ * task in [tasks]; otherwise it must fail and print every [expectFailure] text. Either way it
+ * must print none of [forbiddenOutput]. Returns the result for case-specific checks.
  * Several cases may share one [projectDir] to reuse its configuration-cache entry.
  * [environment] is laid over the host's, e.g. to hide a tool the host has.
  */
@@ -142,10 +142,11 @@ internal fun runConsumerCase(
             "Build failed for a different reason than expected (missing $missing). Cause:\n" +
                 cause + "\n\nFull output:\n" + result.output
         }
-        return result
     }
-    val noise = forbiddenOutput + PUBLICATION_NOISE_SIGNATURES + UNSUPPORTED_COMPILER_FLAG +
-        OPT_IN_MARKER_DIAGNOSTIC
+    assertFalse(result.output.containsAny(forbiddenOutput), result.output)
+    if (expectFailure.isNotEmpty()) return result
+    val noise =
+        PUBLICATION_NOISE_SIGNATURES + UNSUPPORTED_COMPILER_FLAG + OPT_IN_MARKER_DIAGNOSTIC
     assertFalse(result.output.containsAny(noise), result.output)
     if (assertTasksSucceed) {
         tasks.forEach(result::assertTaskSuccess)

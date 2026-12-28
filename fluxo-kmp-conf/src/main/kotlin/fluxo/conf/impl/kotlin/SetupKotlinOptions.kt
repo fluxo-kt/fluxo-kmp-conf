@@ -148,6 +148,7 @@ internal fun KotlinCommonCompilerOptions.setupKotlinOptions(
         compilerArgs.addDefault(KotlinDefault.ANNOTATION_DEFAULT_TARGET, kc.defaultsOff)
     }
     compilerArgs.addDefault(KotlinDefault.CONSISTENT_DATA_CLASS_COPY_VISIBILITY, kc.defaultsOff)
+    compilerArgs.silenceFalseExtraWarnings(kgp, kc.defaultsOff)
 
     // Read from the compile task's own options, which inherit the module's and target's, so a
     // version the consumer set in their own `kotlin { compilerOptions }` counts too.
@@ -247,11 +248,11 @@ internal fun KotlinCommonCompilerOptions.setupKotlinOptions(
 }
 
 /**
- * Adds FKC's [args] to a compile task lazily, without any whose key (the part before `=`) the
- * consumer passes for the whole module or target ([inherited]): their value wins, and no flag
- * reaches the compiler twice with different values. That is an error for some flags
- * (`-Xjsr305`: "Conflict duplicating") and a "passed multiple times" warning for most, which
- * fails `-Werror` builds. A flag the consumer adds on the task itself is not seen here.
+ * Adds FKC's [args] to a compile task lazily, without any the consumer passes for the whole
+ * module or target ([inherited], [withoutInheritedFlags]): their value wins, and no flag reaches
+ * the compiler twice with different values. That is an error for some flags (`-Xjsr305`:
+ * "Conflict duplicating") and a "passed multiple times" warning for most, which fails `-Werror`
+ * builds. A flag the consumer adds on the task itself is not seen here.
  */
 internal fun KotlinCommonCompilerOptions.addArgsUnlessInherited(
     args: List<String>,
@@ -260,13 +261,8 @@ internal fun KotlinCommonCompilerOptions.addArgsUnlessInherited(
     when {
         args.isEmpty() -> {}
         inherited == null -> freeCompilerArgs.addAll(args)
-        else -> freeCompilerArgs.addAll(inherited.map { withoutInheritedKeys(args, it) })
+        else -> freeCompilerArgs.addAll(inherited.map { withoutInheritedFlags(args, it) })
     }
-}
-
-private fun withoutInheritedKeys(args: List<String>, inherited: List<String>): List<String> {
-    val keys = inherited.mapTo(HashSet()) { it.substringBefore('=') }
-    return args.filter { it.substringBefore('=') !in keys }
 }
 
 

@@ -85,6 +85,46 @@ internal fun MutableCollection<String>.addDefault(
 ): Boolean = default !in off && add(checkNotNull(default.flag))
 
 /**
+ * Kotlin 2.5.0 with [KotlinDefault.EXTRA_WARNINGS] reports a local `var` as "never written to"
+ * when an `init` block, a constructor or a lambda in a property initialiser changes it (KT-90674,
+ * fixed in 2.5.20). Under warnings-as-errors correct code then doesn't compile, so FKC switches
+ * these two warnings off there, true ones included. They follow `extraWarnings` and need no
+ * switch of their own: a level the consumer sets for a warning wins ([withoutInheritedFlags]).
+ */
+internal fun MutableCollection<String>.silenceFalseExtraWarnings(
+    kotlin: KotlinVersion,
+    off: Set<KotlinDefault>,
+) {
+    if (KotlinDefault.EXTRA_WARNINGS !in off && kotlin >= KOTLIN_2_5 && kotlin < KOTLIN_2_5_20) {
+        FALSE_CAN_BE_VAL_WARNINGS.mapTo(this) { "$WARNING_LEVEL_FLAG$it:disabled" }
+    }
+}
+
+/** Compiler warnings wrong in Kotlin 2.5.0's analysis, which Detekt 2.0.0-alpha.8 embeds. */
+internal val FALSE_CAN_BE_VAL_WARNINGS =
+    listOf("CAN_BE_VAL", "CAN_BE_VAL_DELAYED_INITIALIZATION")
+
+private const val WARNING_LEVEL_FLAG = "-Xwarning-level="
+
+/**
+ * [args] without any the consumer already passes ([inherited]). A flag is known by the part before
+ * `=`; `-Xwarning-level` by each warning it names, because it may be passed once per warning, and
+ * a warning named twice is a compiler error even with equal levels.
+ */
+internal fun withoutInheritedFlags(args: List<String>, inherited: List<String>): List<String> {
+    val taken = inherited.flatMapTo(HashSet(), ::flagKeys)
+    return args.filter { arg -> flagKeys(arg).none { it in taken } }
+}
+
+private fun flagKeys(arg: String): List<String> = when {
+    arg.startsWith(WARNING_LEVEL_FLAG) ->
+        arg.removePrefix(WARNING_LEVEL_FLAG).split(',')
+            .map { WARNING_LEVEL_FLAG + it.substringBefore(':') }
+
+    else -> listOf(arg.substringBefore('='))
+}
+
+/**
  * Reads `DISABLE_KOTLIN_DEFAULTS`: names as the build log shows them, with or without `-X` and
  * a value (`-Xjsr305=strict`, `jsr305`). An unknown name fails, listing the closest valid ones:
  * Gradle silently ignores a misspelled property, so a typo would leave the default on unseen.

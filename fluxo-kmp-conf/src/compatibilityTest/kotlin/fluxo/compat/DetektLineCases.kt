@@ -133,13 +133,14 @@ internal fun runDetektBundledPacksCase(row: Map<String, String>, tempDir: Path) 
  * the root config after the module's own `detekt.yml`.
  */
 internal fun runDetektLibraryPublicApiCase(row: Map<String, String>, tempDir: Path) {
-    fun analyse(consumerTurnsRuleOn: Boolean) = runConsumerCase(
+    fun analyse(row: Map<String, String>, consumerTurnsRuleOn: Boolean) = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-detekt-library-api",
         projectDir = tempDir.resolve(row.getValue("id") + "-detekt-library-$consumerTurnsRuleOn"),
         tasks = listOf("detektMain"),
-        forbiddenOutput = if (consumerTurnsRuleOn) emptyList() else listOf(LIBRARY_RULE),
+        forbiddenOutput = listOf("CAN_BE_VAL") +
+            if (consumerTurnsRuleOn) emptyList() else listOf(LIBRARY_RULE),
         expectFailure = if (consumerTurnsRuleOn) listOf(LIBRARY_RULE) else emptyList(),
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(
@@ -147,9 +148,24 @@ internal fun runDetektLibraryPublicApiCase(row: Map<String, String>, tempDir: Pa
                 .replace("setupVerification = false", "setupVerification = true")
                 .replace("enablePublication = false", "enablePublication = true"),
         )
-        // The default build must succeed with a work note. Checking the exit also permits warnings.
+        // The default build must succeed with a work note, and with a variable an `init` block
+        // changes: Kotlin 2.5.0 says it "can be declared as 'val'" (KT-90674), and so does the
+        // `compiler` pack of Detekt 2 on any Kotlin. Checking the exit also permits warnings.
         Files.createDirectories(projectDir.resolve("src/main/kotlin/compat"))
-            .resolve("Api.kt").writeText("package compat\n\n// TODO: Add pagination.\nclass Api\n")
+            .resolve("Api.kt").writeText(
+                """
+                package compat
+
+                // TODO: Add pagination.
+                class Api {
+                    init {
+                        var pages = 0
+                        while (pages < 2) pages++
+                        check(pages == 2)
+                    }
+                }
+                """.trimIndent() + "\n",
+            )
         if (consumerTurnsRuleOn) {
             // The root config switches it off and the module's own file on: the module must win.
             Files.createDirectories(projectDir.resolve("config/detekt")).resolve("detekt.yml")
@@ -162,8 +178,11 @@ internal fun runDetektLibraryPublicApiCase(row: Map<String, String>, tempDir: Pa
             "Analysis alone scheduled Detekt config generation.\n${it.output}"
         }
     }
-    analyse(consumerTurnsRuleOn = false)
-    analyse(consumerTurnsRuleOn = true)
+    analyse(row, consumerTurnsRuleOn = false)
+    // Kotlin 2.4 needs no compiler flag for KT-90674, so there only FKC's Detekt config hides it.
+    val newest = row.kgpMinor() >= NEWEST_TESTED_KOTLIN
+    val other = if (newest) row + ("kgpVersion" to "2.4.20") else row
+    analyse(other, consumerTurnsRuleOn = true)
 }
 
 private const val LIBRARY_RULE = "LibraryEntitiesShouldNotBePublic"
