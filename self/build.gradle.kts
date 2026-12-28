@@ -8,18 +8,6 @@ plugins {
 val pluginDir = "fluxo-kmp-conf"
 val pluginId = libs.plugins.fluxo.conf.get().pluginId
 version = libs.versions.version.get()
-// A task, not code that runs while configuring: a configuration-cache hit skips that code, so the
-// first jar after `clean` would ship without the catalogue and nothing would fail.
-val bundledVersionCatalog = tasks.register<Sync>("bundledVersionCatalog") {
-    description = "Copies the version catalogue, without comments, into the plugin's resources."
-    from("../gradle/libs.versions.toml") {
-        rename { "fluxo.versions.toml" }
-        filter { line -> line.substringBefore('#').trim().ifEmpty { null } }
-    }
-    into(layout.buildDirectory.dir("generated/sources/fluxo/resources"))
-}
-
-// FIXME: Find a way to deduplicate configuration between `self` and `plugin` modules.
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -30,7 +18,6 @@ kotlin {
     sourceSets.main {
         kotlin.srcDir("../$pluginDir/src/main/kotlin")
         kotlin.srcDir("../fluxo-kmp-conf-settings/src/shared/kotlin")
-        resources.srcDir(bundledVersionCatalog)
     }
 
     explicitApi()
@@ -62,131 +49,7 @@ gradlePlugin {
     }
 }
 
-dependencies {
-    // Mirrored with `fluxo-kmp-conf/build.gradle.kts` — the region between the
-    // MIRROR-START / MIRROR-END markers must stay byte-identical in both files.
-    // Verified by the `verifyBuildScriptMirror` task (runs as part of `check`).
-    // MIRROR-START
-    // Bundled tool plugins are published as `prefers`, not `requires`: a version the consumer
-    // declares wins, older or newer (a `requires` replaced any lower one), so FKC's code meets
-    // the consumer's tool version. With none declared, ours is used.
-    fun preferred(module: String, v: String) = implementation(module) { version { prefer(v) } }
-    fun preferred(p: Provider<MinimalExternalModuleDependency>) =
-        p.get().run { preferred("$module", versionConstraint.requiredVersion) }
-
-    implementation(libs.tomlj)
-    // Spotless util classes are used internally
-    preferred(libs.plugin.spotless)
-    // Both Detekt lines are configured with typed code, so both must be on FKC's classpath:
-    // a plugin downloaded at runtime would be invisible to it.
-    preferred(libs.plugin.detekt)
-    preferred(libs.plugin.detekt2)
-    // `kotlin-compiler-embeddable` is `compileOnly` so it stays off the published plugin's
-    // runtime classpath. It conflicts with KGP-bundled compiler internals on the consumer's
-    // buildscript classpath (KGP since 2.1.0 no longer drags it in transitively, and the
-    // synthetic `BuildPerformanceMetrics.add$default` and similar helpers diverge between
-    // Kotlin patch versions). When the consumer is on AGP 9 with built-in Kotlin (KGP 2.2.10
-    // bundled) plus our pinned 2.2.21, Gradle's `<latest>` resolution picks 2.2.21 for
-    // `kotlin-compiler-embeddable` while KGP itself stays at 2.2.10 → `NoSuchMethodError`
-    // from `GradleCompilationResults` on `compileDebugKotlin`. Compile-time access is enough
-    // because at runtime KGP brings `kotlin-tooling-core` (where `KotlinToolingVersion` lives)
-    // and Detekt brings `kotlin-compiler-embeddable` transitively at the consumer-applied
-    // version, so reflective callers see a self-consistent classpath.
-    compileOnly(libs.kotlin.compiler.embeddable)
-    // ASM for bytecode verification.
-    implementation(libs.asm)
-
-    implementation(platform(libs.okhttp.bom))
-
-    compileOnly(libs.ktlint)
-
-    compileOnly(libs.plugin.android)
-    // Only `AndroidVersion` is used; non-transitive keeps Guava off the compile classpath.
-    compileOnly(libs.plugin.android.tools.common) { isTransitive = false }
-    compileOnly(libs.plugin.intellij)
-    compileOnly(libs.plugin.jetbrains.compose)
-    compileOnly(libs.plugin.kotlin)
-    compileOnly(libs.plugin.kotlin.compose)
-    compileOnly(libs.plugin.ksp)
-
-    compileOnly(libs.plugins.develocity.toModuleDependency())
-    compileOnly(libs.plugins.kotlin.sam.receiver.toModuleDependency())
-    compileOnly(libs.plugins.kotlinx.binCompatValidator.toModuleDependency())
-    compileOnly(libs.plugins.vanniktech.mvn.publish.toModuleDependency())
-    compileOnly(libs.plugins.fluxo.bcv.js.toModuleDependency())
-    // MIRROR-END
-}
-
-buildConfig {
-    // MIRROR-START
-    className("BuildConstants")
-    packageName("fluxo.conf.data")
-    buildConfigField("String", "PLUGIN_ID", "\"$pluginId\"")
-    buildConfigField("String", "PLUGIN_VERSION", "\"${libs.versions.version.get()}\"")
-
-    fun buildConfigField(
-        name: String,
-        p: Provider<PluginDependency>,
-        alias: String? = null,
-        alias2: String? = null,
-        implementation: Boolean = false,
-    ) {
-        val aliasName = alias ?: name.lowercase().replace('_', '-')
-        buildConfigField("String", "${name}_PLUGIN_ALIAS", "\"$aliasName\"")
-
-        alias2?.let {
-            buildConfigField("String", "${name}_PLUGIN_ALIAS2", "\"$it\"")
-        }
-
-        val pd = p.get()
-        val pluginId = pd.pluginId
-        buildConfigField("String", "${name}_PLUGIN_ID", "\"$pluginId\"")
-
-        "${pd.version}".ifBlank { null }?.let { version ->
-            buildConfigField("String", "${name}_PLUGIN_VERSION", "\"$version\"")
-        }
-
-        p.get().toModuleDependency().let { dependency ->
-            when {
-                implementation -> dependencies.implementation(dependency.substringBeforeLast(':')) {
-                    version { prefer(dependency.substringAfterLast(':')) }
-                }
-                else -> dependencies.compileOnly(dependency)
-            }
-        }
-    }
-
-    buildConfigField("DOKKA", libs.plugins.dokka)
-    buildConfigField("GRADLE_PLUGIN_PUBLISH", libs.plugins.gradle.plugin.publish)
-    buildConfigField("DEPS_VERSIONS", libs.plugins.deps.versions, implementation = true)
-    buildConfigField("DEPS_ANALYSIS", libs.plugins.deps.analysis)
-    buildConfigField("FLUXO_BCV_JS", libs.plugins.fluxo.bcv.js)
-    buildConfigField("DEPS_GUARD", libs.plugins.deps.guard, implementation = true)
-    buildConfigField("TASK_TREE", libs.plugins.task.tree)
-    buildConfigField("TASK_INFO", libs.plugins.task.info)
-    buildConfigField("MODULE_DEPENDENCY_GRAPH", libs.plugins.module.dependency.graph)
-    buildConfigField("BUILD_CONFIG", libs.plugins.build.config)
-    // KSP has no plugin alias in the catalog, only its version.
-    buildConfigField("String", "KSP_PLUGIN_VERSION", "\"${libs.versions.ksp.get()}\"")
-
-    fun buildConfigField(
-        fieldName: String,
-        p: Provider<MinimalExternalModuleDependency>,
-        compileOnly: Boolean = true,
-    ) {
-        p.get().apply {
-            buildConfigField("String", fieldName, "\"$group:$name:$version\"")
-        }
-        if (compileOnly) {
-            dependencies.compileOnly(p)
-        }
-    }
-    buildConfigField("PROGUARD_PLUGIN", libs.proguard.plugin)
-    buildConfigField("PROGUARD_CORE", libs.proguard.core)
-    buildConfigField("KOTLINX_METADATA_JVM", libs.kotlin.metadata.jvm)
-    buildConfigField("R8", libs.r8)
-    // MIRROR-END
-}
+apply(from = "../$pluginDir/engine.gradle.kts")
 
 develocity {
     // https://docs.gradle.com/develocity/gradle-plugin/current/
@@ -195,14 +58,4 @@ develocity {
         termsOfUseUrl.set("https://gradle.com/help/legal-terms-of-use")
         termsOfUseAgree.set("yes")
     }
-}
-
-fun Provider<PluginDependency>.toModuleDependency(): Provider<String> = map {
-    it.toModuleDependency()
-}
-
-fun PluginDependency.toModuleDependency(): String {
-    val version = version.toString()
-    val v = if (version.isNotBlank()) ":$version" else ""
-    return pluginId.let { "$it:$it.gradle.plugin$v" }
 }
