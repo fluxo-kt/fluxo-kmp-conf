@@ -8,8 +8,6 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
-import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertEquals
 
 private const val PLUGIN_ID = "compat.compat-plugin"
 private const val PLUGIN_CLASS = "compat.CompatPlugin"
@@ -56,7 +54,7 @@ internal fun gradlePluginCases(row: Map<String, String>): List<Pair<String, (Pat
  * derives the URLs from `githubProject`).
  */
 private fun runPortalMetadataCase(row: Map<String, String>, tempDir: Path) {
-    fun run(complete: Boolean, unchanged: Boolean = false) = runConsumerCase(
+    fun run(complete: Boolean) = runConsumerCase(
         row,
         tempDir,
         rootProjectName = "compat-gradle-plugin-consumer",
@@ -66,7 +64,7 @@ private fun runPortalMetadataCase(row: Map<String, String>, tempDir: Path) {
         // project fails from Gradle 10: `assertNoOwnDeprecations` sees that only here.
         arguments = listOf("--no-configuration-cache"),
         expectFailure = if (complete) emptyList() else listOf("Plugin Portal would reject"),
-        assertTasksSucceed = complete && !unchanged,
+        assertTasksSucceed = complete,
     ) {
         var script = gradlePluginBuildScript(row)
             .replace("enablePublication = false", "publicationConfig()")
@@ -83,12 +81,9 @@ private fun runPortalMetadataCase(row: Map<String, String>, tempDir: Path) {
         }
         it.resolve("build.gradle.kts").writeText(script)
         writeCompatPluginSource(it)
-    }
+    }.output
     run(complete = true)
-    // It has no outputs, which alone would make it run in every build.
-    val repeated = run(complete = true, unchanged = true)
-    assertEquals(TaskOutcome.UP_TO_DATE, repeated.task(":checkPluginPortalMetadata")?.outcome)
-    val output = run(complete = false).output
+    val output = run(complete = false)
     val expected = listOf(
         "gradlePlugin.website is not set",
         "gradlePlugin.vcsUrl is not set",

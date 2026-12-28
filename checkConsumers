@@ -1,0 +1,90 @@
+#!/usr/bin/env bun
+// Builds real projects against this checkout's plugin, packaged as a release would ship it.
+//
+// `--include-build` swaps in the plugin's source, so it never tests the jar, its POM or a project's
+// version pin. Here the current version goes to a scratch Maven repository, and copies of each project
+// take it from there: once as the project is, once with the settings plugin added, whose code no
+// project without that line would run. Each copy first regenerates its dependency baselines, which
+// name the plugin version, so a red build is a real failure; `git diff` in the copy shows what moved.
+// `check` never builds a publication, so every POM is generated too (`build/publications/`).
+//
+// A copy is made once and then reused. A project that needs edits to upgrade gets them in its copies
+// under <work dir>/plain and <work dir>/settings; then run this again.
+//
+// Usage: ./checkConsumers <empty or earlier work dir> <project dir>...
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
+
+const ID = "io.github.fluxo-kt.fluxo-kmp-conf";
+const [workArg, ...projects] = process.argv.slice(2);
+if (!workArg || !projects.length) throw new Error("usage: ./checkConsumers <work dir> <project dir>...");
+const work = resolve(workArg);
+const fromScratch = [`-Dmaven.repo.local=${work}/m2`, "-Dorg.gradle.dependency.verification=lenient"];
+
+const run = (cmd: string[], cwd: string, log: string) =>
+  Bun.spawn(cmd, { cwd, stdin: "ignore", stdout: Bun.file(log), stderr: Bun.file(`${log}.err`) }).exited;
+
+const replaceOnce = (file: string, from: RegExp, to: string) => {
+  const text = readFileSync(file, "utf8");
+  const found = text.split(from).length - 1;
+  if (found !== 1) throw new Error(`${file}: ${found} matches of ${from}, expected 1`);
+  writeFileSync(file, text.replace(from, () => to));
+};
+
+const copyOf = (project: string, mode: string) => {
+  const copy = `${work}/${mode}/${basename(project)}`;
+  if (existsSync(copy)) return copy;
+  const clone = Bun.spawnSync(["git", "clone", "-q", `file://${project}`, copy]);
+  if (!clone.success) throw new Error(clone.stderr.toString());
+  if (existsSync(`${project}/local.properties`)) {
+    copyFileSync(`${project}/local.properties`, `${copy}/local.properties`);
+  }
+  replaceOnce(`${copy}/gradle/libs.versions.toml`,
+    /(?<=id = "io\.github\.fluxo-kt\.fluxo-kmp-conf", version = ")[^"]+/, version);
+  const settings = `${copy}/settings.gradle.kts`;
+  const text = readFileSync(settings, "utf8");
+  if (text.includes(`${ID}.settings`)) {
+    replaceOnce(settings, /(?<=fluxo-kmp-conf\.settings"\) version ")[^"]+/, version);
+  } else if (mode === "settings") {
+    const line = `    id("${ID}.settings") version "${version}"\n`;
+    if (/^plugins \{\n/m.test(text)) replaceOnce(settings, /(?<=^plugins \{\n)/m, line);
+    // `plugins {}` may only follow `pluginManagement {}`, whose end is the first unindented brace.
+    else replaceOnce(settings, /(?<=^pluginManagement \{\n(?:(?!\}).*\n)*\}\n)/m, `\nplugins {\n${line}}\n`);
+  }
+  return copy;
+};
+
+const version = /^version = "(.+)"$/m.exec(readFileSync(`${import.meta.dir}/gradle/libs.versions.toml`, "utf8"))![1]!;
+mkdirSync(`${work}/logs`, { recursive: true });
+const init = `${work}/candidate.init.gradle.kts`;
+writeFileSync(init, `beforeSettings { pluginManagement.repositories { mavenLocal { content { includeGroupByRegex("io\\\\.github\\\\.fluxo-kt.*") } } } }
+allprojects { tasks.register("allPoms") { dependsOn(tasks.withType<org.gradle.api.publish.maven.tasks.GenerateMavenPom>()) } }
+`);
+if (await run(["./gradlew", "publishToMavenLocal", ...fromScratch], import.meta.dir, `${work}/logs/publish.log`)) {
+  throw new Error(`publishing failed: ${work}/logs/publish.log`);
+}
+
+const queue = ["plain", "settings"].flatMap((mode) => projects.map((p) => [mode, resolve(p)] as const));
+const next = async (): Promise<void> => {
+  const job = queue.shift();
+  if (!job) return;
+  const [mode, project] = job;
+  const log = `${work}/logs/${mode}-${basename(project)}`;
+  try {
+    const copy = copyOf(project, mode);
+    // `--no-daemon`: a shared daemon keeps the classes of both variants' plugins, and on a big
+    // project it then runs out of class memory and collects garbage for ever instead of failing.
+    const gradle = (tasks: string[], to: string) =>
+      run(["./gradlew", ...tasks, "--no-daemon", "--continue", "-I", init, ...fromScratch], copy, to);
+    const ok = !(await gradle(["dependencyGuardBaseline"], `${log}-baseline.log`)) &&
+      !(await gradle(["check", "allPoms"], `${log}.log`));
+    if (!ok) process.exitCode = 1;
+    console.log(`${ok ? "PASS" : "FAIL"} ${mode}/${basename(project)}${ok ? "" : `  ${log}*.log`}`);
+  } catch (e) {
+    process.exitCode = 1;
+    console.log(`FAIL ${mode}/${basename(project)}  ${e}`);
+  }
+  return next();
+};
+// Two at a time: each Gradle build already uses every core for most of its run.
+await Promise.all([next(), next()]);
