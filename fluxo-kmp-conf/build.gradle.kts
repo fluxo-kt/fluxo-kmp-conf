@@ -183,9 +183,6 @@ dependencies {
     // MIRROR-END
 
 
-    // Google's Lint rules for Gradle plugin authors; `lint` below says which of them run.
-    "lintChecks"(libs.androidx.lint.gradle)
-
     testCompileOnly(libs.jetbrains.annotation)
     testImplementation(libs.kotlin.compile.testing)
     testImplementation(libs.proguard.plugin)
@@ -627,17 +624,21 @@ val checkFloorLinkage = tasks.register<AnimalSniffer>("checkFloorLinkage") {
 // `Property<File>`, `withPluginClasspath`. Off are the ones on calls, which
 // `checkForbiddenGradleApi` judges (Lint sees no call inside an `Action` lambda), and on internal
 // API, which this plugin uses on purpose: `checkFloorLinkage` and the compat suite guard that.
-extensions.configure<com.android.build.api.dsl.Lint>("lint") {
-    disable += setOf(
-        "EagerGradleConfiguration",
-        "GradleConfigurationCacheBroadInputs",
-        "GradlePerformance",
-        "GradleProjectIsolation",
-        "InternalAgpApiUsage",
-        "InternalGradleApiUsage",
-        "InternalKgpApiUsage",
-        "WithTypeWithoutConfigureEach",
-    )
+// `withPlugin`, because Lint is off when another build includes this one.
+pluginManager.withPlugin("com.android.lint") {
+    dependencies.add("lintChecks", libs.androidx.lint.gradle)
+    extensions.configure<com.android.build.api.dsl.Lint>("lint") {
+        disable += setOf(
+            "EagerGradleConfiguration",
+            "GradleConfigurationCacheBroadInputs",
+            "GradlePerformance",
+            "GradleProjectIsolation",
+            "InternalAgpApiUsage",
+            "InternalGradleApiUsage",
+            "InternalKgpApiUsage",
+            "WithTypeWithoutConfigureEach",
+        )
+    }
 }
 
 val checkForbiddenGradleApi = tasks.register<CheckForbiddenApis>("checkForbiddenGradleApi") {
