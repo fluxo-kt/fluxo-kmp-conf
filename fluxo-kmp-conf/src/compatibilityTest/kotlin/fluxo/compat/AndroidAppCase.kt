@@ -272,11 +272,10 @@ internal fun runAndroidAppSubmoduleCase(row: Map<String, String>, tempDir: Path)
         tempDir,
         rootProjectName = "compat-android-app-submodule",
         projectDir = dir,
-        tasks = listOf(":app:$DEPENDENCY_GUARD_BASELINE_TASK", ":app:tasks"),
+        tasks = listOf(":app:dependencyGuardBaseline", ":app:tasks"),
         arguments = listOf("--all"),
         forbiddenOutput = ANDROID_NOISE,
         assertTasksSucceed = false,
-        createsBaseline = true,
     ) { writeAppSubmoduleProject(row, it) }
     for (variant in listOf("devRelease", "prodRelease")) {
         val baseline = dir.resolve("app/dependencies/${variant}RuntimeClasspath.txt")
@@ -455,8 +454,6 @@ internal fun runAndroidTestSuiteCase(row: Map<String, String>, tempDir: Path) {
         arguments = listOf("--dry-run", "-Pandroid.experimental.testSuiteSupport=true"),
         forbiddenOutput = ANDROID_NOISE,
         assertTasksSucceed = false,
-        // A dry run skips `dependencyGuardBaseline`, which seeding requires to succeed.
-        seedBaseline = false,
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(
             markerAndroidAppBuildScript(agpRow).replace(

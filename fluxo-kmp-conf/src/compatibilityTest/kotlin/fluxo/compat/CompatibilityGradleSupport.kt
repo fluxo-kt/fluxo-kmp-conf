@@ -97,16 +97,12 @@ private fun compatRunner(
  *
  * [writeProject] fills [projectDir]; a `settings.gradle.kts` is written first from
  * [rootProjectName] and may be overwritten. [tasks] (by default the row's `requiredTasks`) run
- * with [arguments] appended, after a dependency-guard baseline is seeded when they include
- * `check` and [seedBaseline] is on (off where the build has no dependency-guard, as under
- * `DISABLE_TESTS`).
+ * with [arguments] appended.
  * With [expectFailure] empty the build must pass, print none of
  * [forbiddenOutput] and, when [assertTasksSucceed], succeed every task in [tasks]; otherwise it
  * must fail and print every [expectFailure] text. Returns the result for case-specific checks.
  * Several cases may share one [projectDir] to reuse its configuration-cache entry.
  * [environment] is laid over the host's, e.g. to hide a tool the host has.
- * [createsBaseline] allows "baseline created", which otherwise means a guard ran unseeded, for
- * a case whose subject is that the guard writes a baseline.
  */
 @Suppress("LongParameterList")
 internal fun runConsumerCase(
@@ -119,9 +115,7 @@ internal fun runConsumerCase(
     forbiddenOutput: List<String> = emptyList(),
     expectFailure: List<String> = emptyList(),
     assertTasksSucceed: Boolean = true,
-    seedBaseline: Boolean = true,
     environment: Map<String, String> = emptyMap(),
-    createsBaseline: Boolean = false,
     writeProject: (Path) -> Unit,
 ): BuildResult {
     Files.createDirectories(projectDir)
@@ -131,14 +125,7 @@ internal fun runConsumerCase(
     val runner = compatRunner(row, projectDir, args, environment)
     val written = if (tasks == listOf(HELP_TASK)) builtPaths(projectDir) else null
 
-    val result = if (expectFailure.isEmpty()) {
-        if (seedBaseline && CHECK_TASK in tasks) {
-            seedDependencyGuardBaseline(row, projectDir, arguments)
-        }
-        runner.build()
-    } else {
-        runner.buildAndFail()
-    }
+    val result = if (expectFailure.isEmpty()) runner.build() else runner.buildAndFail()
     result.assertInnerJdk(row)
     result.assertNoOwnDeprecations()
     result.assertNoNeedlessWork()
@@ -157,9 +144,8 @@ internal fun runConsumerCase(
         }
         return result
     }
-    val baselineNoise = if (createsBaseline) emptyList() else DEPENDENCY_GUARD_BASELINE_NOISE
-    val noise = forbiddenOutput + PUBLICATION_NOISE_SIGNATURES + baselineNoise +
-        UNSUPPORTED_COMPILER_FLAG + OPT_IN_MARKER_DIAGNOSTIC
+    val noise = forbiddenOutput + PUBLICATION_NOISE_SIGNATURES + UNSUPPORTED_COMPILER_FLAG +
+        OPT_IN_MARKER_DIAGNOSTIC
     assertFalse(result.output.containsAny(noise), result.output)
     if (assertTasksSucceed) {
         tasks.forEach(result::assertTaskSuccess)
@@ -182,19 +168,6 @@ internal fun BuildResult.assertInnerJdk(row: Map<String, String>) {
         "Inner build did not run on declared jdkVersion=$major (compat/matrix.tsv); " +
             "org.gradle.java.home pin regressed?\n$output"
     }
-}
-
-private fun seedDependencyGuardBaseline(
-    row: Map<String, String>,
-    projectDir: Path,
-    extraArguments: List<String>,
-) {
-    val args = gradleArguments(listOf(DEPENDENCY_GUARD_BASELINE_TASK)) + extraArguments
-    val result = compatRunner(row, projectDir, args).build()
-    result.assertInnerJdk(row)
-    result.assertNoOwnDeprecations()
-    assertFalse(result.output.containsAny(FORBIDDEN_OUTPUT_SIGNATURES), result.output)
-    result.assertTaskSuccess(DEPENDENCY_GUARD_BASELINE_TASK)
 }
 
 /**
@@ -255,10 +228,6 @@ internal val PUBLICATION_NOISE_SIGNATURES = listOf(
     "maven publication",
 )
 
-internal val DEPENDENCY_GUARD_BASELINE_NOISE = listOf(
-    "Dependency Guard baseline created",
-)
-
 /**
  * A flag the consumer's compiler doesn't declare: non-fatal, but printed on every compile that
  * receives it. Checked in every case, since a flag can reach only some compile tasks (Wasm
@@ -275,8 +244,6 @@ internal const val UNSUPPORTED_COMPILER_FLAG =
 internal const val OPT_IN_MARKER_DIAGNOSTIC = "Opt-in requirement marker"
 
 internal const val CHECK_TASK = "check"
-
-internal const val DEPENDENCY_GUARD_BASELINE_TASK = "dependencyGuardBaseline"
 
 internal val KMP_NO_TARGET_DIAGNOSTICS = listOf(
     "no applicable Kotlin targets found",

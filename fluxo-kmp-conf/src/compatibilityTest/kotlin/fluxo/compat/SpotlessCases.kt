@@ -59,7 +59,6 @@ internal fun runSpotlessWithDependencyGuardCase(row: Map<String, String>, tempDi
         arguments = listOf("--continue", "-Dorg.gradle.configuration-cache.parallel=true"),
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
         assertTasksSucceed = false,
-        createsBaseline = true,
         expectFailure = if (untidyWorkflow) listOf("ci.yml") else emptyList(),
     ) { projectDir ->
         projectDir.writeUntidyYaml(".some-tool/state/session.yml")

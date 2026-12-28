@@ -25,7 +25,6 @@ internal fun runBundledToolVersionCase(row: Map<String, String>, tempDir: Path) 
         arguments = arguments,
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
         assertTasksSucceed = arguments.isEmpty(),
-        seedBaseline = false,
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(
             markerKotlinJvmBuildScript(row)

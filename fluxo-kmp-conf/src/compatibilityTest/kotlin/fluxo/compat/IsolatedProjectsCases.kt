@@ -78,8 +78,6 @@ private fun isolatedBuild(
     forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
     expectFailure = expectFailure,
     assertTasksSucceed = false,
-    seedBaseline = false,
-    createsBaseline = true,
 ) { dir ->
     dir.resolve("settings.gradle.kts").writeText(
         markerSettingsScript("compat-isolated-projects", settingsPlugin) + "\n$modules\n",

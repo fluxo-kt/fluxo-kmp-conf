@@ -384,7 +384,6 @@ internal fun runKotlinJvmTestsDisabledConsumer(row: Map<String, String>, tempDir
         tempDir,
         rootProjectName = "compat-kotlin-jvm-tests-disabled-consumer",
         arguments = listOf("-PDISABLE_TESTS=true"),
-        seedBaseline = false,
         assertTasksSucceed = false,
     ) { projectDir ->
         projectDir.resolve("build.gradle.kts").writeText(markerKotlinJvmBuildScript(row))
