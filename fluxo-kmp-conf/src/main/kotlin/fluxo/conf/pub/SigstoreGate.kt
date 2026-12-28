@@ -43,7 +43,7 @@ private fun Project.signsThisBuild(config: FluxoPublicationConfig): Property<Boo
 
 /** Only this project's tasks: reading other projects' tasks would block Isolated Projects. */
 private fun Project.uploadsRemotely(graph: TaskExecutionGraph): Boolean =
-    requested<PublishToMavenRepository>(graph).any { it.repository.url.scheme != "file" } ||
+    requested<PublishToMavenRepository>(graph).any { !it.staysOnThisMachine() } ||
         graph.hasTask(absoluteProjectPath(PUBLISH_PLUGINS_TASK_NAME))
 
 /**
@@ -52,7 +52,7 @@ private fun Project.uploadsRemotely(graph: TaskExecutionGraph): Boolean =
  */
 private fun Project.publishesLocally(graph: TaskExecutionGraph): Boolean =
     requested<PublishToMavenLocal>(graph).isNotEmpty() ||
-        requested<PublishToMavenRepository>(graph).any { it.repository.url.scheme == "file" }
+        requested<PublishToMavenRepository>(graph).any { it.staysOnThisMachine() }
 
 /**
  * This project's tasks of type [T] that the build runs. Looked up by name: looping over the tasks

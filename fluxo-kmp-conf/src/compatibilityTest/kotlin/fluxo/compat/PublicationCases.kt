@@ -126,8 +126,9 @@ internal fun runDuplicateCoordinatesCase(row: Map<String, String>, tempDir: Path
  * identity. A release publish to Maven Local or a `file:` repository must skip the sign tasks,
  * under the configuration cache, instead of asking for one; an upload elsewhere must sign. The
  * upload is requested by abbreviation (`pAPTRR`), which a gate reading requested task names
- * would take for no upload and ship unsigned. The GitHub OIDC variables point at a closed local
- * port, so a sign task that runs fails at once instead of opening a browser.
+ * would take for no upload and ship unsigned. So must a Maven Central release, although Vanniktech
+ * first writes it to a `file:` repository. The GitHub OIDC variables point at a closed local port,
+ * so a sign task that runs fails at once instead of opening a browser.
  */
 internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
     fun case(tasks: List<String>, expectFailure: List<String>) = runConsumerCase(
@@ -153,9 +154,15 @@ internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
                 }
             }
         """.trimIndent()
+        val useVanniktech = MAVEN_CENTRAL_TASK in tasks
+        val vanniktech = if (useVanniktech) VANNIKTECH else ""
         val script = publicationBuildScript(row)
-            .replace("plugins {", "plugins {\n    id(\"dev.sigstore.sign\") version \"2.3.0\"")
+            .replace(
+                "plugins {",
+                "plugins {\n    $vanniktech\n    id(\"dev.sigstore.sign\") version \"2.3.0\"",
+            )
             .replace("group = \"compat\"", "group = \"compat\"\nversion = \"1.0.0\"")
+            .replace("useVanniktechPublish = false", "useVanniktechPublish = $useVanniktech")
         projectDir.resolve("build.gradle.kts").writeText(script + "\n" + repositories)
         writeKotlinJvmSources(projectDir)
     }
@@ -178,6 +185,14 @@ internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
     check(TaskOutcome.FAILED in signOutcomes(remote)) {
         "Sigstore must sign a release upload: ${signOutcomes(remote)}\n${remote.output}"
     }
+    // FKC refuses a release without a PGP key, so nothing is uploaded, and the build goes on.
+    val central = case(
+        listOf(MAVEN_CENTRAL_TASK, "--continue"),
+        expectFailure = listOf("Refusing to publish non-snapshot"),
+    )
+    check(TaskOutcome.FAILED in signOutcomes(central)) {
+        "Sigstore must sign a Maven Central release: ${signOutcomes(central)}\n${central.output}"
+    }
     // A release re-run signs a version the repository already has: sign tasks alone, no publish.
     val signOnly = case(
         listOf("sigstoreSignMavenPublication"),
@@ -188,6 +203,8 @@ internal fun runSigstoreGateCase(row: Map<String, String>, tempDir: Path) {
             "${signOutcomes(signOnly)}\n${signOnly.output}"
     }
 }
+
+private const val MAVEN_CENTRAL_TASK = "publishToMavenCentral"
 
 /**
  * A module without Kotlin (a `java-platform` BOM) has no target setup, which is where the Kotlin

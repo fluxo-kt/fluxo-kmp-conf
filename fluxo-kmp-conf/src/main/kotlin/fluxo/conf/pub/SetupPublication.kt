@@ -615,7 +615,7 @@ internal fun Project.validateSignedReleaseBeforeRemotePublish(config: FluxoPubli
         // the configuration cache drops it before execution but stores a provider's value.
         val task = this
         val toFileRepo = project.provider {
-            (task as? PublishToMavenRepository)?.repository?.url?.scheme == "file"
+            (task as? PublishToMavenRepository)?.staysOnThisMachine() == true
         }
         doFirst {
             if (toFileRepo.get()) return@doFirst
@@ -630,6 +630,13 @@ internal fun Project.validateSignedReleaseBeforeRemotePublish(config: FluxoPubli
         }
     }
 }
+
+/**
+ * Whether the task publishes only to a folder here. A `file:` URL alone does not prove it:
+ * Vanniktech writes a Maven Central release to one and uploads that folder when the build ends.
+ */
+internal fun PublishToMavenRepository.staysOnThisMachine(): Boolean =
+    repository.url.scheme == "file" && repository.name != "mavenCentral"
 
 internal fun SigningExtension.configureInMemoryPgpKeys(config: FluxoPublicationConfig) {
     val signingKeyId = config.signingKeyId
