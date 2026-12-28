@@ -19,7 +19,6 @@ internal fun kotlinJvmTargetCases(
     tempDir: Path,
 ): List<Pair<String, () -> Unit>> = listOf(
     "jvm-target-26" to { runJvmTarget26Case(row, tempDir) },
-    "default-jvm-target" to { runDefaultJvmTargetCase(row, tempDir) },
     "android-floor-jvm-target" to { runAndroidFloorJvmTargetCase(row, tempDir) },
     "jdk-classes-on-classpath" to { runJdkClassesOnClasspathCases(row, tempDir) },
     "toolchain-api-limit" to { runToolchainJdkApiLimitCases(row, tempDir) },
@@ -46,17 +45,6 @@ private fun runJvmTarget26Case(row: Map<String, String>, tempDir: Path) {
     if (!supported) return
     val major = projectDir.mainClassMajor()
     check(major == JAVA_26_CLASS_MAJOR) { "jvmTarget 26 compiled to major $major:\n$output" }
-}
-
-/**
- * A library that sets no JVM target must compile to 17 whatever JDK runs the build: a target that
- * followed the build JDK made bytecode depend on the machine (it sank v0.15.0's first tag). The
- * fixture rows run on JDK 17, where both behaviours agree, so this case runs on JDK 21.
- */
-private fun runDefaultJvmTargetCase(row: Map<String, String>, tempDir: Path) {
-    val (projectDir, output) = runKotlinJvmVariant(row, tempDir, "jdk21", jdk = JDK_21)
-    val major = projectDir.mainClassMajor()
-    check(major == JAVA_17_CLASS_MAJOR) { "Default library target compiled to $major:\n$output" }
 }
 
 /**
@@ -140,22 +128,29 @@ private fun jdkApiLimitCases(
             tasks = listOf("compileKotlin") + COMPILE_JAVA,
         )
     },
-    // Test code keeps the full JDK API, so it can cover paths a runtime check enables on newer
-    // JDKs; the limit stays on for main code in the same module.
-    "jdk-api-limit-tests" to {
-        runKotlinJvmVariant(
-            row,
-            tempDir,
-            "jdk21-tests",
-            "jvmTarget = \"17\"",
-            jdk = JDK_21,
-            source = USES_JDK_21_API,
-            javaSource = USES_JDK_21_API_JAVA,
-            sourceSet = "test",
-            tasks = listOf("compileTestKotlin", "compileTestJava"),
-        )
-    },
+    "jdk-api-limit-tests" to { runDefaultTargetWithNewerTestApiCase(row, tempDir) },
 )
+
+/**
+ * A library that sets no JVM target must compile to 17 whatever JDK runs the build: a target that
+ * followed the build JDK made bytecode depend on the machine (it sank v0.15.0's first tag). Its
+ * test code keeps the full JDK API, to cover paths a runtime check enables on newer JDKs. The
+ * fixture rows run on JDK 17, where neither can fail, so this case runs on JDK 21.
+ */
+private fun runDefaultTargetWithNewerTestApiCase(row: Map<String, String>, tempDir: Path) {
+    val (projectDir, output) = runKotlinJvmVariant(
+        row,
+        tempDir,
+        "jdk21-tests",
+        jdk = JDK_21,
+        source = USES_JDK_21_API,
+        javaSource = USES_JDK_21_API_JAVA,
+        sourceSet = "test",
+        tasks = listOf("compileTestKotlin", "compileTestJava"),
+    )
+    val major = projectDir.mainClassMajor()
+    check(major == JAVA_17_CLASS_MAJOR) { "Default library target compiled to $major:\n$output" }
+}
 
 /** `TEST_JDK=21` on a build running JDK 17: the tests themselves must run on 21. */
 private fun runTestJdkCase(row: Map<String, String>, tempDir: Path) {
