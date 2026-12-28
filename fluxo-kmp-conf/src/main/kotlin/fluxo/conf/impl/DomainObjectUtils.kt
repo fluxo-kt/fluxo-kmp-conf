@@ -8,13 +8,15 @@ import org.gradle.api.NamedDomainObjectCollection
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.NamedDomainObjectProvider
 import org.gradle.api.PolymorphicDomainObjectContainer
+import org.gradle.api.Task
 import org.gradle.api.model.ObjectFactory
-
-internal inline fun <reified S : Any> DomainObjectCollection<in S>.withType(
-    noinline configuration: S.() -> Unit,
-) = withType(S::class.java, actionOf(configuration))
+import org.gradle.api.tasks.TaskCollection
 
 internal inline fun <reified S : Any> DomainObjectCollection<in S>.withType() =
+    withType(S::class.java)
+
+/** Keeps the task type, so `named { }` stays available and `checkForbiddenGradleApi` sees tasks. */
+internal inline fun <reified S : Task> TaskCollection<in S>.withType(): TaskCollection<S> =
     withType(S::class.java)
 
 

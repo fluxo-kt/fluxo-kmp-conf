@@ -36,7 +36,7 @@ internal object FluxoCache {
                 clearOnce(cacheKey)
             }
         }
-        project.plugins.withType<LifecycleBasePlugin> {
+        project.plugins.withType<LifecycleBasePlugin>().configureEach {
             project.tasks.named(CLEAN_TASK_NAME)
                 .configure(clearFluxoCache)
         }

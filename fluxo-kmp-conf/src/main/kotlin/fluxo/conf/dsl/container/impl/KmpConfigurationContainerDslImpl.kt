@@ -43,7 +43,7 @@ internal class KmpConfigurationContainerDslImpl(override val holder: ContainerHo
         type: Class<T>,
         action: Action<in T>,
     ) {
-        holder.containers.withType(type, action)
+        holder.containers.withType(type).configureEach(action)
     }
 
 

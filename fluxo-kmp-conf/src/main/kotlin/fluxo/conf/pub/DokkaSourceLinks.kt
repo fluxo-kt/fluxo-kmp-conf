@@ -1,5 +1,6 @@
 package fluxo.conf.pub
 
+import fluxo.annotation.AllowedGradleApi
 import fluxo.conf.data.BuildConstants
 import java.net.URI
 import org.gradle.api.Action
@@ -48,11 +49,14 @@ internal fun Project.setupDokkaSourceLinks(githubProject: String?, scmTag: Strin
                     (call("getRemoteLineSuffix") as Property<String>).set("#L")
                 },
             )
-            links.whenObjectAdded {
-                if (this !== own) own?.let(links::remove)
-            }
+            own?.let { links.dropWhenAnotherIsAdded(it) }
         }
     }
+}
+
+@AllowedGradleApi("Must see only what the consumer adds later, never the link already there")
+private fun DomainObjectCollection<Any>.dropWhenAnotherIsAdded(own: Any) {
+    whenObjectAdded { if (this !== own) remove(own) }
 }
 
 private const val DOKKA_EXTENSION = "dokka"

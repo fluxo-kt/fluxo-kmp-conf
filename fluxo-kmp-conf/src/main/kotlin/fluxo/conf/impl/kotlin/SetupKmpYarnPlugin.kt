@@ -28,7 +28,7 @@ import org.jetbrains.kotlin.tooling.core.KotlinToolingVersion
 internal fun Project.setupKmpYarnPlugin(ctx: FluxoKmpConfContext) = afterEvaluate {
     // YarnPlugin can be applied only to the root project.
     checkIsRootProject("setupKmpYarnPlugin")
-    plugins.withType<YarnPlugin> configuration@{
+    plugins.withType<YarnPlugin>().configureEach configuration@{
         val conf = fluxoConfiguration
         if (conf?.setupKotlin != true) {
             logger.l("YarnPlugin configuration disabled!")

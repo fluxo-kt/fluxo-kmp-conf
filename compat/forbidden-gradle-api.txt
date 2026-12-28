@@ -1,0 +1,64 @@
+# Gradle API that costs every consumer, or breaks some of them, while the plugin's own build stays
+# green. `checkForbiddenGradleApi` reads the compiled classes, so it sees each call whatever the
+# receiver is called and however the line is wrapped. Syntax:
+# https://github.com/policeman-tools/forbidden-apis/wiki/SignaturesFormat
+#
+# A needed exception goes into a small function annotated `@AllowedGradleApi("reason")`; the
+# annotation does not reach into the lambdas of that function.
+# Not visible here: loops over tasks (`tasks.withType<T>().any { }`). The compat suite's `help`
+# builds catch those (`assertNoNeedlessWork`).
+
+@defaultMessage Creates every matching object in every build, even `help`. Use `configureEach { }`, `named { it == name }` or `register`.
+org.gradle.api.DomainObjectCollection#all(**)
+org.gradle.api.DomainObjectCollection#withType(java.lang.Class,org.gradle.api.Action)
+org.gradle.api.DomainObjectCollection#whenObjectAdded(**)
+org.gradle.api.tasks.TaskCollection#whenTaskAdded(**)
+org.gradle.api.tasks.TaskCollection#getAt(**)
+org.gradle.api.tasks.TaskCollection#getByName(**)
+org.gradle.api.tasks.TaskContainer#create(**)
+org.gradle.api.tasks.TaskContainer#replace(**)
+org.gradle.api.tasks.TaskContainer#getByPath(**)
+org.gradle.api.tasks.TaskContainer#findByPath(**)
+
+@defaultMessage A filter by anything but the name creates every task to test it. Use `tasks.named { name -> }` or `withType<T>()`.
+org.gradle.api.tasks.TaskCollection#matching(**)
+
+@defaultMessage Reaches into another project, which fails under Isolated Projects. See docs/isolated-projects.md.
+org.gradle.api.Project#getRootProject()
+org.gradle.api.Project#getParent()
+org.gradle.api.Project#getAllprojects()
+org.gradle.api.Project#getSubprojects()
+org.gradle.api.Project#getChildProjects()
+org.gradle.api.Project#allprojects(**)
+org.gradle.api.Project#subprojects(**)
+org.gradle.api.Project#project(**)
+org.gradle.api.Project#findProject(**)
+org.gradle.api.Project#evaluationDependsOn(**)
+org.gradle.api.Project#evaluationDependsOnChildren()
+org.gradle.api.invocation.Gradle#getRootProject()
+org.gradle.api.invocation.Gradle#rootProject(**)
+org.gradle.api.invocation.Gradle#allprojects(**)
+org.gradle.api.invocation.Gradle#beforeProject(**)
+org.gradle.api.invocation.Gradle#afterProject(**)
+org.gradle.api.invocation.Gradle#projectsLoaded(**)
+org.gradle.api.invocation.Gradle#projectsEvaluated(**)
+
+@defaultMessage Reads properties of parent projects too, which Isolated Projects forbid. Use `envOrPropFlag`/`envOrPropValue` (PropsAndEnv.kt).
+org.gradle.api.Project#getProperties()
+org.gradle.api.Project#property(**)
+org.gradle.api.Project#findProperty(**)
+org.gradle.api.Project#hasProperty(**)
+java.lang.System#getenv(**)
+
+@defaultMessage Resolves dependencies at once. Pass the configuration to a task input, or map `incoming` lazily.
+org.gradle.api.artifacts.Configuration#resolve()
+org.gradle.api.artifacts.Configuration#getResolvedConfiguration()
+
+@defaultMessage Does not run on a configuration-cache hit. Wire inputs with providers.
+org.gradle.api.execution.TaskExecutionGraph#whenReady(**)
+org.gradle.api.invocation.Gradle#buildFinished(**)
+org.gradle.api.invocation.Gradle#addListener(**)
+
+@defaultMessage Run processes with `runCommand` (PropsAndEnv.kt), so the configuration cache tracks them.
+java.lang.Runtime#exec(**)
+java.lang.ProcessBuilder#<init>(**)

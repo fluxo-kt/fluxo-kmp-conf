@@ -21,8 +21,8 @@ internal fun Project.uploadCrashlyticsNativeSymbolsWithPackaging() {
             val upload = "uploadCrashlyticsSymbolFile" +
                 variant.name.replaceFirstChar(Char::titlecase)
             val packaging = packagingTaskNames(variant.name)
-            tasks.matching { it.name in packaging }.configureEach {
-                finalizedBy(tasks.matching { it.name == upload })
+            tasks.named { it in packaging }.configureEach {
+                finalizedBy(tasks.named { it == upload })
             }
         }
     }

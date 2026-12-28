@@ -107,7 +107,7 @@ jobs:
         # independent — each fixture pins its inner build to the JDK its `compat/matrix.tsv`
         # `jdkVersion` declares via `org.gradle.java.home` (see `compatRunner`/`resolveCompatJdkHome`),
         # so the outer daemon JDK can't change results — and took >15 min, so running it on every
-        # OS×JDK cell is pure redundancy. `verifyCompatibilityStatic` (OS-path check) stays in `check`.
+        # OS×JDK cell is pure redundancy.
         run: ./gradlew build assemble check -x compatibilityTest --continue --stacktrace --scan
 
       - name: Upload sarif report (Detekt)

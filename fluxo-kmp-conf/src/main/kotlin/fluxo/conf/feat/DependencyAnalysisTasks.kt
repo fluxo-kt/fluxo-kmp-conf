@@ -1,5 +1,6 @@
 package fluxo.conf.feat
 
+import fluxo.annotation.AllowedGradleApi
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.impl.isRootProject
 import fluxo.conf.impl.registerCompat
@@ -67,6 +68,7 @@ private fun FluxoKmpConfContext.registerResolveDependenciesTasks() {
     }
 }
 
+@AllowedGradleApi("Reads only the modules' paths, which Isolated Projects allow")
 private fun Project.registerTaskResolveDependencies() {
     val subprojectTasks = subprojects.map { "${it.path}:$RESOLVE_DEPENDENCIES_TASK_NAME" }
     tasks.registerCompat<Task>(RESOLVE_DEPENDENCIES_TASK_NAME) {

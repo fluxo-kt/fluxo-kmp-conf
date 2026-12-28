@@ -1,5 +1,6 @@
 package fluxo.conf
 
+import fluxo.annotation.AllowedGradleApi
 import fluxo.artifact.proc.setupArtifactsProcessing
 import fluxo.conf.data.BuildConstants.DEPS_ANALYSIS_PLUGIN_VERSION
 import fluxo.conf.data.BuildConstants.FLUXO_BCV_JS_PLUGIN_VERSION
@@ -138,6 +139,7 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
      * Isolated Projects. Without the settings line only the root can do it, by reaching into its
      * modules: Isolated Projects refuse that, and Gradle offers a root nothing in its place.
      */
+    @AllowedGradleApi("The route for builds without the settings line; Isolated Projects stop here")
     private fun applyToModulesWithoutSettingsPlugin(ctx: FluxoKmpConfContext) {
         val root = ctx.project
         val services = root.gradle.sharedServices.registrations
@@ -207,6 +209,7 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
      * the settings plugin is the route that works with them. The marker is what a settings
      * plugin older than this one leaves: it adds the tools but doesn't apply this plugin.
      */
+    @AllowedGradleApi("Used only without the settings plugin, which Isolated Projects need")
     private fun addToolsWithoutSettingsPlugin(root: Project) {
         val gradle = root.gradle
         if (gradle.extensions.extraProperties.has(SETTINGS_PLUGIN_MARKER)) return
@@ -229,7 +232,7 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
         )
         if (tools.isEmpty()) return
         gradle.beforeProject {
-            val parentLoader = parent?.buildscript?.classLoader
+            val parentLoader = parentBuildClassLoader()
             if (parentLoader != null) {
                 addFluxoTools(tools, repositories) { id ->
                     parentLoader.getResource("META-INF/gradle-plugins/$id.properties") != null
@@ -237,6 +240,9 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
             }
         }
     }
+
+    @AllowedGradleApi("Used only without the settings plugin, which Isolated Projects need")
+    private fun Project.parentBuildClassLoader(): ClassLoader? = parent?.buildscript?.classLoader
 
     /**
      * Make sure there's a `clean`, and a `check` tasks in a root project.

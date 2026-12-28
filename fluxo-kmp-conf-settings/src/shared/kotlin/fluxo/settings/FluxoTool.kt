@@ -1,8 +1,10 @@
 package fluxo.settings
 
+import fluxo.annotation.AllowedGradleApi
 import java.io.File
 import java.net.URI
 import org.gradle.api.Project
+import org.gradle.api.artifacts.Dependency
 import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.dsl.RepositoryHandler
 import org.gradle.api.artifacts.repositories.MavenArtifactRepository
@@ -63,9 +65,13 @@ internal fun Gradle.resolvableFluxoTools(
     probe.repositories.addMissing(repositories)
     return needed.filter { tool ->
         val dependency = probe.dependencies.create("${tool.marker}:${tool.version}")
-        runCatching { probe.configurations.detachedConfiguration(dependency).resolve() }.isSuccess
+        probe.canResolve(dependency)
     }
 }
+
+@AllowedGradleApi("A tool that can't be resolved must be left out before any module is configured")
+private fun ScriptHandler.canResolve(dependency: Dependency): Boolean =
+    runCatching { configurations.detachedConfiguration(dependency).resolve() }.isSuccess
 
 /**
  * Puts [tools] on [project]'s own build-script classpath; call it before the project is
@@ -82,6 +88,7 @@ internal fun Gradle.resolvableFluxoTools(
  * untested ground). [repositories] are the consumer's plugin repositories, so a mirror keeps
  * working.
  */
+@AllowedGradleApi("Asks only whether modules exist, and must see only repositories added later")
 internal fun Project.addFluxoTools(
     tools: List<FluxoTool>,
     repositories: List<URI>,

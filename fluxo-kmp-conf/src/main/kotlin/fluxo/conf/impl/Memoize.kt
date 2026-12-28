@@ -28,7 +28,7 @@ internal fun <T : Any> Provider<T>.memoize(): Provider<T> = when (this) {
     // Can't memoize something that isn't a ProviderInternal.
     // Pretty much everything *must* be a ProviderInternal,
     // as this is how internal state (dependencies, etc) are carried.
-    !is ProviderInternal<T> -> error("Expected ProviderInternal, got $this")
+    !is ProviderInternal<T> -> error("Expected ProviderInternal, got ${javaClass.name}")
 
     else -> MemoizedProvider(this)
 }

@@ -12,7 +12,7 @@ Files:
   versions by each fixture's build script.
 - `linkage-floor.properties`: the oldest KGP, AGP and Gradle whose API the plugin may
   call without a version gate (`checkFloorLinkage`).
-- `unsafe-pattern-allowlist.tsv`: temporary allowlist for known unsafe patterns.
+- `forbidden-gradle-api.txt`: Gradle API the plugin must not call, with what to use instead; `checkForbiddenGradleApi` reads it.
 
 TSV rules:
 

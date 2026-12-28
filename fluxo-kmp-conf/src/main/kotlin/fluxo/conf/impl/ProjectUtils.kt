@@ -23,7 +23,7 @@ internal val TOTAL_OS_MEMORY: Long = try {
 
 
 internal val Project.isRootProject: Boolean
-    get() = parent == null
+    get() = path == ":"
 
 internal fun Project.checkIsRootProject(name: String) {
     require(isRootProject) { "$name can only be used on a root project" }

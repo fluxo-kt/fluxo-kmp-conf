@@ -1,5 +1,6 @@
 package fluxo.conf.feat
 
+import fluxo.annotation.AllowedGradleApi
 import fluxo.annotation.VersionGated
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.impl.kotlin.KOTLIN_2_2
@@ -53,6 +54,7 @@ private fun Project.resolveCrossHostToolchains(ctx: FluxoKmpConfContext) {
     val binaryenVersions = if (wasm) setOfNotNull(binaryenVersion()) else emptySet()
     val wasmtime = if (ctx.kotlinPluginVersion >= KOTLIN_2_5) wasmtimeVersion() else null
 
+    @AllowedGradleApi("Downloading is this function's whole job")
     fun resolve(coordinates: List<String>): Int {
         val conf = configurations.detachedConfiguration().apply { isTransitive = false }
         coordinates.mapTo(conf.dependencies) { dependencies.create(it) }

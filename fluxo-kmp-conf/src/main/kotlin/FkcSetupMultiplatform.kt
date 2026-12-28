@@ -92,9 +92,9 @@ public fun Project.fkcSetupMultiplatform(
  * @see <a href="https://kotlinlang.org/docs/compiler-reference.html#generate-worker-test-runner-trw">-trw</a>
  */
 public fun KotlinMultiplatformExtension.setupBackgroundNativeTests() {
-    targets.withType<KotlinNativeTargetWithTests<*>> {
+    targets.withType<KotlinNativeTargetWithTests<*>>().configureEach {
         val background = "background"
-        if (testRuns.findByName(background) != null) return@withType
+        if (testRuns.findByName(background) != null) return@configureEach
         binaries {
             test(background, listOf(DEBUG)) {
                 freeCompilerArgs += "-trw"
@@ -114,12 +114,12 @@ public fun KotlinMultiplatformExtension.setupBackgroundNativeTests() {
  * publishing are untouched. A skip is warned once per build, since a quiet skip reads as a pass.
  */
 internal fun KotlinMultiplatformExtension.skipAppleTestsHostCannotRun() {
-    targets.withType<KotlinNativeTargetWithTests<*>> {
+    targets.withType<KotlinNativeTargetWithTests<*>>().configureEach {
         val targetName = name
         // By the compiler's own target, never the target's name: a consumer may name a target
         // anything (`macosArm64("native")`), and a newer Kotlin's Apple family needs no change here.
         val konan = konanTarget
-        if (!konan.family.isAppleFamily) return@withType
+        if (!konan.family.isAppleFamily) return@configureEach
         val konanName = konan.name
         val targetId = targetName.replaceFirstChar { it.uppercase() }
         val tools = AppleTestTools.of(project)
@@ -146,7 +146,7 @@ internal fun KotlinMultiplatformExtension.skipAppleTestsHostCannotRun() {
  * A run whose source or task can't be read counts as using its binary: linking is the safe side.
  */
 internal fun KotlinMultiplatformExtension.skipTestLinksNoRunUses() {
-    targets.withType<KotlinNativeTargetWithTests<*>> {
+    targets.withType<KotlinNativeTargetWithTests<*>>().configureEach {
         val runs = testRuns
         binaries.withType<TestExecutable>().configureEach {
             val binary = this

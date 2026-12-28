@@ -1,9 +1,11 @@
 package fluxo.conf.pub
 
+import fluxo.annotation.AllowedGradleApi
 import fluxo.conf.dsl.FluxoPublicationConfig
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.execution.TaskExecutionGraph
+import org.gradle.api.provider.Property
 import org.gradle.api.publish.maven.tasks.PublishToMavenLocal
 import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
 
@@ -23,15 +25,21 @@ import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
  */
 internal fun Project.gateSigstoreSigning(config: FluxoPublicationConfig) =
     pluginManager.withPlugin(SIGSTORE_PLUGIN_ID) {
-        val sign = objects.property(Boolean::class.java)
-        gradle.taskGraph.whenReady {
-            sign.set(!config.isSnapshot && (uploadsRemotely(this) || !publishesLocally(this)))
-        }
+        val sign = signsThisBuild(config)
         tasks.named { it.startsWith(SIGSTORE_TASK_PREFIX) }.configureEach {
             // Unset only if `whenReady` never ran; signing then is the side that fails loudly.
             onlyIf("Sigstore signs only release uploads off this machine") { sign.getOrElse(true) }
         }
     }
+
+@AllowedGradleApi("Only the final graph shows uploads, and the cache stores the property set here")
+private fun Project.signsThisBuild(config: FluxoPublicationConfig): Property<Boolean> {
+    val sign = objects.property(Boolean::class.java)
+    gradle.taskGraph.whenReady {
+        sign.set(!config.isSnapshot && (uploadsRemotely(this) || !publishesLocally(this)))
+    }
+    return sign
+}
 
 /** Only this project's tasks: reading other projects' tasks would block Isolated Projects. */
 private fun Project.uploadsRemotely(graph: TaskExecutionGraph): Boolean =
@@ -52,7 +60,8 @@ private fun Project.publishesLocally(graph: TaskExecutionGraph): Boolean =
  */
 internal inline fun <reified T : Task> Project.requested(graph: TaskExecutionGraph): List<T> {
     val ofType = tasks.withType(T::class.java)
-    return ofType.names.filter { graph.hasTask(absoluteProjectPath(it)) }.map(ofType::getByName)
+    return ofType.names.filter { graph.hasTask(absoluteProjectPath(it)) }
+        .map { ofType.named(it).get() }
 }
 
 private const val SIGSTORE_PLUGIN_ID = "dev.sigstore.sign"

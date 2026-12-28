@@ -1,5 +1,6 @@
 package fluxo.conf.deps
 
+import fluxo.annotation.AllowedGradleApi
 import java.io.File
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -15,6 +16,7 @@ import org.gradle.api.attributes.plugin.GradlePluginApiVersion
 import org.gradle.api.model.ObjectFactory
 import org.gradle.util.GradleVersion
 
+@AllowedGradleApi("A provisioner is asked for the jars at once")
 internal object GradleProvisioner {
 
     fun forProject(project: Project): Provisioner =

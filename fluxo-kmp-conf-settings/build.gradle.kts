@@ -1,7 +1,11 @@
+import de.thetaphi.forbiddenapis.gradle.CheckForbiddenApis
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.build.config)
     alias(libs.plugins.vanniktech.mvn.publish)
+    // Task type only, for `checkForbiddenGradleApi`.
+    alias(libs.plugins.forbiddenapis) apply false
 }
 
 group = "io.github.fluxo-kt"
@@ -65,3 +69,16 @@ buildConfig {
         "\"${libs.plugins.fluxo.bcv.js.get().version}\"",
     )
 }
+
+// The same list as the main plugin's: this one runs in every consumer's build too.
+val checkForbiddenGradleApi = tasks.register<CheckForbiddenApis>("checkForbiddenGradleApi") {
+    group = "verification"
+    description = "Fails on Gradle API that slows down or breaks consumers (compat/forbidden-gradle-api.txt)."
+    classesDirs = sourceSets.main.get().output.classesDirs
+    classpath = sourceSets.main.get().compileClasspath
+    signaturesFiles = files(rootProject.file("compat/forbidden-gradle-api.txt"))
+    suppressAnnotations = setOf("fluxo.annotation.AllowedGradleApi")
+    targetCompatibility = "17"
+}
+
+tasks.named("check") { dependsOn(checkForbiddenGradleApi) }

@@ -41,7 +41,7 @@ internal fun Project.guardReleasePackaging(
         val versionName = variant.outputs.firstOrNull()?.versionName
         val name = variant.name
         val guarded = packagingTaskNames(name)
-        tasks.matching { it.name in guarded }.configureEach {
+        tasks.named { it in guarded }.configureEach {
             doFirst {
                 // Every problem in one failure: fixing one only to meet the next costs a build.
                 val problems = blockerList.toMutableList()

@@ -3,6 +3,7 @@
 package fluxo.conf.pub
 
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
+import fluxo.annotation.AllowedGradleApi
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.deps.areOwnPluginsKnown
 import fluxo.conf.deps.hiddenPluginMessage
@@ -428,7 +429,7 @@ internal fun MavenPom.setupPublicationPom(
     project: Project,
     config: FluxoPublicationConfig,
 ) {
-    project.logger.l("setup maven POM for '$name': '${config.projectName}'")
+    project.logger.l("setup maven POM for '${config.projectName}'")
 
     name.set(config.projectName ?: name.get())
     description.set(config.projectDescription ?: description.get())
@@ -649,6 +650,7 @@ internal fun SigningExtension.configureInMemoryPgpKeys(config: FluxoPublicationC
  * configuration cache already unlocks the key when it stores the tasks, before any of them runs.
  * A signatory the build set itself (such as `useGpgCmd()`) has its own password source.
  */
+@AllowedGradleApi("Changes nothing, and the key is a cache input: a cache hit needs no replay")
 private fun Project.failOnLockedSigningKey(passwordState: String) {
     gradle.taskGraph.whenReady {
         val signatory = requested<Sign>(this).firstOrNull()?.signatory as? PgpSignatory
@@ -675,7 +677,7 @@ private fun FluxoKmpConfContext.setupPublicationExtension(
     type: ConfigurationType? = null,
 ) {
     val javadocTask = setupJavadocTask(p, config, useDokka = useDokka, type)
-    publishing.publications.withType<MavenPublication> {
+    publishing.publications.withType<MavenPublication>().configureEach {
         val pName = name
 
         config.projectName?.let { setArtifactId(p, projectName = it) }

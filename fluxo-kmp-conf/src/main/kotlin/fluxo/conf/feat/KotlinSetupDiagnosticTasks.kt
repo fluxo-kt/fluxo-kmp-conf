@@ -31,7 +31,7 @@ internal fun FluxoKmpConfContext.prepareKotlinSetupDiagnosticTasks() {
             project.logger.l("prepareKotlinSetupDiagnosticTasks, register tasks: $tasks")
         }
         project.run {
-            plugins.withType<KotlinBasePlugin> {
+            plugins.withType<KotlinBasePlugin>().configureEach {
                 val checkTask = tasks.namedOrNull(CHECK_TASK_NAME)
 
                 tasks.register(TARGETS_TASK) {

@@ -26,9 +26,9 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
  * slow cases.
  */
 internal fun Project.runAndroidTestSuitesFromCheck(ignored: Collection<String>) {
-    val suites = tasks.withType(Test::class.java).matching { t ->
-        t.name.startsWith("test") && t.name.endsWith("TestSuite") &&
-            ignored.none { t.name.contains(it, ignoreCase = true) }
+    val suites = tasks.withType(Test::class.java).named { name ->
+        name.startsWith("test") && name.endsWith("TestSuite") &&
+            ignored.none { name.contains(it, ignoreCase = true) }
     }
     val hostSuites = provider { suites.filter { !it.runsOnDevices() } }
     tasks.named { it == CHECK_TASK_NAME }.configureEach { dependsOn(hostSuites) }

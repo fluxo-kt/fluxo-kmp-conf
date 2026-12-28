@@ -2,6 +2,7 @@ package fluxo.conf.impl.kotlin
 
 import com.android.build.api.dsl.CommonExtension
 import fkcSetupMultiplatform
+import fluxo.annotation.AllowedGradleApi
 import fluxo.conf.data.BuildConstants.KSP_PLUGIN_VERSION
 import fluxo.conf.deps.loadAndApplyPluginIfNotApplied
 import fluxo.conf.dsl.container.Container
@@ -573,15 +574,14 @@ private fun KotlinTarget.disableIfFilteredOut(conf: FluxoConfigurationExtensionI
      * @see org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockStoreTask
      */
     project.afterEvaluate {
-        // Matched by package, which realises every task: KGP's JS task names share no prefix, and
-        // a typed `withType` list would miss task types a newer KGP adds. It runs only when
-        // KMP_TARGETS filters out a JS target.
-        tasks.matching { task ->
-            task::class.java.name
-                .startsWith("org.jetbrains.kotlin.gradle.targets.js.")
-        }.configureEach(getDisableTaskAction(target))
+        kotlinJsTasks().configureEach(getDisableTaskAction(target))
     }
 }
+
+/** KGP's JS task names share no prefix, and a list of types would miss those a newer KGP adds. */
+@AllowedGradleApi("Creates every task, but runs only when KMP_TARGETS filters out a JS target")
+private fun Project.kotlinJsTasks() =
+    tasks.matching { it::class.java.name.startsWith("org.jetbrains.kotlin.gradle.targets.js.") }
 
 
 internal const val KOTLIN_EXT = "kotlin"

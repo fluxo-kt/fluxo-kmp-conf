@@ -20,16 +20,6 @@ internal fun FluxoKmpConfContext.prepareBuildScanPlugin(): Unit = project.run {
                 termsOfUseAgree.set("yes")
                 logger.l("Configured the build scan plugin (develocity)")
             }
-            return
-        }
-
-        // Compatibility with the old plugin.
-        if (hasProperty("buildScan")) {
-            return
-        }
-        val buildScan = extensions.findByName("buildScan")
-        if (buildScan != null && configureLegacyBuildScan(buildScan)) {
-            logger.l("Configured the build scan plugin (legacy gradle.enterprise)")
         }
     } catch (e: Throwable) {
         if (SHOW_DEBUG_LOGS) {
@@ -37,21 +27,3 @@ internal fun FluxoKmpConfContext.prepareBuildScanPlugin(): Unit = project.run {
         }
     }
 }
-
-private fun configureLegacyBuildScan(buildScan: Any): Boolean {
-    val type = buildScan.javaClass
-    val setUrl = type.methods.firstOrNull {
-        it.name == "setTermsOfServiceUrl" && it.hasSingleStringParameter()
-    }
-    val setAgree = type.methods.firstOrNull {
-        it.name == "setTermsOfServiceAgree" && it.hasSingleStringParameter()
-    }
-    if (setUrl != null && setAgree != null) {
-        setUrl.invoke(buildScan, "https://gradle.com/terms-of-service")
-        setAgree.invoke(buildScan, "yes")
-    }
-    return setUrl != null && setAgree != null
-}
-
-private fun java.lang.reflect.Method.hasSingleStringParameter(): Boolean =
-    parameterTypes.size == 1 && parameterTypes[0] == String::class.java

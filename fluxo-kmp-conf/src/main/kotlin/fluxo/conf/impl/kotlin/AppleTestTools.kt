@@ -1,5 +1,6 @@
 package fluxo.conf.impl.kotlin
 
+import fluxo.annotation.AllowedGradleApi
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import org.gradle.api.Project
@@ -17,6 +18,7 @@ import org.gradle.api.services.BuildServiceParameters
  * daemon, where one build without Xcode made every later build skip its Apple tests without a
  * warning, even after Xcode was selected.
  */
+@AllowedGradleApi("Probes run in the test tasks, where there is no `Project` to run them through")
 internal abstract class AppleTestTools : BuildService<BuildServiceParameters.None> {
 
     private val simulatorRuntimes = ConcurrentHashMap<String, Boolean>()

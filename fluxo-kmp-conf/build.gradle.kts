@@ -1,3 +1,4 @@
+import de.thetaphi.forbiddenapis.gradle.CheckForbiddenApis
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.attributes.plugin.GradlePluginApiVersion
 import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
@@ -10,6 +11,8 @@ plugins {
     alias(libs.plugins.vanniktech.mvn.publish)
     // Task types only, for `checkFloorLinkage`; applied, it would add checks of its own.
     alias(libs.plugins.animalsniffer) apply false
+    // Task type only, for `checkForbiddenGradleApi`.
+    alias(libs.plugins.forbiddenapis) apply false
 }
 
 group = "io.github.fluxo-kt"
@@ -29,21 +32,16 @@ val pluginPortalTags = listOf(
     "convenience",
 )
 
-val resDir: Provider<Directory> = layout.buildDirectory
-    .dir("generated/sources/fluxo/resources").map { dir ->
-        val dirFile = dir.asFile
-        dirFile.mkdirs()
-        val targetFile = File(dirFile, "fluxo.versions.toml")
-        project.file("../gradle/libs.versions.toml").useLines { lines ->
-            targetFile.bufferedWriter().use { writer ->
-                lines.map { it.substringBefore('#').trim() }
-                    .filter { it.isNotEmpty() }
-                    .joinTo(writer, separator = "\n")
-            }
-        }
-        logger.lifecycle("   Generated: ${targetFile.relativeTo(layout.projectDirectory.asFile)}")
-        dir
+// A task, not code that runs while configuring: a configuration-cache hit skips that code, so the
+// first jar after `clean` would ship without the catalogue and nothing would fail.
+val bundledVersionCatalog = tasks.register<Sync>("bundledVersionCatalog") {
+    description = "Copies the version catalogue, without comments, into the plugin's resources."
+    from("../gradle/libs.versions.toml") {
+        rename { "fluxo.versions.toml" }
+        filter { line -> line.substringBefore('#').trim().ifEmpty { null } }
     }
+    into(layout.buildDirectory.dir("generated/sources/fluxo/resources"))
+}
 
 fkcSetupGradlePlugin(
     pluginId = pluginId,
@@ -53,7 +51,7 @@ fkcSetupGradlePlugin(
     tags = pluginPortalTags,
     kotlin = {
         sourceSets.main {
-            resources.srcDir(resDir.get())
+            resources.srcDir(bundledVersionCatalog)
             // The settings plugin's tool injector, run here for root-only setups.
             kotlin.srcDir("../fluxo-kmp-conf-settings/src/shared/kotlin")
         }
@@ -185,6 +183,9 @@ dependencies {
     // MIRROR-END
 
 
+    // Google's Lint rules for Gradle plugin authors; `lint` below says which of them run.
+    "lintChecks"(libs.androidx.lint.gradle)
+
     testCompileOnly(libs.jetbrains.annotation)
     testImplementation(libs.kotlin.compile.testing)
     testImplementation(libs.proguard.plugin)
@@ -293,106 +294,28 @@ testing {
 
 apply(from = "compatibility-workspace.gradle.kts")
 
-abstract class VerifyCompatibilityStaticTask : DefaultTask() {
+abstract class VerifyWorkflowPinsTask : DefaultTask() {
 
     @get:org.gradle.api.tasks.Input
     abstract val rootDirPath: org.gradle.api.provider.Property<String>
-
-    @get:org.gradle.api.tasks.InputFile
-    abstract val unsafeAllowlistFile: org.gradle.api.file.RegularFileProperty
-
-    @get:org.gradle.api.tasks.InputFiles
-    abstract val sourceFiles: org.gradle.api.file.ConfigurableFileCollection
 
     @get:org.gradle.api.tasks.InputFiles
     abstract val workflowFiles: org.gradle.api.file.ConfigurableFileCollection
 
     @org.gradle.api.tasks.TaskAction
     fun verify() {
-        val failures = ArrayList<String>()
-        verifyUnsafePatterns(failures)
-        if (failures.isNotEmpty()) {
-            throw GradleException(failures.joinToString(separator = "\n"))
-        }
-        logger.lifecycle("Compatibility static checks passed.")
-    }
-
-    // `invariantSeparatorsPath`, not `.path`: this value is compared for equality against the
-    // forward-slash paths stored in `compat/*.tsv` (notably the unsafe-pattern allowlist). `.path`
-    // yields OS-native separators, so on Windows every allowlist comparison silently mismatched.
-    private fun File.relativePath(): String =
-        relativeTo(File(rootDirPath.get())).invariantSeparatorsPath
-
-    private fun File.readTsvRows(failures: MutableList<String>): List<Map<String, String>> {
-        val lines = readLines().filter { it.isNotBlank() && !it.startsWith("#") }
-        if (lines.isEmpty()) return emptyList()
-        val header = lines.first().split('\t')
-        return lines.drop(1).mapIndexed { index, line ->
-            val cells = line.split('\t')
-            if (cells.size != header.size) {
-                failures += "${relativePath()}:${index + 2}: expected ${header.size} columns, got ${cells.size}"
-            }
-            header.mapIndexed { i, key -> key to cells.getOrElse(i) { "" } }.toMap()
-        }
-    }
-
-    private fun verifyUnsafePatterns(failures: MutableList<String>) {
-        val allowPath = unsafeAllowlistFile.asFile.get().relativePath()
-        val allowed = unsafeAllowlistFile.asFile.get().readTsvRows(failures)
-            .map { "${it["patternId"]}\t${it["file"]}\t${it["contains"]}" }
-            .toSet()
-        val seen = HashSet<String>()
-        val readFlags = "read flags with `envOrPropFlag`/`envOrPropValue` (PropsAndEnv.kt)"
-        val runCommand = "run processes with `runCommand` (PropsAndEnv.kt)"
-        // Each pattern with what to write instead; the failure prints it to whoever trips it.
-        val patterns = mapOf(
-            "rawSystemGetenv" to (Regex("""System\.getenv\(""") to readFlags),
-            "rawRuntimeExec" to (Regex("""Runtime\.getRuntime\(\)\.exec""") to runCommand),
-            "rawProcessBuilder" to (Regex("""ProcessBuilder\(""") to runCommand),
-            "runtimeGetRuntime" to (Regex("""Runtime\.getRuntime\(\)""") to runCommand),
-            "taskGraphWhenReady" to (Regex("""taskGraph\.whenReady""") to
-                "wire inputs with providers, so a configuration-cache hit behaves the same"),
-            "resolvedConfiguration" to (Regex("""resolvedConfiguration""") to
-                "resolve through `incoming` in a task input, never while configuring"),
-            // One such call makes every build of every consumer create and configure all matching
-            // tasks, even for `help`, and nothing fails. `val x = tasks.withType<T>()` is lazy.
-            "eagerTasks" to (
-                // Lazy is only `withType<T>()` or `withType(type)` with no action after it.
-                Regex("""\btasks\s*\.(withType(<[^>]+>(?!\(\)(?!\s*\{))|\([^,)]*(,|\)\s*(\w+@)?\{))|(all|each|forEach|create|getByName)\b)""") to
-                    "it creates every matching task in every build: use " +
-                    "`tasks.withType<T>().configureEach { }`, `tasks.named` or `tasks.register`"
-                ),
-        )
-        sourceFiles.files.forEach { file ->
-            val relative = file.relativePath()
-            file.readLines().forEachIndexed { index, line ->
-                patterns.forEach { (patternId, rule) ->
-                    val (pattern, instead) = rule
-                    if (!pattern.containsMatchIn(line)) return@forEach
-                    val match = allowed.firstOrNull { entry ->
-                        val parts = entry.split('\t')
-                        parts.size == 3 && parts[0] == patternId &&
-                            parts[1] == relative && parts[2] in line
-                    }
-                    if (match == null) failures += "$relative:${index + 1}: $patternId: $instead"
-                    else seen += match
-                }
-            }
-        }
-
         val actionPin = Regex("""uses:\s*[^@\s]+@[0-9a-fA-F]{40}(?:\s|$)""")
-        workflowFiles.files.forEach { file ->
-            val relative = file.relativePath()
-            file.readLines().forEachIndexed { index, line ->
-                val trimmed = line.trim()
-                if (!trimmed.startsWith("uses: ") || trimmed.startsWith("uses: ./")) return@forEachIndexed
-                if (!actionPin.containsMatchIn(trimmed)) {
-                    failures += "$relative:${index + 1}: workflow action is not SHA-pinned"
-                }
+        val rootDir = File(rootDirPath.get())
+        val failures = workflowFiles.files.flatMap { file ->
+            file.readLines().mapIndexedNotNull { index, line ->
+                val uses = line.trim()
+                val unpinned = uses.startsWith("uses: ") && !uses.startsWith("uses: ./") &&
+                    !actionPin.containsMatchIn(uses)
+                if (!unpinned) return@mapIndexedNotNull null
+                "${file.relativeTo(rootDir)}:${index + 1}: workflow action is not SHA-pinned"
             }
         }
-
-        (allowed - seen).forEach { failures += "$allowPath: stale allowlist entry $it" }
+        if (failures.isNotEmpty()) throw GradleException(failures.joinToString("\n"))
     }
 }
 
@@ -474,12 +397,10 @@ buildConfig {
 // least invasive option, and this task structurally replaces "discipline only"
 // with a CI-enforced byte-identity invariant on the marked regions.
 
-val verifyCompatibilityStatic = tasks.register<VerifyCompatibilityStaticTask>("verifyCompatibilityStatic") {
+val verifyWorkflowPins = tasks.register<VerifyWorkflowPinsTask>("verifyWorkflowPins") {
     group = "verification"
-    description = "Reject unsafe API use without a rationale, and unpinned workflow actions."
+    description = "Reject workflow actions that are not pinned to a commit."
     rootDirPath.set(rootDir.absolutePath)
-    unsafeAllowlistFile.set(rootProject.file("compat/unsafe-pattern-allowlist.tsv"))
-    sourceFiles.from(rootProject.fileTree("fluxo-kmp-conf/src/main/kotlin") { include("**/*.kt") })
     workflowFiles.from(rootProject.fileTree(".github/workflows") { include("*.yml", "*.yaml") })
     outputs.upToDateWhen { true }
 }
@@ -653,10 +574,38 @@ val checkFloorLinkage = tasks.register<AnimalSniffer>("checkFloorLinkage") {
 }
 // endregion
 
+// Google's Lint rules add what compiled classes don't show: a provider printed instead of its value,
+// `Property<File>`, `withPluginClasspath`. Off are the ones on calls, which
+// `checkForbiddenGradleApi` judges (Lint sees no call inside an `Action` lambda), and on internal
+// API, which this plugin uses on purpose: `checkFloorLinkage` and the compat suite guard that.
+extensions.configure<com.android.build.api.dsl.Lint>("lint") {
+    disable += setOf(
+        "EagerGradleConfiguration",
+        "GradleConfigurationCacheBroadInputs",
+        "GradlePerformance",
+        "GradleProjectIsolation",
+        "InternalAgpApiUsage",
+        "InternalGradleApiUsage",
+        "InternalKgpApiUsage",
+        "WithTypeWithoutConfigureEach",
+    )
+}
+
+val checkForbiddenGradleApi = tasks.register<CheckForbiddenApis>("checkForbiddenGradleApi") {
+    group = "verification"
+    description = "Fails on Gradle API that slows down or breaks consumers (compat/forbidden-gradle-api.txt)."
+    classesDirs = sourceSets.main.get().output.classesDirs
+    classpath = sourceSets.main.get().compileClasspath
+    signaturesFiles = files(rootProject.file("compat/forbidden-gradle-api.txt"))
+    suppressAnnotations = setOf("fluxo.annotation.AllowedGradleApi")
+    targetCompatibility = "17"
+}
+
 tasks.named("check") {
     dependsOn(
+        checkForbiddenGradleApi,
         checkFloorLinkage,
         verifyBuildScriptMirror,
-        verifyCompatibilityStatic,
+        verifyWorkflowPins,
     )
 }

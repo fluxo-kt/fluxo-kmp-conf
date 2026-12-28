@@ -206,6 +206,8 @@ bouncycastle = "1.87"
 
 [libraries]
 ktlint = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
+# https://maven.google.com/web/index.html#androidx.lint:lint-gradle
+androidx-lint-gradle = { module = "androidx.lint:lint-gradle", version = "1.0.0" }
 
 #region Detekt rules
 
@@ -452,3 +454,5 @@ build-config = { id = "com.github.gmazzo.buildconfig", version = "6.1.2" }
 # Task types of the oldest-version linkage check (`checkFloorLinkage`), used without applying it.
 # https://github.com/xvik/gradle-animalsniffer-plugin/releases
 animalsniffer = { id = "ru.vyarus.animalsniffer", version = "2.0.1" }
+# https://github.com/policeman-tools/forbidden-apis/releases
+forbiddenapis = { id = "de.thetaphi.forbiddenapis", version = "3.11" }

@@ -171,7 +171,7 @@ private fun Project.guardEmptyReleaseSigning(roots: List<File>) {
         // exist on both lines and run before an APK or bundle is written.
         val guarded = packagingTaskNames(name) +
             ("validateSigning" + name.replaceFirstChar(Char::titlecase))
-        tasks.matching { it.name in guarded }.configureEach {
+        tasks.named { it in guarded }.configureEach {
             doFirst {
                 throw GradleException(
                     "'$name' signs with the 'release' config, which has no key. " +

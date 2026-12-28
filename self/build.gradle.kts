@@ -8,21 +8,16 @@ plugins {
 val pluginDir = "fluxo-kmp-conf"
 val pluginId = libs.plugins.fluxo.conf.get().pluginId
 version = libs.versions.version.get()
-val resDir: Provider<Directory> = layout.buildDirectory
-    .dir("generated/sources/fluxo/resources").map { dir ->
-        val dirFile = dir.asFile
-        dirFile.mkdirs()
-        val targetFile = File(dirFile, "fluxo.versions.toml")
-        project.file("../gradle/libs.versions.toml").useLines { lines ->
-            targetFile.bufferedWriter().use { writer ->
-                lines.map { it.substringBefore('#').trim() }
-                    .filter { it.isNotEmpty() }
-                    .joinTo(writer, separator = "\n")
-            }
-        }
-        logger.lifecycle("   Generated: ${targetFile.relativeTo(layout.projectDirectory.asFile)}")
-        dir
+// A task, not code that runs while configuring: a configuration-cache hit skips that code, so the
+// first jar after `clean` would ship without the catalogue and nothing would fail.
+val bundledVersionCatalog = tasks.register<Sync>("bundledVersionCatalog") {
+    description = "Copies the version catalogue, without comments, into the plugin's resources."
+    from("../gradle/libs.versions.toml") {
+        rename { "fluxo.versions.toml" }
+        filter { line -> line.substringBefore('#').trim().ifEmpty { null } }
     }
+    into(layout.buildDirectory.dir("generated/sources/fluxo/resources"))
+}
 
 // FIXME: Find a way to deduplicate configuration between `self` and `plugin` modules.
 
@@ -35,7 +30,7 @@ kotlin {
     sourceSets.main {
         kotlin.srcDir("../$pluginDir/src/main/kotlin")
         kotlin.srcDir("../fluxo-kmp-conf-settings/src/shared/kotlin")
-        resources.srcDir(resDir.get())
+        resources.srcDir(bundledVersionCatalog)
     }
 
     explicitApi()

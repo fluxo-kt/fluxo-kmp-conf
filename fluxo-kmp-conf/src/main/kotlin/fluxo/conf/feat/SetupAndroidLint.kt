@@ -182,8 +182,8 @@ private fun Project.wireLintBaselineMerge(dropNeverBaselined: Boolean, extra: Se
         }
     }
     val updates = tasks.withType(AndroidLintTask::class.java)
-        .matching { it.name.startsWith(BASELINE_LINT_TASK_NAME) }
-    tasks.matching { it.name == BASELINE_LINT_TASK_NAME }.configureEach {
+        .named { it.startsWith(BASELINE_LINT_TASK_NAME) }
+    tasks.named { it == BASELINE_LINT_TASK_NAME }.configureEach {
         // Read when the graph is built, after each update task is configured: a skipped variant's
         // task is disabled, and depending on it would still compile that variant for nothing.
         dependsOn(provider { updates.filter { it.name != BASELINE_LINT_TASK_NAME && it.enabled } })
@@ -191,7 +191,7 @@ private fun Project.wireLintBaselineMerge(dropNeverBaselined: Boolean, extra: Se
     updates.configureEach {
         val self = name
         val part = File(partsDir, "$self.xml")
-        mustRunAfter(updates.matching { it.name < self })
+        mustRunAfter(updates.named { it < self })
         finalizedBy(merge)
         // AGP waits for its Lint worker only when a baseline existed before the run (AGP 9.4.1
         // `AndroidLintTask`); otherwise this task's `doLast` could copy before Lint wrote.
@@ -209,7 +209,7 @@ private fun Project.configureAndroidLintTasks(
 ) {
     tasks.withType<AndroidLintTask>().configureEach(disableIgnoredVariants)
 
-    val reports = tasks.withType<AndroidLintTask>().matching { it.name.startsWith("lintReport") }
+    val reports = tasks.withType<AndroidLintTask>().named { it.startsWith("lintReport") }
     conf.ctx.lintReports?.configure {
         // A skipped variant's task is disabled above, but depending on it would still compile
         // that variant, so it stays out of the merge.

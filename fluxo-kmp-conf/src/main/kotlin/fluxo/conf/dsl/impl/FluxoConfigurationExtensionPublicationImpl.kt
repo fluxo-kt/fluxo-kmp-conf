@@ -185,7 +185,7 @@ internal interface FluxoConfigurationExtensionPublicationImpl :
     }
 
     private fun projectNamePrep(): String {
-        return projectName ?: project.rootProject.name.let {
+        return projectName ?: project.isolated.rootProject.name.let {
             when {
                 it.length <= 1 -> it.uppercase()
                 else -> it[0].uppercase() + it.substring(1)

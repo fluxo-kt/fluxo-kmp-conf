@@ -1,5 +1,6 @@
 package fluxo.conf.deps
 
+import fluxo.conf.impl.isRootProject
 import fluxo.log.FluxoProblem
 import fluxo.log.reportProblem
 import javax.inject.Inject
@@ -42,7 +43,7 @@ private fun missingCause(project: Project, id: String) =
 private fun missingFix(project: Project, id: String, version: String?) =
     "Add `id(\"$id\")" + (if (version != null) " version \"$version\"" else "") +
         "` to the `plugins {}` block of " +
-        (if (project.parent == null) "the root build script." else "'${project.path}'.")
+        (if (project.isRootProject) "the root build script." else "'${project.path}'.")
 
 internal fun Project.isConfigurationCacheActive(): Boolean =
     objects.newInstance(Features::class.java).buildFeatures.configurationCache.active.get()

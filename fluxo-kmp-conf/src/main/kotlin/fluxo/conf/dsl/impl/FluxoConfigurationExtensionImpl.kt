@@ -1,5 +1,6 @@
 package fluxo.conf.dsl.impl
 
+import fluxo.annotation.AllowedGradleApi
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.dsl.FluxoConfigurationExtension
 import fluxo.conf.dsl.FluxoKmpConfDsl
@@ -85,6 +86,7 @@ internal abstract class FluxoConfigurationExtensionImpl
      * Gradle starts its parent; Isolated Projects forbid such a script anyway.
      */
     override val parent: FluxoConfigurationExtensionImpl?
+        @AllowedGradleApi("Only a script that Isolated Projects forbid anyway gets to this read")
         get() = parentCache ?: when (val path = project.path) {
             ":" -> null
 
