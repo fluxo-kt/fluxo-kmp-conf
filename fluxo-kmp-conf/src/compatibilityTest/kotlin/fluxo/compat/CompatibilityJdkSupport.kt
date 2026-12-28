@@ -22,7 +22,7 @@ import java.nio.file.Path
  * honour the `JAVA_HOME` env var — `org.gradle.java.home` (forward-slashed for Windows
  * `.properties` safety) is the sole reliable selector. Appended (not overwritten) so a fixture's
  * own `gradle.properties` (e.g. Compose's `android.useAndroidX`) is preserved; idempotent because
- * a fixture may build twice on one dir (dependency-guard seed, then the run).
+ * a case may build one directory several times.
  *
  * The same file sets the daemon's memory limits. One TestKit daemon serves many fixtures, each
  * with its own heavy buildscript classpath (AGP, Compose, several KGPs), and Gradle keeps those
@@ -35,6 +35,7 @@ internal fun pinInnerJdk(projectDir: Path, major: Int) {
     val lines = listOf(
         "org.gradle.java.home=$home",
         COMPAT_DAEMON_JVM_ARGS,
+        KOTLIN_DAEMON_QUICK_JIT,
         KEEP_IDLE_DAEMONS,
     )
     val file = projectDir.resolve("gradle.properties").toFile()
@@ -61,6 +62,12 @@ private const val KEEP_IDLE_DAEMONS = "org.gradle.daemon.healthcheckinterval=600
 internal const val COMPAT_DAEMON_JVM_ARGS = "org.gradle.jvmargs=-Xmx2g " +
     "-XX:MaxMetaspaceSize=1g -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=240m " +
     "-Dfile.encoding=UTF-8"
+
+/**
+ * The same limit for the Kotlin daemon, for the same reason: fixtures compile a few small files.
+ * Kotlin copies only the memory limits above (code cache included), never the compiler level.
+ */
+private const val KOTLIN_DAEMON_QUICK_JIT = "kotlin.daemon.jvmargs=-XX:TieredStopAtLevel=1"
 
 /**
  * Every row is executed by a TestKit fixture, so `jdkVersion` must name exactly one JDK major;
