@@ -100,7 +100,8 @@ tasks.named<Test>("compatibilityTest") {
         val homes = List((slots + 3) / 4) { i ->
             if (i == 0) testKitHome else testKitHome.resolve("home-$i")
         }
-        test.systemProperty("fluxo.compat.gradle.homes", homes.joinToString(File.pathSeparator))
+        val slotHomes = List(slots) { homes[it % homes.size] }
+        test.systemProperty("fluxo.compat.slot.homes", slotHomes.joinToString(File.pathSeparator))
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", slots)
         test.systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", slots)
         suite.files.delete { delete(projects) }

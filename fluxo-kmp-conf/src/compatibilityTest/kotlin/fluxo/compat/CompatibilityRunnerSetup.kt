@@ -3,7 +3,6 @@ package fluxo.compat
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.writeText
 import org.gradle.testkit.runner.BuildResult
 
@@ -223,9 +222,9 @@ private val RUNTIME_FRAME_PREFIXES = listOf(
 private val OWN_FRAME_PREFIXES = listOf("fluxo.", "Fkc", "Build_gradle", "Settings_gradle")
 
 /**
- * The TestKit Gradle user home of this test thread, kept between runs. A case runs on one thread,
- * so all its builds use one home (configuration-cache entries are encrypted with the home's key);
- * `compatibility-workspace.gradle.kts` says how many threads share a home.
+ * The TestKit Gradle user home of the slot running on this thread, kept between runs. A case runs
+ * in one slot, so all its builds use one home (configuration-cache entries are encrypted with the
+ * home's key); `compatibility-workspace.gradle.kts` says how many slots share a home.
  *
  * A fresh home per row re-downloaded the whole toolchain (about half a gigabyte per row) and
  * started a cold daemon each time, which was most of the suite's wall time, and the temp dirs
@@ -233,16 +232,16 @@ private val OWN_FRAME_PREFIXES = listOf("fluxo.", "Fkc", "Build_gradle", "Settin
  * Gradle locks shared caches and each fixture has its own project. Consumers reuse daemons
  * too, so state leaking between builds in one daemon is a real defect to surface.
  */
-internal val compatGradleUserHome: File get() = HOME_OF_THREAD.get()
+internal val compatGradleUserHome: File
+    get() = checkNotNull(homeOfSlot.get()) { "A compat build started outside a slot" }
 
-private val HOMES = checkNotNull(System.getProperty("fluxo.compat.gradle.homes")) {
-    "fluxo.compat.gradle.homes system property is missing"
-}.split(File.pathSeparator).map(::File)
+internal val homeOfSlot = ThreadLocal<File>()
 
-private val THREADS_SEEN = AtomicInteger()
-
-private val HOME_OF_THREAD: ThreadLocal<File> =
-    ThreadLocal.withInitial { HOMES[THREADS_SEEN.getAndIncrement() % HOMES.size] }
+/** One entry per slot. */
+internal val SLOT_HOMES: List<File> =
+    checkNotNull(System.getProperty("fluxo.compat.slot.homes")) {
+        "fluxo.compat.slot.homes system property is missing"
+    }.split(File.pathSeparator).map(::File)
 
 /**
  * Keep cases under the leased TestKit projects root. The task deletes it after a green run

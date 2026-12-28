@@ -2,12 +2,9 @@ package fluxo.compat
 
 import java.nio.file.Files
 import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
-import org.junit.jupiter.api.DynamicTest
-import org.junit.jupiter.api.DynamicTest.dynamicTest
 
 /**
- * The rows of [fixtures]. Sharding is decided per case in [compatTest], never per row: one row
+ * The rows of [fixtures]. Sharding is decided per case in [selectedCases], never per row: one row
  * can fan out into many cases (a KMP row runs ~18, minutes each), and per-row sharding put all
  * of them in one CI leg, which then set the whole workflow's wall time.
  */
@@ -24,21 +21,23 @@ internal fun selectedRows(vararg fixtures: String): List<Map<String, String>> {
 }
 
 /**
- * Every compat test. CI runs the suite as n legs passing `-PcompatShard=<k>/<n>`; a case belongs
- * to shard k when the hash of its name is k-1 mod n, so every case runs in exactly one leg
- * whatever classes a leg selects (`String.hashCode` is specified, so stable across JVMs), and a
- * heavy row's cases spread over all legs. Unset, every case runs.
- * `-PcompatCase=<text>[,<text>]` runs only those whose name contains one of the texts and skips
- * the rest, so one case can be iterated on alone: Gradle's `--tests` matches the factory method,
- * never a dynamic test's name.
+ * The cases of this run. CI runs the suite as n legs passing `-PcompatShard=<k>/<n>`; a case
+ * belongs to shard k when the hash of its name is k-1 mod n, so every case runs in exactly one leg
+ * (`String.hashCode` is specified, so stable across JVMs), and a heavy row's cases spread over all
+ * legs. Unset, every case runs.
+ * `-PcompatCase=<text>[,<text>]` keeps only those whose name contains one of the texts, so one case
+ * can be iterated on alone: Gradle's `--tests` matches the factory method, never a dynamic test's
+ * name.
  */
-internal fun compatTest(name: String, run: () -> Unit): DynamicTest = dynamicTest(name) {
-    assumeTrue(Math.floorMod(name.hashCode(), SHARD.second) == SHARD.first - 1) {
-        "In another shard than ${SHARD.first}/${SHARD.second}"
-    }
-    assumeTrue(CASE.split(',').any { it in name }) { "Not selected by -PcompatCase=$CASE" }
-    run()
+internal fun selectedCases(all: List<CompatCase>): List<CompatCase> {
+    check(all.distinctBy { it.name }.size == all.size) { "Two cases share a name" }
+    val named = all.filter { case -> CASE.split(',').any { it in case.name } }
+    check(named.isNotEmpty()) { "No case name contains -PcompatCase=$CASE" }
+    return named.filter { Math.floorMod(it.name.hashCode(), SHARD.second) == SHARD.first - 1 }
 }
+
+internal val isFullRun: Boolean
+    get() = CASE.isEmpty() && SHARD.second == 1 && NEWEST_OVERRIDES.isEmpty()
 
 private val CASE = System.getProperty("fluxo.compat.case").orEmpty()
 

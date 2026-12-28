@@ -17,31 +17,31 @@ private const val PLUGIN_CLASS = "compat.CompatPlugin"
  * Gradle reads to apply a plugin by ID, so it must carry the requested ID, not the bare
  * declaration name (Gradle 9.4+ pre-fills a declaration's ID with its name).
  *
- * Returns the cases a Gradle-plugin row runs, by name. Each becomes its own dynamic test with
- * its own project directory, so the JUnit pool runs them side by side; run in sequence, the
- * newest row's five builds made it the suite's slowest test by far.
+ * Returns the cases a Gradle-plugin row runs, by name, each with its own project directory, so
+ * they can run side by side; run in sequence, the newest row's five builds made it the suite's
+ * slowest test by far.
  */
-internal fun gradlePluginCases(row: Map<String, String>): List<Pair<String, (Path) -> Unit>> {
-    val cases = mutableListOf<Pair<String, (Path) -> Unit>>(
-        "" to { dir -> buildAndCheckGradlePlugin(row, dir.resolve(row.getValue("id"))) },
+internal fun gradlePluginCases(row: Map<String, String>, dir: Path): RowCases {
+    val cases = mutableListOf<Pair<String, () -> Unit>>(
+        "lifecycle" to { buildAndCheckGradlePlugin(row, dir.resolve(row.getValue("id"))) },
     )
     // A Kotlin newer than the running Gradle's embedded one is the case that breaks loading: the
     // newest row's Gradle embeds a Kotlin as new as its KGP, so it runs once more on the oldest
     // supported Gradle. A row that pins the language version has nothing to derive.
     if (row.getValue("kotlinLangVersion") == "-") {
         val oldGradle = row + ("gradleVersion" to OLDEST_SUPPORTED_GRADLE)
-        cases += "gradle-floor" to { dir ->
+        cases += "gradle-floor" to {
             buildAndCheckGradlePlugin(oldGradle, dir.resolve(row.getValue("id") + "-gradle-floor"))
         }
     }
     if (row.kgpMinor() >= KGP_ABI_VALIDATION) {
-        cases += "kgp-abi" to { dir -> runKgpAbiCase(row, dir) }
+        cases += "kgp-abi" to { runKgpAbiCase(row, dir) }
     }
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
-        cases += "publication" to { dir -> runPublicationWithoutVanniktechCase(row, dir) }
-        cases += "no-central" to { dir -> runNoMavenCentralCase(row, dir) }
-        cases += "snapshot" to { dir -> runSnapshotVersionCase(row, dir) }
-        cases += "portal-metadata" to { dir -> runPortalMetadataCase(row, dir) }
+        cases += "publication" to { runPublicationWithoutVanniktechCase(row, dir) }
+        cases += "no-central" to { runNoMavenCentralCase(row, dir) }
+        cases += "snapshot" to { runSnapshotVersionCase(row, dir) }
+        cases += "portal-metadata" to { runPortalMetadataCase(row, dir) }
     }
     return cases
 }

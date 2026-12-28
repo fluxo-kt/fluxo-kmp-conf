@@ -9,22 +9,21 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
- * The app cases an Android library row also runs, by name. Each becomes its own dynamic test so
- * the JUnit pool runs them side by side; run in sequence inside the library test, they made one
- * row the suite's critical path.
+ * The app cases an Android library row also runs, by name: apart from each other, because run in
+ * sequence they made one row the suite's critical path.
  */
-internal fun androidAppCases(row: Map<String, String>): List<Pair<String, (Path) -> Unit>> {
-    val cases = mutableListOf<Pair<String, (Path) -> Unit>>(
-        "app" to { dir -> runAndroidAppCase(row, dir) },
-        "app-signing" to { dir -> runAndroidAppSigningCases(row, dir) },
-        "app-play-permissions" to { dir -> runAndroidPlayPermissionsCases(row, dir) },
-        "app-dev-version" to { dir -> runAndroidAppDevVersionCase(row, dir) },
-        "app-build-config" to { dir -> runAndroidAppBuildConfigCase(row, dir) },
-        "app-submodule" to { dir -> runAndroidAppSubmoduleCase(row, dir) },
+internal fun androidAppCases(row: Map<String, String>, dir: Path): RowCases {
+    val cases = mutableListOf<Pair<String, () -> Unit>>(
+        "app" to { runAndroidAppCase(row, dir) },
+        "app-signing" to { runAndroidAppSigningCases(row, dir) },
+        "app-play-permissions" to { runAndroidPlayPermissionsCases(row, dir) },
+        "app-dev-version" to { runAndroidAppDevVersionCase(row, dir) },
+        "app-build-config" to { runAndroidAppBuildConfigCase(row, dir) },
+        "app-submodule" to { runAndroidAppSubmoduleCase(row, dir) },
     )
     // Custom test suites exist from AGP 9.6; the case pins that AGP, so AGP 8 rows skip it.
     if (!row.getValue("fixture").startsWith("android-lib-agp8")) {
-        cases += "app-test-suites" to { dir -> runAndroidTestSuiteCase(row, dir) }
+        cases += "app-test-suites" to { runAndroidTestSuiteCase(row, dir) }
     }
     return cases
 }

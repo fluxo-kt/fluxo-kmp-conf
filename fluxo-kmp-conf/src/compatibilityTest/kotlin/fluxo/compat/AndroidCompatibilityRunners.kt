@@ -24,15 +24,30 @@ internal fun runAgp9KmpConsumer(row: Map<String, String>, tempDir: Path) {
     }
 }
 
-/** Each its own dynamic test: run in sequence, they made this row the suite's critical path. */
-internal fun agp9KmpCases(row: Map<String, String>): List<Pair<String, (Path) -> Unit>> = listOf(
-    "lifecycle" to { dir -> runAgp9KmpConsumer(row, dir) },
-    "android-filtered-out" to { dir -> runAgp9KmpAndroidFilteredOutCase(row, dir) },
-    "sibling-detekt-1" to { dir -> runAgp9KmpSiblingDetektCase(row, dir, detekt1 = true) },
-    "sibling-detekt-2" to { dir -> runAgp9KmpSiblingDetektCase(row, dir, detekt1 = false) },
-    "plain-detekt" to { dir -> runKmpPlainDetektCase(row, dir) },
-    "resources-host-tests" to { dir -> runAgp9KmpResourcesAndHostTestsCase(row, dir) },
-    "kgp-abi" to { dir -> runAgp9KmpKgpAbiCase(row, dir) },
+internal fun androidLibraryCases(row: Map<String, String>, dir: Path): RowCases = listOf(
+    "lifecycle" to { runAndroidLibraryConsumer(row, dir) },
+    "publication" to { runAndroidLibraryPublicationCase(row, dir) },
+    "new-api" to { runAndroidLibraryNewApiFailsCheck(row, dir) },
+)
+
+internal fun agp8KmpCases(row: Map<String, String>, dir: Path): RowCases =
+    listOf("8.4.0", "8.8.0", "8.11.1", row.getValue("agpVersion")).map { agp ->
+        "kmp-library-plugin-$agp" to { runAgp8KmpLibraryPluginCase(row, dir, agp) }
+    } + listOf(
+        "lifecycle" to { runAgp8KmpConsumer(row, dir) },
+        "new-api" to { runKmpNewApiFailsCheck(row, dir, markerAgp8KmpBuildScript(row)) },
+    )
+
+/** Apart from each other: run in sequence, they made this row the suite's critical path. */
+internal fun agp9KmpCases(row: Map<String, String>, dir: Path): RowCases = listOf(
+    "new-api" to { runKmpNewApiFailsCheck(row, dir, markerAgp9KmpBuildScript(row)) },
+    "lifecycle" to { runAgp9KmpConsumer(row, dir) },
+    "android-filtered-out" to { runAgp9KmpAndroidFilteredOutCase(row, dir) },
+    "sibling-detekt-1" to { runAgp9KmpSiblingDetektCase(row, dir, detekt1 = true) },
+    "sibling-detekt-2" to { runAgp9KmpSiblingDetektCase(row, dir, detekt1 = false) },
+    "plain-detekt" to { runKmpPlainDetektCase(row, dir) },
+    "resources-host-tests" to { runAgp9KmpResourcesAndHostTestsCase(row, dir) },
+    "kgp-abi" to { runAgp9KmpKgpAbiCase(row, dir) },
 )
 
 /**
