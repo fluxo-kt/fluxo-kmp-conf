@@ -2,10 +2,13 @@
 @file:JvmMultifileClass
 
 import fluxo.conf.dsl.container.KotlinTargetContainer
+import fluxo.conf.dsl.fluxoConfiguration
 import fluxo.conf.impl.kotlin.KOTLIN_2_4
 import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION
 import fluxo.conf.impl.kotlin.karmaFindsChrome
 import fluxo.conf.impl.kotlin.karmaNeedsOnlyChrome
+import fluxo.conf.impl.kotlin.kotlinPacksWasiComponents
+import fluxo.conf.impl.kotlin.runInWasmtime
 import fluxo.log.w
 import org.gradle.api.Action
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -20,6 +23,7 @@ import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinTargetWithNodeJsDsl
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmJsTargetDsl
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmTargetDsl
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmWasiTargetDsl
 import org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest
 
 
@@ -33,6 +37,7 @@ public val DEFAULT_COMMON_JS_CONF: KotlinTarget.() -> Unit = {
     // can't tell these targets apart; the platform type and `wasmTargetType` can.
     val isJs = platformType == KotlinPlatformType.js
     val wasmType = if (isJs) null else (this as? KotlinWasmTargetDsl)?.wasmTargetType
+    val isWasiComponent = wasmType == KotlinWasmTargetType.WASI && kotlinPacksWasiComponents
 
     // set up browser & nodejs environment + test timeouts
     if (this is KotlinJsTargetDsl) {
@@ -78,7 +83,9 @@ public val DEFAULT_COMMON_JS_CONF: KotlinTarget.() -> Unit = {
 
         // Generate TypeScript declaration files
         // https://kotlinlang.org/docs/js-ir-compiler.html#preview-generation-of-typescript-declaration-files-d-ts
-        binaries.executable()
+        if (!isWasiComponent || project.fluxoConfiguration?.isApplication == true) {
+            binaries.executable()
+        }
         // WASI has no JS host to declare types for: the Kotlin 2.4 compiler crashes linking a
         // WASI executable with them ("Cannot access to js related std in wasi mode").
         if (wasmType != KotlinWasmTargetType.WASI) {
@@ -86,7 +93,9 @@ public val DEFAULT_COMMON_JS_CONF: KotlinTarget.() -> Unit = {
         }
     }
 
-    if (this is KotlinTargetWithNodeJsDsl) {
+    if (isWasiComponent) {
+        (this as? KotlinWasmWasiTargetDsl)?.runInWasmtime()
+    } else if (this is KotlinTargetWithNodeJsDsl) {
         nodejs {
             // Mocha runs only JS tests; Wasm tests in Node use KGP's own runner.
             if (isJs) {

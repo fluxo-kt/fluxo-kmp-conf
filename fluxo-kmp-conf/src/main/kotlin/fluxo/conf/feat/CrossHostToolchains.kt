@@ -3,21 +3,24 @@ package fluxo.conf.feat
 import fluxo.annotation.VersionGated
 import fluxo.conf.FluxoKmpConfContext
 import fluxo.conf.impl.kotlin.KOTLIN_2_2
+import fluxo.conf.impl.kotlin.KOTLIN_2_5
 import fluxo.conf.impl.kotlin.KOTLIN_PLUGIN_VERSION_STRING
 import fluxo.log.l
 import org.gradle.api.Project
+import org.gradle.api.artifacts.repositories.ArtifactRepository
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.wasmtime.WasmtimeEnvSpec
 import org.jetbrains.kotlin.konan.target.Architecture
 import org.jetbrains.kotlin.konan.target.Family
 import org.jetbrains.kotlin.konan.target.HostManager
 
 /**
- * While Gradle writes dependency verification metadata, also resolves the Kotlin/Native, Node.js
- * and Binaryen archives of every OTHER host, so the metadata pins them too.
+ * While Gradle writes dependency verification metadata, also resolves the Kotlin/Native, Node.js,
+ * Binaryen and Wasmtime archives of every OTHER host, so the metadata pins them too.
  *
  * Why: those toolchains are downloaded as host-specific archives, so a regeneration on one OS
  * records only that host's archives, and strict verification then fails on every other OS a
@@ -48,6 +51,7 @@ private fun Project.resolveCrossHostToolchains(ctx: FluxoKmpConfContext) {
         if (wasm) wasmNodeVersion()?.let(::add)
     }
     val binaryenVersions = if (wasm) setOfNotNull(binaryenVersion()) else emptySet()
+    val wasmtime = if (ctx.kotlinPluginVersion >= KOTLIN_2_5) wasmtimeVersion() else null
 
     fun resolve(coordinates: List<String>): Int {
         val conf = configurations.detachedConfiguration().apply { isTransitive = false }
@@ -69,28 +73,12 @@ private fun Project.resolveCrossHostToolchains(ctx: FluxoKmpConfContext) {
         val v = KOTLIN_PLUGIN_VERSION_STRING
         resolve(konanHosts().map { "org.jetbrains.kotlin:kotlin-native-prebuilt:$v:$it" })
     }
-    if (nodeVersions.isEmpty() && binaryenVersions.isEmpty()) {
+    if (nodeVersions.isEmpty() && binaryenVersions.isEmpty() && wasmtime == null) {
         if (konan > 0) logger.l("Resolved $konan Kotlin/Native archives for verification metadata")
         return
     }
 
-    // The same repository layouts KGP uses for its own downloads, removed again afterwards.
-    val temporary = listOf(
-        repositories.ivy {
-            setUrl("https://nodejs.org/dist")
-            patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
-            metadataSources { artifact() }
-            content { includeModule("org.nodejs", "node") }
-        },
-        repositories.ivy {
-            setUrl("https://github.com/WebAssembly/binaryen/releases/download")
-            patternLayout {
-                artifact("version_[revision]/binaryen-version_[revision]-[classifier].[ext]")
-            }
-            metadataSources { artifact() }
-            content { includeModule("com.github.webassembly", "binaryen") }
-        },
-    )
+    val temporary = addToolchainRepositories()
     try {
         // One configuration per version: within one configuration, conflict resolution keeps
         // only the highest version of a module and skips the others (JS and Wasm can pin
@@ -101,14 +89,42 @@ private fun Project.resolveCrossHostToolchains(ctx: FluxoKmpConfContext) {
         val binaryen = binaryenVersions.sumOf { v ->
             resolve(BINARYEN_PLATFORMS.map { "com.github.webassembly:binaryen:$v:$it@tar.gz" })
         }
+        val wasmtimes = wasmtime?.let { v ->
+            resolve(WASMTIME_PLATFORMS.map { "bytecodealliance.wasmtime:wasmtime:$v:$it" })
+        }
         logger.l(
             "Resolved cross-host toolchain archives for verification metadata: Kotlin/Native " +
-                "$konan, Node.js $node $nodeVersions, Binaryen $binaryen $binaryenVersions",
+                "$konan, Node.js $node $nodeVersions, Binaryen $binaryen $binaryenVersions, " +
+                "Wasmtime ${wasmtimes ?: 0} ${listOfNotNull(wasmtime)}",
         )
     } finally {
         repositories.removeAll(temporary.toSet())
     }
 }
+
+/** The same repository layouts KGP uses for its own downloads; the caller removes them again. */
+private fun Project.addToolchainRepositories(): List<ArtifactRepository> = listOf(
+    repositories.ivy {
+        setUrl("https://nodejs.org/dist")
+        patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+        metadataSources { artifact() }
+        content { includeModule("org.nodejs", "node") }
+    },
+    repositories.ivy {
+        setUrl("https://github.com/WebAssembly/binaryen/releases/download")
+        patternLayout {
+            artifact("version_[revision]/binaryen-version_[revision]-[classifier].[ext]")
+        }
+        metadataSources { artifact() }
+        content { includeModule("com.github.webassembly", "binaryen") }
+    },
+    repositories.ivy {
+        setUrl("https://github.com/bytecodealliance/wasmtime/releases/download")
+        patternLayout { artifact("v[revision]/[artifact]-v[revision]-[classifier].[ext]") }
+        metadataSources { artifact() }
+        content { includeModule("bytecodealliance.wasmtime", "wasmtime") }
+    },
+)
 
 @VersionGated
 private fun Project.wasmNodeVersion(): String? =
@@ -118,6 +134,11 @@ private fun Project.wasmNodeVersion(): String? =
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
 private fun Project.binaryenVersion(): String? =
     extensions.findByType(BinaryenEnvSpec::class.java)?.version?.orNull
+
+@VersionGated
+@OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+private fun Project.wasmtimeVersion(): String? =
+    extensions.findByType(WasmtimeEnvSpec::class.java)?.version?.orNull
 
 /**
  * The Kotlin/Native prebuilt archives (`<os>-<arch>@<ext>` classifiers) of every host the
@@ -162,4 +183,13 @@ private val BINARYEN_PLATFORMS = listOf(
     "x86_64-linux",
     "x86_64-macos",
     "x86_64-windows",
+)
+
+private val WASMTIME_PLATFORMS = listOf(
+    "aarch64-linux@tar.xz",
+    "aarch64-macos@tar.xz",
+    "aarch64-windows@zip",
+    "x86_64-linux@tar.xz",
+    "x86_64-macos@tar.xz",
+    "x86_64-windows@zip",
 )

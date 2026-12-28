@@ -36,7 +36,10 @@ internal fun kmpConsumerCases(
         if (row["kgpVersion"] != NEXT_KOTLIN) {
             val next = row + ("kgpVersion" to NEXT_KOTLIN)
             add("all-targets-next" to { runKmpAllTargetsCase(next, tempDir) })
+            add("wasi-next" to { runKmpWasiLibraryCase(next, tempDir) })
+            add("wasi-app-next" to { runKmpWasiApplicationCase(next, tempDir) })
         }
+        add("wasi" to { runKmpWasiLibraryCase(row, tempDir) })
     }
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
         add("short-opt-in" to { runKmpShortOptInCase(row, tempDir) })

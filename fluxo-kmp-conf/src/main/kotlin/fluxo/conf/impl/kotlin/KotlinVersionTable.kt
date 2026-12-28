@@ -23,6 +23,10 @@ internal val KOTLIN_2_4 = KotlinVersion(2, 4, 0)
 
 internal val KOTLIN_2_4_20 = KotlinVersion(2, 4, 20)
 
+internal val KOTLIN_2_5 = KotlinVersion(2, 5, 0)
+
+internal val KOTLIN_2_5_20 = KotlinVersion(2, 5, 20)
+
 @Volatile
 internal var KOTLIN_PLUGIN_VERSION: KotlinVersion = KotlinVersion.CURRENT
 
