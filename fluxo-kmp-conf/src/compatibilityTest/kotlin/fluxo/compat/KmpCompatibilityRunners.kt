@@ -84,10 +84,10 @@ private fun runKmpLifecycle(row: Map<String, String>, tempDir: Path) {
 /**
  * JS tests run in a real browser where Karma finds Chrome, and are skipped with a warning where
  * it finds none, so `check` stays green there. The browser setup was once skipped for every
- * target (a type check meant for WASI matched JS too), so no fluxo build ran browser tests.
+ * target (a type check meant for WASI matched JS too), so no FKC build ran browser tests.
  * The run without Chrome reuses the first run's configuration cache: the browser lookup must
  * happen when the task runs, not be stored with the configuration. Needs Chrome on the host.
- * The Wasm-JS test executable compile is the only compile receiving fluxo's main-function
+ * The Wasm-JS test executable compile is the only compile receiving FKC's main-function
  * arguments flag, so it carries the unsupported-flag check for Wasm.
  */
 private fun runKmpBrowserTestsCase(row: Map<String, String>, tempDir: Path) {
@@ -151,7 +151,7 @@ private fun runKmpBrowserTestsCase(row: Map<String, String>, tempDir: Path) {
 
 /**
  * A consumer's own Playwright runner (KGP 2.4.20+, `browser { test { chromium() } }`) runs JS
- * browser tests in a browser KGP downloads, so they need no local Chrome: fluxo's skip for Karma
+ * browser tests in a browser KGP downloads, so they need no local Chrome: FKC's skip for Karma
  * without Chrome must not touch them. Wasm-JS stays on Karma, as KGP rejects the runner there.
  */
 private fun runKmpPlaywrightCase(row: Map<String, String>, tempDir: Path) {
@@ -185,7 +185,7 @@ private fun runKmpPlaywrightCase(row: Map<String, String>, tempDir: Path) {
                 },
                 kmp = { js(); wasmJs() },
                 kotlin = {
-                    // Here, not in `kmp { js { } }`: a block there replaces fluxo's JS defaults,
+                    // Here, not in `kmp { js { } }`: a block there replaces FKC's JS defaults,
                     // which this case runs Playwright with.
                     js {
                         @OptIn(org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl::class)
@@ -214,7 +214,7 @@ private fun runKmpPlaywrightCase(row: Map<String, String>, tempDir: Path) {
 
 /**
  * `fkcSetupMultiplatform()` without a `kmp`, `kotlin` or `android` block must still set the module
- * up, like every other `fkcSetup*()`: it once returned early, so the module got no fluxo setup and
+ * up, like every other `fkcSetup*()`: it once returned early, so the module got no FKC setup and
  * its `defaults {}` (its own or a parent's) created no targets.
  */
 private fun runKmpBareSetupCase(row: Map<String, String>, tempDir: Path) {
@@ -311,7 +311,7 @@ private const val BCV_KLIB_MARKER = "FLUXO_COMPAT_BCV_KLIB="
  * class initialiser failed with `NoClassDefFoundError: …/KotlinJsTargetDsl`. The settings plugin
  * now puts it on the module's build classpath; with the configuration cache on it must apply.
  * Its `.d.ts` dump must land next to Kotlin's on every Kotlin line's ABI engine: it follows
- * Kotlin's own from 2.2 (fluxo's default there), so each line runs here.
+ * Kotlin's own from 2.2 (FKC's default there), so each line runs here.
  */
 private fun runKmpTsApiChecksCase(row: Map<String, String>, tempDir: Path, kgp: String) {
     val kgpRow = row + ("kgpVersion" to kgp)
@@ -369,11 +369,11 @@ private const val TS_API_MARKER = "FLUXO_COMPAT_TS_API="
 private const val FLUXO_BCV_JS_ID = "io.github.fluxo-kt.binary-compatibility-validator-js"
 
 /**
- * `KMP_TARGETS=WASM_WASI` must keep the WASI target and its tests enabled: fluxo disables every
+ * `KMP_TARGETS=WASM_WASI` must keep the WASI target and its tests enabled: FKC disables every
  * target outside the filter, so a WASI target classified as Wasm-JS would disable the very target
  * asked for.
  * KGP's one JS/Wasm target class implements the WASI DSL too, so a classifier keyed on that type
- * calls Wasm-JS WASI: the consumer-declared wasmJs must be disabled here (fluxo creates none
+ * calls Wasm-JS WASI: the consumer-declared wasmJs must be disabled here (FKC creates none
  * under this filter).
  * An enabled compile succeeds, a disabled one is SKIPPED. The production link is where JS-only
  * options reach WASI: TypeScript declarations there crashed the Kotlin 2.4 compiler.
@@ -393,7 +393,7 @@ private fun runKmpWasiFilterCase(row: Map<String, String>, tempDir: Path) {
         assertTasksSucceed = false,
     ) { projectDir ->
         // WASI is not among the default targets: consumers declare it. Plain `wasmWasi()` gets
-        // fluxo's default target setup (a `target {}` block replaces it).
+        // FKC's default target setup (a `target {}` block replaces it).
         val wasi = "; wasmWasi()"
         val script = markerKmpAllTargetsBuildScript(row, extraTargets = wasi)
         projectDir.resolve("build.gradle.kts").writeText(

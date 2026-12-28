@@ -5,11 +5,11 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 
 /**
- * KSP and plugin-publish need the Kotlin plugin's classes or apply helper plugins by id, so fluxo
+ * KSP and plugin-publish need the Kotlin plugin's classes or apply helper plugins by id, so FKC
  * can't load them itself without breaking the configuration cache; they must be on the module's
  * own build classpath before it is evaluated. A consumer that declares neither and asks for them
- * through fluxo (`setupKsp`, `fkcSetupGradlePlugin`) must get both applied, with the cache stored
- * and reused, with the fluxo settings line and without it (root build script only).
+ * through FKC (`setupKsp`, `fkcSetupGradlePlugin`) must get both applied, with the cache stored
+ * and reused, with the FKC settings line and without it (root build script only).
  */
 internal fun runToolInjectionCase(row: Map<String, String>, tempDir: Path) {
     if (row.kgpMinor() < KotlinVersion(2, 2)) {
@@ -58,7 +58,7 @@ private fun runRootKspBuild(row: Map<String, String>, tempDir: Path, settingsPlu
 }
 
 /**
- * Every KSP that fluxo provides (2.3+) needs Kotlin 2.2+; on Kotlin 2.1 `kspKotlin` died mid-build
+ * Every KSP that FKC provides (2.3+) needs Kotlin 2.2+; on Kotlin 2.1 `kspKotlin` died mid-build
  * with `NoSuchMethodError`. Without a declared KSP the build must stop at configuration with the
  * fix; with the Kotlin-tied release declared it must run KSP (the check must not over-fire).
  */

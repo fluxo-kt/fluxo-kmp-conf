@@ -4,7 +4,7 @@ import org.gradle.api.artifacts.dsl.RepositoryHandler
 import org.gradle.api.initialization.Settings
 
 /**
- * Settings every fluxo build otherwise writes by hand, each applied only where the consumer
+ * Settings every FKC build otherwise writes by hand, each applied only where the consumer
  * declared nothing, so a declared choice always wins.
  *
  * - Plugin repositories: the settings plugin itself resolves through `pluginManagement {}`, so
@@ -16,7 +16,7 @@ import org.gradle.api.initialization.Settings
  *   settings body declaring them runs after this plugin applies, hence `settingsEvaluated`.
  *   `FAIL_ON_PROJECT_REPOS` is not defaulted: KGP adds project repositories for its Node.js
  *   and Yarn downloads, which that mode rejects.
- * - Type-safe project accessors (`projects.foo`), used by most fluxo builds; off with
+ * - Type-safe project accessors (`projects.foo`), used by most FKC builds; off with
  *   `fluxo.typesafeProjectAccessors=false`.
  */
 internal fun Settings.applyFluxoSettingsDefaults() {

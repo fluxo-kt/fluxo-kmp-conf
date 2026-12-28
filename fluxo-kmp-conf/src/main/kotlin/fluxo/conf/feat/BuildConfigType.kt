@@ -5,7 +5,7 @@ import kotlin.reflect.KClass
 // No Gradle, AGP or KGP types here: the file class must load in plain unit tests.
 
 /**
- * The value types a `buildConfigField` may hold: the ones every generator fluxo routes to can
+ * The value types a `buildConfigField` may hold: the ones every generator FKC routes to can
  * express (Android's `BuildConfig`, BuildKonfig, gmazzo's buildconfig). A wider set would compile
  * on one module type and fail on another, so the narrowest common one is the contract.
  *

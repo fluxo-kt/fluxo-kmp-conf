@@ -10,7 +10,7 @@ plugins {
 
 group = "io.github.fluxo-kt"
 version = libs.versions.version.get()
-description = "Settings part of fluxo-kmp-conf: puts the Gradle plugins fluxo applies by id " +
+description = "Settings part of FluxoKMPConf: puts the Gradle plugins FluxoKMPConf applies by id " +
     "(KSP, plugin-publish, dependency analysis) on each project's build classpath."
 
 val mainPluginId = libs.plugins.fluxo.conf.get().pluginId
@@ -19,7 +19,7 @@ fkcSetupGradlePlugin(
     pluginId = "$mainPluginId.settings",
     pluginName = "fluxo-kmp-conf-settings",
     pluginClass = "fluxo.settings.FluxoKmpConfSettingsPlugin",
-    displayName = "Fluxo KMP Configuration (settings)",
+    displayName = "FluxoKMPConf (settings)",
     tags = listOf("kotlin", "kotlin-multiplatform", "gradle-configuration"),
     // Compiled into the main plugin too: its root-only fallback runs the same injector.
     kotlin = { sourceSets.main { kotlin.srcDir("src/shared/kotlin") } },

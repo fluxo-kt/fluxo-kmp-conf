@@ -50,7 +50,7 @@ internal fun gradlePluginCases(row: Map<String, String>): List<Pair<String, (Pat
  * The Plugin Portal rejects a plugin without a namespaced id, display name, description,
  * implementation class, tags, website or VCS URL, and plugin-publish checks that only inside
  * `publishPlugins`, after the release tag. A published plugin module missing them must fail
- * `checkPluginPortalMetadata` naming every field at once, and pass once all are set (fluxo
+ * `checkPluginPortalMetadata` naming every field at once, and pass once all are set (FKC
  * derives the URLs from `githubProject`).
  */
 private fun runPortalMetadataCase(row: Map<String, String>, tempDir: Path) {
@@ -139,7 +139,7 @@ private fun runSnapshotVersionCase(row: Map<String, String>, tempDir: Path) {
 
 /**
  * Gradle resolves plugins from the Plugin Portal, so a Gradle plugin module gets no Maven
- * Central tasks from fluxo even with the Vanniktech plugin applied. A build that wants Central
+ * Central tasks from FKC even with the Vanniktech plugin applied. A build that wants Central
  * asks Vanniktech for it, which also proves the task listing shows those tasks when they exist.
  */
 private fun runNoMavenCentralCase(row: Map<String, String>, tempDir: Path) {
@@ -172,8 +172,8 @@ private fun runNoMavenCentralCase(row: Map<String, String>, tempDir: Path) {
 private const val CENTRAL_TASK = "publishToMavenCentral"
 
 /**
- * Publication on, the version given only to fluxo, and the Vanniktech plugin (fluxo's default
- * publisher) not applied: fluxo must fall back to its own maven-publish setup. It once only logged
+ * Publication on, the version given only to FKC, and the Vanniktech plugin (FKC's default
+ * publisher) not applied: FKC must fall back to its own maven-publish setup. It once only logged
  * the missing plugin, so the project version stayed unset and the plugin marker was published as
  * `unspecified`.
  */
@@ -225,13 +225,13 @@ private fun runPublicationWithoutVanniktechCase(row: Map<String, String>, tempDi
         "POM url isn't the project's".takeUnless {
             "<url>https://github.com/$GITHUB_PROJECT</url>" in pom.substringBefore("<licenses>")
         },
-        "POM license has a <distribution> (fluxo writes none)".takeUnless {
+        "POM license has a <distribution> (FluxoKMPConf writes none)".takeUnless {
             "<distribution>" !in pom
         },
         "POM scm connection isn't https".takeUnless {
             "<connection>scm:git:https://github.com/$GITHUB_PROJECT.git</connection>" in pom
         },
-        // Added to the source set after fluxo configured the module.
+        // Added to the source set after FKC configured the module.
         "sources jar lacks the generated source".takeUnless { "compat/Generated.kt" in sources },
         "no warning about LICENSE-EXTRA, which no archive gets".takeUnless {
             output.lines().any { it.startsWith("w: ") && "LICENSE-EXTRA" in it }
@@ -282,7 +282,7 @@ private val PUBLICATION_EXTRAS_SCRIPT = """
     }
     kotlin.sourceSets.named("main") { kotlin.srcDir(generateCompatSource) }
 
-    // The two ways a build packs its license files by hand; fluxo packs the same files.
+    // The two ways a build packs its license files by hand; FKC packs the same files.
     tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
         metaInf { from("LICENSE.md") { rename { "LICENSE" } } }
         from("NOTICE") { into("META-INF") }
@@ -312,7 +312,7 @@ private val PUBLICATION_EXTRAS_SCRIPT = """
 
 private val UNSIGNED_REFUSAL = listOf("Refusing to publish non-snapshot compat:compat-plugin:1.2.3")
 
-/** The first Kotlin whose own ABI validation fluxo uses. */
+/** The first Kotlin whose own ABI validation FKC uses. */
 private val KGP_ABI_VALIDATION = KotlinVersion(2, 2)
 
 /**
@@ -449,8 +449,8 @@ private fun gradlePluginBuildScript(row: Map<String, String>): String =
         setupCoroutines = false
     }
 
-    // fluxo applies sam-with-receiver to Gradle plugins. Its Gradle-side plugin runs against the
-    // consumer's KGP API, so its jar must be that Kotlin version, never fluxo's own pin. (KGP
+    // FKC applies sam-with-receiver to Gradle plugins. Its Gradle-side plugin runs against the
+    // consumer's KGP API, so its jar must be that Kotlin version, never FKC's own pin. (KGP
     // versions the compiler-side artifact itself, so the compiler classpath can't show this.)
     tasks.register("assertSamWithReceiverMatchesKotlin") {
         val kotlin = "${row.getValue("kgpVersion")}"

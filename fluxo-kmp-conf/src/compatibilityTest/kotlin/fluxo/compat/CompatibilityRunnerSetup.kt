@@ -20,7 +20,7 @@ import org.gradle.testkit.runner.BuildResult
  *   on CI or release builds, hence [TRIPWIRE_ENVIRONMENT]. Going through the consumer switch keeps
  *   the plugin's deliberate exclusions (tests, metadata, JS), so a fixture fails exactly where a
  *   strict consumer would, e.g. on a compiler flag that the consumer's Kotlin no longer knows.
- * - A `help` build needs none of the tasks fluxo sets up and no dependency
+ * - A `help` build needs none of the tasks FKC sets up and no dependency
  *   ([assertNoNeedlessWork]), and writes nothing ([assertNothingWritten]).
  *
  * The same script applies the row's `kotlinLangVersion`/`kotlinApiVersion` columns through the
@@ -108,14 +108,14 @@ private const val NEEDLESS_RESOLUTION = "NEEDLESS-RESOLUTION "
 
 /**
  * Prints each task created for no reason in a `help` build, judged by the stack that created it:
- * - fluxo's own code asked for it (a loop over tasks, `getByName`);
+ * - FKC's own code asked for it (a loop over tasks, `getByName`);
  * - it was created while being registered, which only an eager rule causes (`withType<T> { }`,
  *   `all { }`). Whose rule it is the stack can't say, so every such task counts, except those of
  *   Compose Hot Reload, which does this to its own.
  *
  * Gradle's publishing creates a publication's artifacts at once for anybody, so those don't count.
  *
- * Also prints each configuration that fluxo's own code resolves, with the code that asked.
+ * Also prints each configuration that FKC's own code resolves, with the code that asked.
  */
 private val PRINT_NEEDLESS_WORK = """
     configurations.configureEach {

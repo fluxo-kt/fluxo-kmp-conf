@@ -7,7 +7,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
- * A build with Isolated Projects on runs fluxo's whole `check` over nested modules.
+ * A build with Isolated Projects on runs FKC's whole `check` over nested modules.
  *
  * Three modules, because with one there is no other project to touch, and one nested in another,
  * because its settings come from its parent's. `check` runs for real instead of `--dry-run`, so
@@ -17,7 +17,7 @@ import kotlin.io.path.writeText
  * diagnostics property Gradle throws at the offending call, a caught exception hides it and the
  * build passes; if Gradle renames that property, only this build notices.
  *
- * The last two run without the settings plugin: modules then need it, and fluxo must say so
+ * The last two run without the settings plugin: modules then need it, and FKC must say so
  * instead of leaving Gradle's message about `subprojects`; a lone project works without it.
  */
 internal fun runIsolatedProjectsCase(row: Map<String, String>, tempDir: Path) {

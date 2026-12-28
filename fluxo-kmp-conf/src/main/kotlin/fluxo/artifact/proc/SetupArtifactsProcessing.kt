@@ -53,7 +53,7 @@ import org.gradle.api.tasks.TaskProvider
 //  https://github.com/GradleUp/gr8
 //  https://github.com/johnrengelman/shadow
 
-// TODO: Support Android minification with Fluxo processing chain.
+// TODO: Support Android minification with FKC processing chain.
 
 // FIXME: Support final artifact filtration step similar to the Android packaging options.
 // e.g. android.packaging.resources.excludes

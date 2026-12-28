@@ -203,7 +203,7 @@ private fun runJdkClassesOnClasspathCases(row: Map<String, String>, tempDir: Pat
         checkNotNull(ClassLoader.getSystemResourceAsStream(objectClass)).use { c -> c.copyTo(it) }
         it.closeEntry()
     }
-    // String form: fluxo applies the Kotlin plugin, so no `compileOnly` accessor exists here.
+    // String form: FKC applies the Kotlin plugin, so no `compileOnly` accessor exists here.
     val script = "dependencies { \"compileOnly\"(files(\"$JDK_STUB_JAR\")) }"
     val ci = listOf("-PCI=true")
     val (_, output) = runKotlinJvmVariant(
@@ -242,7 +242,7 @@ private const val JDK_CLASSES_WARNING = "$JDK_STUB_JAR on the classpath declares
  * the task uses, never the JDK running Gradle.
  */
 private fun runToolchainJdkApiLimitCases(row: Map<String, String>, tempDir: Path) {
-    // Gradle API form: fluxo applies the Kotlin plugin, so no `kotlin {}` accessor exists here.
+    // Gradle API form: FKC applies the Kotlin plugin, so no `kotlin {}` accessor exists here.
     val toolchain = "configure<JavaPluginExtension> { " +
         "toolchain.languageVersion.set(JavaLanguageVersion.of($JDK_21)) }"
     val installations = jdk21Installations()

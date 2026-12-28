@@ -10,7 +10,7 @@ import kotlin.io.path.writeText
  * rules needing them go silent with no warning. `RedundantHigherOrderMapUsage` on `List.map` is
  * such a rule (Detekt 1.23.8 CLI: found with stdlib 2.1.21, missing with 2.4.20; Detekt 2 finds
  * it with 2.4.20), on by default, and the code compiles without warnings. A row whose stdlib is
- * 2.2+ thus fails only if fluxo moved the module to Detekt 2.
+ * 2.2+ thus fails only if FKC moved the module to Detekt 2.
  */
 internal fun runDetektTypeResolutionCase(row: Map<String, String>, tempDir: Path) {
     runConsumerCase(
@@ -20,7 +20,7 @@ internal fun runDetektTypeResolutionCase(row: Map<String, String>, tempDir: Path
         projectDir = tempDir.resolve(row.getValue("id") + "-detekt-type-resolution"),
         tasks = listOf("detektMain"),
         forbiddenOutput = KMP_NO_TARGET_DIAGNOSTICS,
-        // Where fluxo moved the module to Detekt 2, its failure also explains the move.
+        // Where FKC moved the module to Detekt 2, its failure also explains the move.
         expectFailure = listOf("RedundantHigherOrderMapUsage") +
             if (row.kgpMinor() >= KotlinVersion(2, 2)) listOf("runs Detekt 2") else emptyList(),
     ) { projectDir ->
@@ -36,7 +36,7 @@ internal fun runDetektTypeResolutionCase(row: Map<String, String>, tempDir: Path
 }
 
 /**
- * `detektBaselineMerge` merges only what this build's baseline tasks wrote. A baseline task fluxo
+ * `detektBaselineMerge` merges only what this build's baseline tasks wrote. A baseline task FKC
  * disables (the experimental compilation's, whose sources `detektMain` analyses) still has its
  * file from an older build in `build/`, and merging it put findings for long-gone code into the
  * committed baseline, where nothing ever removes them.
@@ -65,7 +65,7 @@ internal fun runDetektBaselineMergeCase(row: Map<String, String>, tempDir: Path)
 
     val disabled = Regex("task ':(\\w+)' disabled, detektMain analyses the same sources")
         .findAll(merge()).map { it.groupValues[1] }.filter { "Baseline" in it }.toSet()
-    check(disabled.isNotEmpty()) { "fluxo disabled no duplicate Detekt baseline task" }
+    check(disabled.isNotEmpty()) { "FluxoKMPConf disabled no duplicate Detekt baseline task" }
     val intermediates = Files.createDirectories(projectDir.resolve("build/intermediates/detekt"))
     for (task in disabled) {
         intermediates.resolve("baseline-$task.xml").writeText(
@@ -85,7 +85,7 @@ private const val STALE_BASELINE_ID = "CompatStaleFinding:Gone.kt:gone"
 
 /**
  * Rule packs reach a consumer whose own catalog lists none of their keys: most builds have no such
- * keys, and fluxo's own builds hid the gap because their catalog lists every key. This fixture
+ * keys, and FKC's own builds hid the gap because their catalog lists every key. This fixture
  * has no catalog at all. The libraries pack guards a published API, so only a module with
  * `enablePublication` gets it. Faire and the libraries pack exist on both Detekt lines under the
  * same artifact names, so one pair of markers covers whichever line the row runs.
@@ -127,9 +127,9 @@ internal fun runDetektBundledPacksCase(row: Map<String, String>, tempDir: Path) 
 
 /**
  * Detekt's default config keeps `LibraryEntitiesShouldNotBePublic` active, so with the libraries
- * pack every public declaration of a published module was a finding. fluxo switches it off in a
+ * pack every public declaration of a published module was a finding. FKC switches it off in a
  * config it puts first, and a consumer config must still be able to switch it back on: Detekt lets
- * a later config file win, so the case also fails if fluxo's file lands after the consumer's, or
+ * a later config file win, so the case also fails if FKC's file lands after the consumer's, or
  * the root config after the module's own `detekt.yml`.
  */
 internal fun runDetektLibraryPublicApiCase(row: Map<String, String>, tempDir: Path) {
@@ -169,8 +169,8 @@ internal fun runDetektLibraryPublicApiCase(row: Map<String, String>, tempDir: Pa
 private const val LIBRARY_RULE = "LibraryEntitiesShouldNotBePublic"
 
 /**
- * A module's own `detekt.yml` must never be silently dead. With fluxo's Detekt off in that module
- * and no Detekt plugin applied there, fluxo warns. With Detekt on, analyse source that passes
+ * A module's own `detekt.yml` must never be silently dead. With FKC's Detekt off in that module
+ * and no Detekt plugin applied there, FKC warns. With Detekt on, analyse source that passes
  * only if work notes stay nonblocking and the module's unrelated rule setting reaches the engine.
  */
 internal fun runDetektConfigNeverRunsCase(row: Map<String, String>, tempDir: Path) {

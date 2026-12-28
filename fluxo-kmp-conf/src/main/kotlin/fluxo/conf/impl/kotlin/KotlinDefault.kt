@@ -13,7 +13,7 @@ package fluxo.conf.impl.kotlin
  * where one exists, and stop being passed at the language version where it becomes the default:
  * the compiler reports an unknown flag, and a flag enabling an already stable feature, as strong
  * warnings, which fail warnings-as-errors builds. A Kotlin release that removes a flag still
- * breaks such builds on older fluxo versions until a fluxo release drops it; without
+ * breaks such builds on older FKC versions until an FKC release drops it; without
  * warnings-as-errors it is one warning naming the flag.
  *
  * Kept free of Kotlin Gradle plugin types so it can be unit-tested (see AGENTS.md).

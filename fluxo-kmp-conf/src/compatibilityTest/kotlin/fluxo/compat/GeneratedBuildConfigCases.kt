@@ -7,10 +7,10 @@ import kotlin.io.path.writeText
 
 /**
  * A Kotlin/JVM module's `buildConfigField` declarations reach whichever generator it applies:
- * app code must compile against the generated class, which fails if fluxo's reflective call no
+ * app code must compile against the generated class, which fails if FKC's reflective call no
  * longer matches the plugin's API, if a `String` reaches gmazzo as a code expression instead of
  * a literal (the quote would break the source), or if a lazy `Long` loses its type. BuildKonfig
- * also needs the `packageName` fluxo defaults from the namespace. Without a generator, the
+ * also needs the `packageName` FKC defaults from the namespace. Without a generator, the
  * build must warn that nothing generates them. A field declared after `fkcSetup*()` must
  * still reach gmazzo (fed lazily) and be reported under BuildKonfig (which merges first). A
  * field the root declares must reach the subproject's generated class.
@@ -43,8 +43,8 @@ internal fun runGeneratedBuildConfigCase(row: Map<String, String>, tempDir: Path
 
 /**
  * The generator goes into a `:lib` subproject that applies it with its own version, as real
- * builds do: such a plugin lives in that subproject's class loader, which fluxo's (the root's)
- * cannot see, the reason fluxo calls generators by reflection. A generator on the root's
+ * builds do: such a plugin lives in that subproject's class loader, which FKC's (the root's)
+ * cannot see, the reason FKC calls generators by reflection. A generator on the root's
  * loader would pass even with typed calls, so this layout is the case that can fail.
  */
 private fun writeGeneratorSubproject(row: Map<String, String>, root: Path, generator: Generator) {
@@ -78,7 +78,7 @@ private fun writeGeneratorSubproject(row: Map<String, String>, root: Path, gener
     }
 }
 
-/** Each generator's plugin line (the release fluxo's own build uses, or the latest) and use. */
+/** Each generator's plugin line (the release FKC's own build uses, or the latest) and use. */
 private enum class Generator(val plugin: String?, val use: String?) {
     GMAZZO(
         "id(\"com.github.gmazzo.buildconfig\") version \"6.1.2\"",
@@ -90,7 +90,7 @@ private enum class Generator(val plugin: String?, val use: String?) {
     ),
     BUILDKONFIG(
         "id(\"com.codingfeline.buildkonfig\") version \"0.24.1\"",
-        // fluxo's packageName convention: the namespace, here the group.
+        // FKC's packageName convention: the namespace, here the group.
         "val fields = listOf(BuildKonfig.QUOTED, BuildKonfig.BIG, BuildKonfig.ROOT)",
     ),
     NONE(null, null),

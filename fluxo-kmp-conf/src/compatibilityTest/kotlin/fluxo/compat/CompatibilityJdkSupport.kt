@@ -27,8 +27,8 @@ import java.nio.file.Path
  * The same file sets the daemon's memory limits. One TestKit daemon serves many fixtures, each
  * with its own heavy buildscript classpath (AGP, Compose, several KGPs), and Gradle keeps those
  * class loaders cached, so Gradle's default 384 MB Metaspace ran out mid-suite. A consumer's
- * daemon serves one build's classpath, and repeated identical fluxo builds grow Metaspace no
- * faster than the same build without fluxo, so the limit is a harness need, not a hidden leak.
+ * daemon serves one build's classpath, and repeated identical FKC builds grow Metaspace no
+ * faster than the same build without FKC, so the limit is a harness need, not a hidden leak.
  */
 internal fun pinInnerJdk(projectDir: Path, major: Int) {
     val home = resolveCompatJdkHome(major).absolutePath.replace('\\', '/')

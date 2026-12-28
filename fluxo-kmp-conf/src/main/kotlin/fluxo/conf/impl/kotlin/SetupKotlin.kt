@@ -371,7 +371,7 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
     }
     if (conf.setupKotlinOptions) {
         conf.explicitApi?.let { explicitApi = it }
-        // Only a version chosen through fluxo, never the one read from Kotlin: from Kotlin 2.5.20
+        // Only a version chosen through FKC, never the one read from Kotlin: from Kotlin 2.5.20
         // reading the property makes it final, so writing even the same value back fails.
         conf.chosenCoreLibraries()?.let { coreLibrariesVersion = it }
 
@@ -394,7 +394,7 @@ private fun KotlinProjectExtension.setupKotlinExtensionAndProject(
 
     // AGP-9 KMP+Android (`com.android.kotlin.multiplatform.library`) registers a separate
     // extension type that is not a `CommonExtension`, so `setupAndroidCommon` never sees it.
-    // Apply Fluxo defaults — namespace, compileSdk, minSdk — to the new extension when the
+    // Apply FKC defaults — namespace, compileSdk, minSdk — to the new extension when the
     // consumer applies the new plugin.
     project.setupKmpAndroidExtension(conf)
 }
@@ -536,7 +536,7 @@ private fun KotlinProjectExtension.setupTargets(
     //  it will fail due to the wrong phase.
     setupExperimentalLatestCompilation(conf, isMultiplatform = isMultiplatform)
 
-    // Targets fluxo didn't create (AGP 9's KMP plugin creates `android` itself; consumers may
+    // Targets FKC didn't create (AGP 9's KMP plugin creates `android` itself; consumers may
     // declare targets directly) must honour `KMP_TARGETS` too, in every build, not only verbose.
     disableIfFilteredOut(conf)
 }

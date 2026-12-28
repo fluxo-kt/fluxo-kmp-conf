@@ -7,7 +7,7 @@ import kotlin.io.path.writeText
 import org.gradle.testkit.runner.TaskOutcome
 
 /**
- * A library with fluxo's default WASI setup must assemble, and its tests must really run: from
+ * A library with FKC's default WASI setup must assemble, and its tests must really run: from
  * Kotlin 2.5.20 the Node.js runner calls a test entry point that WASI binaries no longer export,
  * so it runs nothing, and Kotlin turns each executable into a component, which fails for a
  * library because it has no `_start`. The report is read because only it names the tests run.

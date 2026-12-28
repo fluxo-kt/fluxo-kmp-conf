@@ -65,7 +65,7 @@ internal abstract class MergeDetektBaselinesTask : DefaultTask() {
 
     init {
         description = "Collects all generated detekt baselines" +
-            " and merges them into the global one (Fluxo task)."
+            " and merges them into the global one (FluxoKMPConf task)."
         group = LifecycleBasePlugin.VERIFICATION_GROUP
     }
 

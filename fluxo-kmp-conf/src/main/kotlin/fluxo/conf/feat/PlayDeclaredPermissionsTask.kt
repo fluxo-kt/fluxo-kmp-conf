@@ -70,7 +70,7 @@ internal abstract class PlayDeclaredPermissionsTask : DefaultTask() {
                 mapOf(
                     "tool" to mapOf(
                         "driver" to mapOf(
-                            "name" to "fluxo",
+                            "name" to "FluxoKMPConf",
                             "rules" to listOf(mapOf("id" to RULE_ID)),
                         ),
                     ),

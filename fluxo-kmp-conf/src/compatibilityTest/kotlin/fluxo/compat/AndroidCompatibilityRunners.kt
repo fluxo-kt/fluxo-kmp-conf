@@ -37,7 +37,7 @@ internal fun agp9KmpCases(row: Map<String, String>): List<Pair<String, (Path) ->
 
 /**
  * On Kotlin 2.4+ the Kotlin Gradle plugin's ABI engine dumps the AGP 9 KMP Android `main`
- * compilation itself (fluxo's own Android-main lane runs only with BCV), and BCV's `apiDump` name
+ * compilation itself (FKC's own Android-main lane runs only with BCV), and BCV's `apiDump` name
  * still works. Android-only and unfiltered: with targets left out the dump is skipped.
  */
 private fun runAgp9KmpKgpAbiCase(row: Map<String, String>, tempDir: Path) {
@@ -91,7 +91,7 @@ private fun runKmpPlainDetektCase(row: Map<String, String>, tempDir: Path) {
  * KMP+Android module. Detekt 1.x resolves the raw compile classpath configuration, where AGP 9
  * offers the sibling as several variants ("cannot choose between … android-classes-jar /
  * android-lint / android-lint-local-aar"), so its classpath must be the one the compiler used.
- * Run on both Detekt lines: fluxo derives Detekt 2 here (stdlib 2.2+), whose task takes the
+ * Run on both Detekt lines: FKC derives Detekt 2 here (stdlib 2.2+), whose task takes the
  * compiler's classpath by convention; Detekt 1 stays reachable by applying it, and its task names
  * put the target first.
  */
@@ -165,7 +165,7 @@ private fun runAgp9KmpSiblingDetektCase(
  * A per-platform CI job (`KMP_TARGETS=JVM`) on a consumer that applies AGP 9's KMP plugin
  * itself, so the `android` target exists but is filtered out. The root report merges must still
  * build their task graph: Detekt's failed on the disabled Android task's empty report, and Lint
- * is off here. The target, created outside fluxo's containers, must be disabled in every build
+ * is off here. The target, created outside FKC's containers, must be disabled in every build
  * (it once was only in verbose ones). Real sources make an enabled compile report SUCCESS.
  */
 private fun runAgp9KmpAndroidFilteredOutCase(row: Map<String, String>, tempDir: Path) {

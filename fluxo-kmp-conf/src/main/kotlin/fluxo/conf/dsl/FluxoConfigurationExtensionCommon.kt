@@ -20,7 +20,7 @@ public interface FluxoConfigurationExtensionCommon {
 
 
     /**
-     * Whether fluxo adds dependencies to the module: annotations, Kotlin test libraries, and the
+     * Whether FKC adds dependencies to the module: annotations, Kotlin test libraries, and the
      * libraries and BOMs your version catalog names.
      * Set on the root project, it also applies your catalog's Kotlin/JS tool versions:
      * `js-mocha`, `js-karma`, `js-webpack`, `js-webpackCli` and `js-webpackDevServer` where
@@ -50,7 +50,7 @@ public interface FluxoConfigurationExtensionCommon {
     /**
      * Flag to enable Android's `BuildConfig` generation (AGP's `buildFeatures.buildConfig`) for
      * this module. Android modules only: a Kotlin/JVM or KMP module gets a build config by
-     * applying a generator plugin and declaring a [buildConfigField], since fluxo never applies or
+     * applying a generator plugin and declaring a [buildConfigField], since FKC never applies or
      * versions a generator for the module.
      *
      * Set default with `android.defaults.buildfeatures.buildconfig` property, false if not set.
@@ -67,7 +67,7 @@ public interface FluxoConfigurationExtensionCommon {
      * (lazily, for every variant); Kotlin/JVM and KMP modules get it from the generator plugin
      * the module applies, `com.github.gmazzo.buildconfig` or `com.codingfeline.buildkonfig`
      * (BuildKonfig resolves values at configuration and gets the namespace as its default
-     * `packageName`; fluxo warns when no generator is applied). With BuildKonfig, declare fields
+     * `packageName`; FKC warns when no generator is applied). With BuildKonfig, declare fields
      * in the `fkcSetup*` config block: it merges them in its own `afterEvaluate`, which runs
      * before any later block could add more, so a later declaration gets a warning instead.
      * Values differing per Android build type or flavour stay in AGP's own DSL.
@@ -218,7 +218,7 @@ public interface FluxoConfigurationExtensionCommon {
     /**
      * Android Lint issue ids (e.g. `MissingPermission`) whose findings must be fixed, never
      * accepted into the module's `lint-baseline.xml`, on top of the runtime-failure and
-     * translation ids fluxo never baselines (see [verifyLintBaseline]). `updateLintBaseline`
+     * translation ids FKC never baselines (see [verifyLintBaseline]). `updateLintBaseline`
      * drops them from the regenerated baseline, and `check` (root `mergeLintSarif`) fails, listing
      * them, when a committed baseline still holds one. Add an id once its findings are fixed, so
      * the debt can only shrink.
@@ -251,9 +251,9 @@ public interface FluxoConfigurationExtensionCommon {
     /**
      * Flag to set up Detekt: plugin, config discovery, rule packs, baselines and the root
      * `mergeDetektSarif` verdict. Android Lint and the rest of verification don't depend on it.
-     * To add to fluxo's setup (custom rule jars via `detektPlugins`, extra config layers, own
+     * To add to FKC's setup (custom rule jars via `detektPlugins`, extra config layers, own
      * gates), keep it on and configure Detekt's tasks as usual; turn it off only when the module
-     * must not run Detekt through fluxo at all.
+     * must not run Detekt through FKC at all.
      *
      * Inherited from the parent project if not set.
      * Default value: `true`.
@@ -295,7 +295,7 @@ public interface FluxoConfigurationExtensionCommon {
      * }
      * ```
      *
-     * No fluxo-side wrapper API is provided — Doctor's own DSL is
+     * No FKC-side wrapper API is provided — Doctor's own DSL is
      * type-safe, IDE-completable, and stable; wrapping it would just
      * mirror its surface.
      *

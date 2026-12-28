@@ -18,7 +18,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 /**
  * KotlinX tools whose compiler plugin Kotlin itself publishes with every version. Kotlin's own is
  * preferred: it always fits the compiler. A module that applies the older separate plugin keeps
- * it, so upgrading fluxo changes no build that works.
+ * it, so upgrading FKC changes no build that works.
  */
 internal fun KotlinProjectExtension.setupKotlinXPlugins(conf: FluxoConfigurationExtensionImpl) {
     val project = conf.project
@@ -92,7 +92,7 @@ private fun KotlinMultiplatformExtension.addAtomicfuLibrary(library: String) {
 }
 
 /**
- * The consumer's catalog decides, as a library or a version; fluxo's own is the default. Kotlin 2.1
+ * The consumer's catalog decides, as a library or a version; FKC's own is the default. Kotlin 2.1
  * gets an older one: it finds nothing in the klibs of newer versions, which need Kotlin 2.2.
  */
 private fun FluxoConfigurationExtensionImpl.atomicfuVersion(): String {
@@ -101,7 +101,9 @@ private fun FluxoConfigurationExtensionImpl.atomicfuVersion(): String {
     return libs.l(names, allowFallback = false)?.version
         ?: libs.v(names, allowFallback = false)
         ?: ATOMICFU_FOR_KOTLIN_2_1.takeIf { KOTLIN_PLUGIN_VERSION < KOTLIN_2_2 }
-        ?: checkNotNull(libs.l(names)?.version) { "No atomicfu version in fluxo's own catalog" }
+        ?: checkNotNull(libs.l(names)?.version) {
+            "No atomicfu version in FluxoKMPConf's own catalog"
+        }
 }
 
 /** Applies a compiler plugin of Kotlin, at the version of the build's Kotlin: they must match. */

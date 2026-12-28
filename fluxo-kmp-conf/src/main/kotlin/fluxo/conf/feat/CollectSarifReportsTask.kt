@@ -83,7 +83,7 @@ internal fun Project.registerSarifCollector(
     if (ctx.testsDisabled) return null
     val dir = layout.buildDirectory.dir("fluxo/sarif/$name")
     val task = tasks.register(name, CollectSarifReportsTask::class.java) {
-        description = "Hands this module's reports to the root's merged one (Fluxo task)."
+        description = "Hands this module's reports to the root's merged one (FluxoKMPConf task)."
         output.set(dir)
     }
     sources.collected[absoluteProjectPath(name)] = dir

@@ -10,7 +10,7 @@ import kotlin.io.path.writeText
  * the build classpath, `useDokka` must document the module's code; undeclared, under the
  * configuration cache, the publication falls back to plain Javadoc and names the line to add.
  * With `githubProject`, each page links its source at the release tag; a `sourceLink` the
- * consumer adds after `fkcSetup*()` replaces fluxo's, which covers the whole repository and,
+ * consumer adds after `fkcSetup*()` replaces FKC's, which covers the whole repository and,
  * since Dokka takes the first matching link, would otherwise shadow it.
  */
 internal fun runDokkaCase(row: Map<String, String>, tempDir: Path) {
@@ -64,7 +64,7 @@ internal fun runDokkaCase(row: Map<String, String>, tempDir: Path) {
     }
 }
 
-/** Added after `fkcSetupKotlin`, when fluxo's link already exists. */
+/** Added after `fkcSetupKotlin`, when FKC's link already exists. */
 private const val OWN_SOURCE_LINK = """
 pluginManager.withPlugin("org.jetbrains.dokka") {
     extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> {

@@ -135,7 +135,7 @@ internal fun setupPublication(
         run { throw GradleException(project.hiddenVanniktechMessage()) }
     } else {
         run { ctx.setupGradleProjectPublication(project, config, conf) }
-        // Applied after this setup, it creates the publication fluxo has already created.
+        // Applied after this setup, it creates the publication FKC has already created.
         project.pluginManager.withPlugin(VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID) {
             project.logger.w(project.hiddenVanniktechMessage())
         }
@@ -198,8 +198,8 @@ private fun FluxoKmpConfContext.setupGradleProjectPublication(
     // E.g., official Gradle Plugin publishing is just a broken mess.
     //  https://github.com/adamko-dev/dokkatoo/issues/61#issuecomment-1701156702
     //  https://github.com/adamko-dev/dokkatoo/blob/b1ca20c/buildSrc/src/main/kotlin/buildsrc/conventions/maven-publishing.gradle.kts
-    // fluxo can't apply Vanniktech itself (its typed API must come from the consumer's build
-    // classpath), so without it the module gets fluxo's own maven-publish setup: a module that
+    // FKC can't apply Vanniktech itself (its typed API must come from the consumer's build
+    // classpath), so without it the module gets FKC's own maven-publish setup: a module that
     // publishes still gets its version, group, POM and plugin-marker metadata, and only
     // Vanniktech's extras (e.g. the Maven Central tasks) are missing.
     val hasVanniktech = p.appliesVanniktechPublish()
@@ -382,10 +382,10 @@ private fun FluxoKmpConfContext.setupPublicationKotlinJvm(
     val sourcePaths = p.kotlinExtension.sourceSets[MAIN_SOURCE_SET_NAME].kotlin
     val sourceJarTask = p.registerSourceJarTask(sourcePaths)
 
-    // The Kotlin/JVM plugin creates no publication (KGP does for KMP, fluxo below for Android),
+    // The Kotlin/JVM plugin creates no publication (KGP does for KMP, FKC below for Android),
     // so without one `enablePublication` published nothing while `publishToMavenLocal` passed.
     // In `afterEvaluate` so a publication the consumer creates anywhere in the script wins
-    // instead of publishing the same coordinates twice; drop it if fluxo setup moves there.
+    // instead of publishing the same coordinates twice; drop it if FKC setup moves there.
     p.afterEvaluate {
         if (publishing.publications.withType<MavenPublication>().isEmpty()) {
             publishing.publications.create<MavenPublication>(JVM_PUBLICATION_NAME) {

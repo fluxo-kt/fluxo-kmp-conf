@@ -13,7 +13,7 @@ import org.gradle.api.artifacts.verification.DependencyVerificationMode
  * local bump does not stop on every new checksum, and rely on CI to verify strictly. The mode is
  * fixed before any script runs, so only a `-D` on the command line or in GRADLE_OPTS can raise
  * it; a CI job that forgot it silently accepts unpinned artifacts, which is exactly what the
- * metadata exists to stop. Failing at configuration is deliberate (unlike fluxo's end-of-build
+ * metadata exists to stop. Failing at configuration is deliberate (unlike FKC's end-of-build
  * verdicts): the unverified artifacts are already downloaded and on the classpath, and nothing
  * the build does afterwards can make them trusted.
  *

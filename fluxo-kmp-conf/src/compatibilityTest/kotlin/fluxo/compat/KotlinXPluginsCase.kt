@@ -9,7 +9,7 @@ import kotlin.io.path.writeText
  * `setupKotlinXAtomicfu` and `setupKotlinXSerialization` use the compiler plugins Kotlin ships.
  * Both do nothing visible when they fail: atomicfu then leaves its boxed classes in the jar, so
  * the compiled class is read, and a missing serializer fails the test. JS checks the runtime
- * library fluxo adds, which only linking and running needs.
+ * library FKC adds, which only linking and running needs.
  *
  * A plain JVM module gets the library through other code than a multiplatform one, and must not
  * pass it on to its consumers: the compiler has replaced every use of it.
@@ -22,7 +22,7 @@ internal fun runKotlinXPluginsCase(row: Map<String, String>, tempDir: Path) {
 
 /**
  * The root script sets up each module before the module's own `plugins {}` block runs. That block
- * must still work for every plugin whose job fluxo does: `own` declares the ones of Kotlin,
+ * must still work for every plugin whose job FKC does: `own` declares the ones of Kotlin,
  * `separate` and `bcv` the older ones, which must then do the job alone. `apiDump` and `apiCheck`
  * run together, on Kotlin's own API checks (`own`) and on BCV.
  */

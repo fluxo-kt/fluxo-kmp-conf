@@ -4,7 +4,7 @@ import java.io.File
 
 /*
  * Browser tests of JS and Wasm-JS targets run in Karma, by default in headless Chrome, which a
- * machine may not have. fluxo skips such a test task where Karma would find no Chrome, so `check`
+ * machine may not have. FKC skips such a test task where Karma would find no Chrome, so `check`
  * still passes there and the tests run wherever Chrome is installed (developer machines, most CI
  * images). Kept free of KGP references so it loads without the Kotlin plugin.
  */

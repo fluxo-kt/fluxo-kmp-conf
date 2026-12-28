@@ -1,7 +1,7 @@
 import java.util.Calendar
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
-// The `pinned` bundle holds security minimums, but fluxo applies it only after Gradle has loaded
+// The `pinned` bundle holds security minimums, but FKC applies it only after Gradle has loaded
 // this build's classpath. Constraints here apply while it resolves; they only raise versions.
 buildscript {
     dependencies {

@@ -56,7 +56,7 @@ internal fun clampKotlinLangVersionForDetekt(
     val max = DETEKT_MAX_SUPPORTED_KOTLIN_VERSION
     if (firstInBuild("detekt-kotlin-clamp")) {
         logger.warn(
-            "[fluxo-kmp-conf] Detekt's max-supported Kotlin language version " +
+            "[FluxoKMPConf] Detekt's max-supported Kotlin language version " +
                 "($max) is older than the requested $requested. Detekt will " +
                 "analyse with --language-version=$max. Bump Detekt to a release " +
                 "that supports Kotlin $requested or update " +
@@ -88,7 +88,7 @@ internal fun clampJvmTargetForDetekt(
     val max = DETEKT_MAX_SUPPORTED_JVM_TARGET.toString()
     if (firstInBuild("detekt-jvm-target-clamp")) {
         logger.warn(
-            "[fluxo-kmp-conf] Detekt's max-supported JVM target " +
+            "[FluxoKMPConf] Detekt's max-supported JVM target " +
                 "($max) is older than the requested $requested. Detekt will " +
                 "analyse with --jvm-target=$max. Bump Detekt to a release " +
                 "that supports JVM target $requested or update " +

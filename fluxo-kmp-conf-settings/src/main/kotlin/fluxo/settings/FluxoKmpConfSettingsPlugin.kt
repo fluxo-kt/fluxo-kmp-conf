@@ -10,7 +10,7 @@ import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 
 /**
- * The settings part of fluxo-kmp-conf: puts the plugins fluxo applies by id (KSP, fluxo-bcv-js,
+ * The settings part of FKC: puts the plugins FKC applies by id (KSP, fluxo-bcv-js,
  * plugin-publish, dependency analysis) on each project's own build classpath before it is evaluated
  * ([addFluxoTools]); applies the catalog's `pinned` bundles to the root build classpath, which
  * loads before the main plugin can act ([pinRootClasspathFromCatalogs]), and warns where they

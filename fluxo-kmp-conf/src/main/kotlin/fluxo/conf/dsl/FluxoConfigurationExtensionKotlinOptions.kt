@@ -12,7 +12,7 @@ public interface FluxoConfigurationExtensionKotlinOptions : FluxoConfigurationEx
      * The Kotlin language version.
      * Provide source compatibility with the specified version of Kotlin.
      *
-     * Possible values: any version the module's Kotlin accepts here, from 2.1 (fluxo's minimum)
+     * Possible values: any version the module's Kotlin accepts here, from 2.1 (FKC's minimum)
      * up; that Kotlin marks the newest ones experimental and the oldest deprecated.
      * Set 'latest' or 'last' for the latest possible value.
      * Set 'current' for the current Kotlin plugin base value.
@@ -37,7 +37,7 @@ public interface FluxoConfigurationExtensionKotlinOptions : FluxoConfigurationEx
      * The Kotlin api version.
      * Allow using declarations only from the specified version of the bundled libraries.
      *
-     * Possible values: any version the module's Kotlin accepts here, from 2.1 (fluxo's minimum)
+     * Possible values: any version the module's Kotlin accepts here, from 2.1 (FKC's minimum)
      * up; that Kotlin marks the newest ones experimental and the oldest deprecated.
      * Set 'latest' or 'last' for the latest possible value.
      * Set 'current' for the current Kotlin plugin base value.
@@ -62,7 +62,7 @@ public interface FluxoConfigurationExtensionKotlinOptions : FluxoConfigurationEx
      * Override the Kotlin language/api version for tests.
      * Provide source compatibility with the specified version of Kotlin.
      *
-     * Possible values: any version the module's Kotlin accepts here, from 2.1 (fluxo's minimum)
+     * Possible values: any version the module's Kotlin accepts here, from 2.1 (FKC's minimum)
      * up; that Kotlin marks the newest ones experimental and the oldest deprecated.
      * Set 'latest' or 'last' for the latest possible value.
      * Set 'current' for the current Kotlin plugin base value.
@@ -247,7 +247,7 @@ public interface FluxoConfigurationExtensionKotlinOptions : FluxoConfigurationEx
      * A marker's short name works as well as its full one (`ExperimentalUuidApi` or
      * `kotlin.uuid.ExperimentalUuidApi`) for the Kotlin stdlib, kotlinx coroutines, serialization
      * and datetime, and Compose markers. An unknown short name fails the build, naming the closest
-     * known one; use the full name for a marker fluxo does not know. A marker that exists only on
+     * known one; use the full name for a marker FKC does not know. A marker that exists only on
      * some platforms (`ExperimentalPathApi` on the JVM, `ExperimentalForeignApi` on Native) is
      * passed only to those platforms' compilations, where it resolves.
      *

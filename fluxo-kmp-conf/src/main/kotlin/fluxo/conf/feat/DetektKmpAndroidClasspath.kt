@@ -1,4 +1,4 @@
-// Runs only once `com.android.kotlin.multiplatform.library` is applied: fluxo's AGP 9 route
+// Runs only once `com.android.kotlin.multiplatform.library` is applied: FKC's AGP 9 route
 // (AGP 8 KMP modules use the legacy Android plugins). The oldest supported AGP lacks this API.
 @file:VersionGated
 

@@ -6,7 +6,7 @@ import org.gradle.api.internal.project.ProjectStateInternal
 /**
  * Runs [action] when it is known which plugins the module applies itself. Use it for a choice that
  * depends on them, or for taking a name one of them registers (BCV and Vanniktech's publishing
- * fail on a task or publication fluxo has already created).
+ * fail on a task or publication FKC has already created).
  *
  * A root script (`subprojects { fkcSetup*() }`) sets a module up before the module's own
  * `plugins {}` block runs, so there [action] waits for the end of the module's script. Elsewhere it
@@ -24,10 +24,11 @@ internal fun Project.areOwnPluginsKnown(): Boolean {
 }
 
 /**
- * fluxo runs in the root's class loader, so it can't use a plugin only the module declares. Without
+ * FKC runs in the root's class loader, so it can't use a plugin only the module declares. Without
  * this message the build shows just the name of a class of that plugin.
  */
 internal fun Project.hiddenPluginMessage(id: String, job: String, otherwise: String = "") =
-    "fluxo can't $job of '$path': only that module has $id on its build classpath, where fluxo " +
-        "can't see it. ${otherwise}To use it, also add `id(\"$id\") version \"<the same " +
-        "version>\" apply false` to the `plugins {}` block of the root build script."
+    "FluxoKMPConf can't $job of '$path': only that module has $id on its build " +
+        "classpath, where FluxoKMPConf can't see it. ${otherwise}To use it, also add " +
+        "`id(\"$id\") version \"<the same version>\" apply false` to the `plugins {}` block " +
+        "of the root build script."

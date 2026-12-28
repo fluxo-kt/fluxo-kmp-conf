@@ -9,7 +9,7 @@ import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertFalse
 
-/** [settingsPlugin] off: the setup with fluxo in the root build script only. */
+/** [settingsPlugin] off: the setup with FKC in the root build script only. */
 internal fun markerSettingsScript(rootProjectName: String, settingsPlugin: Boolean = true): String {
     val localMavenRepo = localMavenRepoPath()
     val plugins = when {
@@ -241,7 +241,7 @@ internal val FORBIDDEN_OUTPUT_SIGNATURES = listOf(
     "NoClassDefFoundError",
     "Could not initialize class",
     // AGP prints it per variant whenever a variant API value of a disabled feature is read, so
-    // fluxo touching `buildConfigFields` in a module with nothing to add spams every build.
+    // FKC touching `buildConfigFields` in a module with nothing to add spams every build.
     "has no effect as the feature",
     // AGP's obsolete API/DSL/configuration warnings ("API 'X' is obsolete…", "DSL element 'X' is
     // obsolete…", `DeprecationReporterImpl`) only print, so this check is what makes them fatal.
@@ -269,7 +269,7 @@ internal const val UNSUPPORTED_COMPILER_FLAG =
 
 /**
  * An `-opt-in` naming a marker the compiler can't find ("… is unresolved") or deprecates. Fixtures
- * pass opt-ins only through fluxo, so this means fluxo gave a compilation a marker it can't use: a
+ * pass opt-ins only through FKC, so this means FKC gave a compilation a marker it can't use: a
  * warning on every compile that warnings-as-errors never catches in test, metadata or JS ones.
  */
 internal const val OPT_IN_MARKER_DIAGNOSTIC = "Opt-in requirement marker"

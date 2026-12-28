@@ -50,7 +50,7 @@ internal fun Project.markAsMustRunAfterBuildConfigTasks(
 
 /**
  * By name: `tasks.withType<BuildConfigTask>()` fails with NoClassDefFoundError in a module, whose
- * plugin comes from another class loader than fluxo's.
+ * plugin comes from another class loader than FKC's.
  *
  * @see com.github.gmazzo.buildconfig.BuildConfigPlugin.configureSourceSet
  */

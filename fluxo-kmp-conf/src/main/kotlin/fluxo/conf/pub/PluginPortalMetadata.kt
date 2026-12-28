@@ -27,7 +27,7 @@ internal fun Project.setupPluginPortalMetadataCheck(conf: FluxoConfigurationExte
     }
     // Read after the build script, so later declarations count, but never through a provider the
     // task resolves: without the configuration cache that happens while the task runs, where
-    // fluxo's settings may no longer read the project (an error from Gradle 10).
+    // FKC's settings may no longer read the project (an error from Gradle 10).
     afterEvaluate {
         task.configure {
             if (conf.enablePublication != true) return@configure

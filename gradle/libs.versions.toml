@@ -69,7 +69,7 @@ jetbrains-compose = "1.13.0"
 #
 # String preview version keys: `androidPreviewSdk`, `androidMinSdkPreview`, or `minSdkPreview`.
 # Int version keys: `androidMinSdk`, `minSdk`.
-# Unset: fluxo-kmp-conf defaults minSdk to 23 (current AndroidX requires it).
+# Unset: FKC defaults minSdk to 23 (current AndroidX requires it).
 #androidMinSdk = "23"
 
 # androidTargetSdk >= 33 have been required for Google Play new apps & app updates since August 31, 2023
@@ -79,11 +79,11 @@ jetbrains-compose = "1.13.0"
 #
 # Int version keys: `androidTargetSdk`, `targetSdk`.
 # String preview version keys: `androidPreviewSdk`, `androidTargetSdkPreview`, or `targetSdkPreview`.
-# Unset: fluxo-kmp-conf defaults targetSdk to the compileSdk.
+# Unset: FKC defaults targetSdk to the compileSdk.
 #androidTargetSdk = "36"
 
 # androidCompileSdk >= 28 is required for Firebase
-# Unset: fluxo-kmp-conf defaults compileSdk to the newest the consumer's AGP supports.
+# Unset: FKC defaults compileSdk to the newest the consumer's AGP supports.
 #
 # String preview version keys: `androidPreviewSdk`, `androidCompileSdkPreview`, or `compileSdkPreview`.
 # Int version keys: `androidCompileSdk`, `compileSdk`.

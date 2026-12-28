@@ -272,7 +272,7 @@ internal fun CommonExtension.setupAndroidCommon(conf: FluxoConfigurationExtensio
             project.addAndLog(project.dependencies, "coreLibraryDesugaring", it)
         }
         // AGP's own failure ("coreLibraryDesugaring configuration contains no dependencies")
-        // names neither fluxo's switch nor the catalog key. Checked when the configuration
+        // names neither FKC's switch nor the catalog key. Checked when the configuration
         // resolves, so a dependency the module adds itself keeps it quiet.
         if (!fromCatalog) {
             val logger = project.logger
@@ -352,7 +352,7 @@ internal fun Project.addRoomKspArgs(schemasDir: String) {
 }
 
 /**
- * AGP's generated locale config fails the build in two app setups, so fluxo leaves those apps'
+ * AGP's generated locale config fails the build in two app setups, so FKC leaves those apps'
  * locale setup alone: with no `res/resources.properties` (it names the default locale; "No
  * resources.properties file found"), and when the manifest declares its own
  * `android:localeConfig` ("user locale config is present in manifest"). Read through
@@ -380,7 +380,7 @@ private fun FluxoConfigurationExtensionImpl.canGenerateLocaleConfig(): Boolean {
     return generate
 }
 
-/** The namespace fluxo filled in, on both AGP lines. */
+/** The namespace FKC filled in, on both AGP lines. */
 internal fun FluxoConfigurationExtensionImpl.logNamespaceDecision(ns: String) = ctx.logDecision(
     project,
     setting = "Android namespace",

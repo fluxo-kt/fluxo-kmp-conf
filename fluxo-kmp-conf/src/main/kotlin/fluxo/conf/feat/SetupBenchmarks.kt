@@ -38,7 +38,7 @@ internal fun Project.setupBenchmarks(ctx: FluxoKmpConfContext) {
 
 private fun Project.setupKotlinxBenchmark(ctx: FluxoKmpConfContext) {
     val kotlin = extensions.getByType(KotlinProjectExtension::class.java)
-    // Reflection: the plugin lives in this module's class loader, which fluxo's classes can't
+    // Reflection: the plugin lives in this module's class loader, which FKC's classes can't
     // see, and `getTargets` is its public, stable DSL getter.
     val extension = extensions.getByName(KOTLINX_BENCHMARK_EXTENSION)
     val targets = extension.javaClass.getMethod("getTargets")

@@ -39,7 +39,7 @@ import org.gradle.api.tasks.TaskAction
  * baseline entry) never reaches it.
  *
  * Every module's report uses the root project as `%SRCROOT%` (Lint measured on AGP 9.4.1;
- * fluxo sets Detekt's `basePath` to the root), with root-relative paths, so results move
+ * FKC sets Detekt's `basePath` to the root), with root-relative paths, so results move
  * between runs unchanged.
  */
 @CacheableTask
@@ -169,7 +169,7 @@ internal fun mergeSarif(reports: List<Json>): Json {
  * The Lint findings that fail `check`. Informational issues (SARIF `note`/`none`) are reports.
  * Upstream-version issues ([LINT_UPSTREAM_VERSION_IDS]) never fail it, whatever severity reaches
  * the report: they turn red the day a dependency releases, with no change in the code, so a gate
- * counting them fails builds nobody broke. A Lint run that misses fluxo's informational setting
+ * counting them fails builds nobody broke. A Lint run that misses FKC's informational setting
  * (a consumer `lint.xml`, a Lint path that reads none) still only reports them.
  */
 internal fun strictLintFindings(reports: List<Json>, skip: String?): List<String> =

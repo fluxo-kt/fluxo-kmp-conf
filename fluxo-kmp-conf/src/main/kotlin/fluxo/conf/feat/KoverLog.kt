@@ -19,7 +19,7 @@ import org.w3c.dom.Element
  * logs and baseline scripts show them; moving to the settings plugin would otherwise silently
  * drop that line, and scripts calling `koverLog` would fail on a missing task.
  *
- * fluxo has no Kover dependency: the task reads the XML Kover writes (JaCoCo format) from
+ * FKC has no Kover dependency: the task reads the XML Kover writes (JaCoCo format) from
  * `koverXmlReport`'s declared output. A build that registers its own `koverLog` keeps it.
  */
 // afterEvaluate: a koverLog the consumer registers later in the root script must win, and only

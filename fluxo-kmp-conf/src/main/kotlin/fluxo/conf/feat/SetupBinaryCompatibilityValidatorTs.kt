@@ -21,9 +21,9 @@ internal fun Project.setupBinaryCompatibilityValidatorTs(
     if (config?.tsApiChecks == false || !hasWebTarget) {
         return
     }
-    logger.l("Setup Fluxo TS-based BinaryCompatibilityValidator for JS")
+    logger.l("Setup FluxoKMPConf TS-based BinaryCompatibilityValidator for JS")
     // Its classes reference the Kotlin plugin's JS DSL, so it must come from the module's build
-    // classpath (the settings plugin puts it there), never from a class loader of fluxo's or
+    // classpath (the settings plugin puts it there), never from a class loader of FKC's or
     // Gradle's own: neither can see the Kotlin plugin.
     ctx.loadAndApplyPluginIfNotApplied(
         id = FLUXO_BCV_JS_PLUGIN_ID,

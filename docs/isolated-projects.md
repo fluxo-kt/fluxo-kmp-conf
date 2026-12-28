@@ -1,6 +1,6 @@
-# Isolated Projects in fluxo-kmp-conf
+# Isolated Projects in FluxoKMPConf
 
-fluxo works with Gradle's Isolated Projects when the build applies fluxo's settings plugin. Nothing else changes for a consumer: one code path serves builds with and without the feature, so never branch behaviour on whether it is on (a clearer error message is the one exception). The compat case `isolated-projects` guards this; run it after any change to how projects are set up.
+FluxoKMPConf works with Gradle's Isolated Projects when the build applies FluxoKMPConf's settings plugin. Nothing else changes for a consumer: one code path serves builds with and without the feature, so never branch behaviour on whether it is on (a clearer error message is the one exception). The compat case `isolated-projects` guards this; run it after any change to how projects are set up.
 
 ## The rule every change follows
 
@@ -22,11 +22,11 @@ Keep live `Project` and task objects out of `FluxoBuild`. The finished `fluxoCon
 - **The settings plugin applies the main plugin to each module**, in `gradle.lifecycle.beforeProject`. Only settings can reach every project without one project touching another. Without the settings line the root still applies the plugin through `subprojects`, which Isolated Projects refuse.
 - **Reports are recorded, not resolved through configurations.** Outgoing variants would add a configuration and a dependency per module and report kind for files that never leave the build.
 
-## Limits, none of them fluxo's code
+## Limits, none of them FluxoKMPConf's code
 
 | Case | What happens | What to do |
 |---|---|---|
-| no fluxo settings line, several modules | fluxo fails and names the line to add | add it |
+| no FluxoKMPConf settings line, several modules | FluxoKMPConf fails and names the line to add | add it |
 | a flag set only in a parent module's `gradle.properties` | its children no longer see it | set it in the root `gradle.properties` |
 | Kotlin/JS or Wasm in a build with several modules | fails on Kotlin 2.5.0 | Kotlin 2.5.20-Beta1 or newer, the `org.jetbrains.kotlin.ecosystem` settings plugin and `kotlin.npmIsolatedProjectsSupport=Preview` ([KT-80311](https://youtrack.jetbrains.com/issue/KT-80311)) |
 | Gradle Doctor (`enableGradleDoctor`, off by default) | the plugin reaches into other projects | leave it off |

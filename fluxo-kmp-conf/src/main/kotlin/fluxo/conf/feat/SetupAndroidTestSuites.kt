@@ -17,11 +17,11 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
  * (`TestSuiteTestTask`, AGP 9.6.0-alpha07) and the same name pattern, so type and name alone
  * would make `check` demand a device. They are told apart by the task's own
  * `includeConnectedDevices`/`managedDevices` inputs, read reflectively at graph time: that class
- * is internal AGP, absent before 9.6, and fluxo compiles against an older AGP. Device suites stay
+ * is internal AGP, absent before 9.6, and FKC compiles against an older AGP. Device suites stay
  * out, as `androidTest` does. Suites of variants in `noVerificationBuildTypes`/
  * `noVerificationFlavors` stay out too, like their unit tests.
  *
- * Everything else fluxo gives `Test` tasks already applies (hang timeout, `failFast` off, the
+ * Everything else FKC gives `Test` tasks already applies (hang timeout, `failFast` off, the
  * merged report); the per-case time limit doesn't, as a suite is author-declared: the place for
  * slow cases.
  */

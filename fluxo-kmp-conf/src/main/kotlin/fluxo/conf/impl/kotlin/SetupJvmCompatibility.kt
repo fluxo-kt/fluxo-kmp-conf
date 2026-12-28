@@ -215,7 +215,7 @@ internal fun String.asJavaVersion(): JavaVersion = JavaVersion.toVersion(this)
  * Every `JavaCompile` of the module reads sources as UTF-8, whatever the host's default charset,
  * and reports javac's full lint set (`-Xlint:all`, which includes deprecation details). Both only
  * warn, never fail a build. A consumer's own encoding wins; a consumer `-Xlint` argument
- * replaces fluxo's (`-Xlint:none` turns the lint report off).
+ * replaces FKC's (`-Xlint:none` turns the lint report off).
  */
 internal fun Project.setupJavacDefaults() {
     tasks.withType(JavaCompile::class.java).configureEach {

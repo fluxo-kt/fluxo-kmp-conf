@@ -72,8 +72,7 @@ internal abstract class AppleTestTools : BuildService<BuildServiceParameters.Non
         .listFiles { app -> app.name.startsWith("Xcode") && app.resolve(DEVELOPER_DIR).isDirectory }
         ?.maxByOrNull { it.lastModified() }
 
-    private fun warnSkipped(message: String) =
-        Logging.getLogger("fluxo-kmp-conf").warn("w: $message")
+    private fun warnSkipped(message: String) = Logging.getLogger("FluxoKMPConf").warn("w: $message")
 
     companion object {
         fun of(project: Project): Provider<AppleTestTools> =

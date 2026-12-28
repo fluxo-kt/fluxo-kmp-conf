@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.plugin.KotlinHierarchyTemplate
 import org.jetbrains.kotlin.gradle.targets.web.yarn.BaseYarnRootExtension
 
-// The `pinned` bundle holds security minimums, but fluxo applies it only after Gradle has loaded
+// The `pinned` bundle holds security minimums, but FKC applies it only after Gradle has loaded
 // this build's classpath. Constraints here apply while it resolves; they only raise versions.
 buildscript {
     dependencies {
@@ -41,7 +41,7 @@ fkcSetupMultiplatform(
         enablePublication = true
         // A root project's Gradle group is empty, and Maven publications need one.
         group = "io.github.fluxo-kt.checks"
-        // Verifies Fluxo's auto-config of `kotlin.android { }` from FluxoConfigurationExtension.
+        // Verifies FKC's auto-config of `kotlin.android { }` from FluxoConfigurationExtension.
         androidNamespace = "io.github.fluxo_kt.fluxo_kmp_conf.checks.kmp"
         androidCompileSdk = 34
         androidMinSdk = 24
@@ -55,7 +55,7 @@ fkcSetupMultiplatform(
             jvm()
             // The `android { }` block (provided by `com.android.kotlin.multiplatform.library`)
             // creates the android KMP target. No explicit `androidTarget()` — AGP 9 hard-rejects it.
-            // namespace/compileSdk/minSdk are auto-applied by Fluxo from `androidNamespace` etc.
+            // namespace/compileSdk/minSdk are auto-applied by FKC from `androidNamespace` etc.
             @Suppress("UnstableApiUsage")
             android {}
 

@@ -247,7 +247,7 @@ internal fun KotlinCommonCompilerOptions.setupKotlinOptions(
 }
 
 /**
- * Adds fluxo's [args] to a compile task lazily, without any whose key (the part before `=`) the
+ * Adds FKC's [args] to a compile task lazily, without any whose key (the part before `=`) the
  * consumer passes for the whole module or target ([inherited]): their value wins, and no flag
  * reaches the compiler twice with different values. That is an error for some flags
  * (`-Xjsr305`: "Conflict duplicating") and a "passed multiple times" warning for most, which

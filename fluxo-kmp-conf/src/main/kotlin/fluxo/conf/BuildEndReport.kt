@@ -158,4 +158,4 @@ private class FailureText : Transformer<String, BuildWorkResult> {
         }.orElse("")
 }
 
-internal const val EXPLAIN_HEADER = "fluxo-kmp-conf derived settings (FLUXO_EXPLAIN):"
+internal const val EXPLAIN_HEADER = "FluxoKMPConf derived settings (FLUXO_EXPLAIN):"

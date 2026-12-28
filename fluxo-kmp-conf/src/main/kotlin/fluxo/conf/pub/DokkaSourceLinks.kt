@@ -20,8 +20,8 @@ import org.gradle.api.provider.Property
  * covers the whole repository, so it would shadow any link added after it. It is therefore added
  * only to a source set without links, and removed as soon as the consumer adds one.
  *
- * Reflective: Dokka is often applied from the module's build classpath (fluxo loads it there,
- * see `loadAndApplyDokkaIfNotApplied`), whose classes fluxo's class loader can't see. Only
+ * Reflective: Dokka is often applied from the module's build classpath (FKC loads it there,
+ * see `loadAndApplyDokkaIfNotApplied`), whose classes FKC's class loader can't see. Only
  * Dokka 2 (DGPv2) has this model; any other shape leaves the source sets untouched.
  */
 internal fun Project.setupDokkaSourceLinks(githubProject: String?, scmTag: String?) {

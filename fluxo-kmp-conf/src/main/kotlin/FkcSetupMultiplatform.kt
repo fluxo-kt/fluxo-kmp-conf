@@ -29,7 +29,7 @@ public typealias MultiplatformConfigurator = KotlinMultiplatformExtension.() -> 
  * @receiver The [Project] to configure.
  *
  * @param config Configuration block for the [FluxoConfigurationExtension]. The last
- *  parameter in every `fkcSetup*` function, so a trailing lambda configures fluxo.
+ *  parameter in every `fkcSetup*` function, so a trailing lambda configures FKC.
  *
  * @param namespace The Android namespace to use for the project.
  * @param enableBuildConfig Whether to enable the BuildConfig generation.
@@ -87,7 +87,7 @@ public fun Project.fkcSetupMultiplatform(
  * Adds a second debug test binary and run (`<target>BackgroundTest`) to every Kotlin/Native target
  * with tests, compiled with `-trw` so the tests run on a worker thread: it catches code that only
  * works on the main thread or on thread-local state, at about double the native link and test time.
- * Safe to call more than once. fluxo calls it for modules with `backgroundNativeTests = true`.
+ * Safe to call more than once. FKC calls it for modules with `backgroundNativeTests = true`.
  *
  * @see <a href="https://kotlinlang.org/docs/compiler-reference.html#generate-worker-test-runner-trw">-trw</a>
  */

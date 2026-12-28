@@ -15,7 +15,7 @@ import org.gradle.api.Project
 import org.gradle.api.logging.Logger
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 
-/** The Kotlin standard library version set through fluxo, or `null` to keep the Kotlin plugin's. */
+/** The Kotlin standard library version set through FKC, or `null` to keep the Kotlin plugin's. */
 internal fun FluxoConfigurationExtensionImpl.chosenCoreLibraries(): String? = kotlinCoreLibraries
     ?.takeIf { it.isNotBlank() && it != "0" && it != ctx.kotlinPluginVersion.toString() }
 
@@ -209,7 +209,7 @@ private fun Logger.logKotlinProjectCompatibility(kc: KotlinConfig, pluginVersion
                 "Note that it's rarely beneficial because of inefficient resource usage, " +
                 "compiler bugs, reduced performance and outdated javadoc, " +
                 "without significant advantages for the most JVM projects. \n" +
-                "Atm, in Fluxo Conf it also disables granular JVM target configuration " +
+                "Atm, in FluxoKMPConf it also disables granular JVM target configuration " +
                 "for different project targets, sources, compilations and tasks! \n" +
                 "See https://jakewharton.com/gradle-toolchains-are-rarely-a-good-idea/",
         )

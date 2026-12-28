@@ -80,9 +80,9 @@ internal fun runKgpAbiCase(row: Map<String, String>, tempDir: Path, kgp: String,
 }
 
 /**
- * BCV in the root sets every module up itself, so fluxo must not apply it to them again: BCV then
+ * BCV in the root sets every module up itself, so FKC must not apply it to them again: BCV then
  * fails with "Cannot add a configuration with name 'bcv-rt-jvm-cp'". It reads only the root's
- * `apiValidation {}`, so fluxo says when a module's own settings do nothing. TypeScript checks run
+ * `apiValidation {}`, so FKC says when a module's own settings do nothing. TypeScript checks run
  * there too, from fluxo-bcv-js 1.4.0.
  */
 internal fun runRootBcvCase(row: Map<String, String>, tempDir: Path) {

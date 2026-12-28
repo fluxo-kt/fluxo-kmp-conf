@@ -51,7 +51,7 @@ internal interface FluxoConfigurationExtensionPublicationImpl :
     override var version: String
         // A subproject's own `version = …` beats the parent's, and a parent without any version
         // passes none: Gradle's placeholder `unspecified` used to win over the module's own value,
-        // and fluxo then wrote it back to the module's `project.version`. Gradle never inherits
+        // and FKC then wrote it back to the module's `project.version`. Gradle never inherits
         // `version`, so a set one is the module's own. The root keeps the catalog first.
         get() = jitpackVersion ?: versionProp.orNull
             ?: parent?.let { parent ->

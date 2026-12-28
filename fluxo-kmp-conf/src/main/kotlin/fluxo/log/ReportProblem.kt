@@ -36,7 +36,7 @@ internal fun Project.reportProblem(problem: FluxoProblem, message: String, fix: 
 /** One entry per kind of warning: the problems report groups by it. */
 internal enum class FluxoProblem(val displayName: String) {
     PLUGIN_NOT_ON_BUILD_CLASSPATH("Plugin missing from the build classpath"),
-    TOOL_TOO_OLD("Tool version too old for fluxo-kmp-conf"),
+    TOOL_TOO_OLD("Tool version too old for FluxoKMPConf"),
     TOOL_UNSUPPORTED_ON_GRADLE("Tool can't run on this Gradle"),
     JDK_API_NOT_LIMITED("JDK API not limited to the JVM target"),
     KOTLIN_VERSIONS("Kotlin version settings adjusted"),
@@ -50,7 +50,7 @@ internal enum class FluxoProblem(val displayName: String) {
 }
 
 @Suppress("DEPRECATION") // See `reportProblem`.
-private val GROUP by lazy { ProblemGroup.create("fluxo-kmp-conf", "fluxo-kmp-conf") }
+private val GROUP by lazy { ProblemGroup.create("fluxo-kmp-conf", "FluxoKMPConf") }
 
 // `Problems` is only injectable.
 internal open class ProblemsHolder @Inject constructor(val problems: Problems)

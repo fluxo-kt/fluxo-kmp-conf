@@ -1,4 +1,4 @@
-# Fluxo-KMP-Conf
+# FluxoKMPConf (FKC)
 
 [![Gradle Plugin Portal][badge-plugin]][plugin]
 [![JitPack][badge-jitpack]][jitpack]
@@ -49,7 +49,7 @@ plugins {
 Apply the plugin in the root project. Configure modules separately with the setup
 functions below. Keep a Kotlin plugin before it in `plugins {}`; `apply false` is fine.
 
-The settings line puts the plugins fluxo applies for you (KSP, plugin-publish, dependency
+The settings line puts the plugins FluxoKMPConf applies for you (KSP, plugin-publish, dependency
 analysis) on the build classpath of each module without submodules, so they work with the
 configuration cache and need no `plugins {}` lines of their own; a version you declare yourself
 wins. A module with submodules (the root, or a parent like `:benchmarks`) gets none, since a
@@ -108,7 +108,7 @@ Start by calling the matching setup function in each module's `build.gradle.kts`
 
 See the corresponding KDocs for more details.
 
-`Fluxo-KMP-Conf` configures the project from applied plugins and enabled targets.
+FluxoKMPConf configures the project from applied plugins and enabled targets.
 Use these DSLs when defaults are not enough:
 - [`FluxoConfigurationExtension`](fluxo-kmp-conf/src/main/kotlin/fluxo/conf/dsl/FluxoConfigurationExtension.kt)
 - [`FluxoConfigurationExtensionCommon`](fluxo-kmp-conf/src/main/kotlin/fluxo/conf/dsl/FluxoConfigurationExtensionCommon.kt)
@@ -125,14 +125,14 @@ Defaults are strict (extra compiler checks, the JDK API limited to the JVM targe
 without extra configuration and relax only what blocks you.
 
 Your own settings beat these defaults:
-- What you set in `kotlin { compilerOptions }`, for the module or a target, wins wherever you write it, and a flag you pass there replaces fluxo's flag of the same name.
+- What you set in `kotlin { compilerOptions }`, for the module or a target, wins wherever you write it, and a flag you pass there replaces FluxoKMPConf's flag of the same name.
 - A few defaults differ per compilation (warnings as errors off for tests, JS and shared metadata; a separate test language version): set those on the compile task.
-- The JVM target is set with fluxo's `jvmTarget`, which keeps Kotlin and Java on the same target.
-- In `android {}`, the namespace, SDK levels and test runner you set win wherever you write them; other Android settings fluxo writes, set after `fkcSetup*()`.
-- Every compiler default fluxo adds can be switched off per module or with `DISABLE_KOTLIN_DEFAULTS` (see [`FluxoConfigurationExtensionKotlinOptions`](fluxo-kmp-conf/src/main/kotlin/fluxo/conf/dsl/FluxoConfigurationExtensionKotlinOptions.kt)).
+- The JVM target is set with FluxoKMPConf's `jvmTarget`, which keeps Kotlin and Java on the same target.
+- In `android {}`, the namespace, SDK levels and test runner you set win wherever you write them; other Android settings FluxoKMPConf writes, set after `fkcSetup*()`.
+- Every compiler default FluxoKMPConf adds can be switched off per module or with `DISABLE_KOTLIN_DEFAULTS` (see [`FluxoConfigurationExtensionKotlinOptions`](fluxo-kmp-conf/src/main/kotlin/fluxo/conf/dsl/FluxoConfigurationExtensionKotlinOptions.kt)).
 
 Kotlin now ships the compiler plugins and checks that some KotlinX tools used to bring themselves.
-fluxo uses the ones in Kotlin, and a module that still applies the older plugin keeps working
+FluxoKMPConf uses the ones in Kotlin, and a module that still applies the older plugin keeps working
 (BCV also has to be declared in the root build script, `apply false` is enough):
 
 | Tool | Turn on with | Kotlin's own replaces |
@@ -148,7 +148,7 @@ A few examples of configuration:
 
 #### Recognised version-catalog aliases
 
-fluxo uses these aliases if your `gradle/libs.versions.toml` defines them:
+FluxoKMPConf uses these aliases if your `gradle/libs.versions.toml` defines them:
 
 | Alias | Where to define | What it does |
 |---|---|---|
@@ -165,7 +165,7 @@ fluxo uses these aliases if your `gradle/libs.versions.toml` defines them:
 - [Kotlin/Native target support](https://kotlinlang.org/docs/native-target-support.html)
 - [Distinguish several targets for one platform](https://kotlinlang.org/docs/multiplatform-set-up-targets.html#distinguish-several-targets-for-one-platform)
 
-`Fluxo-KMP-Conf` automatically configures KMP projects with a hierarchical source-set structure based on the module configuration.
+FluxoKMPConf automatically configures KMP projects with a hierarchical source-set structure based on the module configuration.
 
 ```text
  common

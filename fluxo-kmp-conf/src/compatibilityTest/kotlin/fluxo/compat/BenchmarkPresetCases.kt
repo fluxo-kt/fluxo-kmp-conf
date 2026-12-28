@@ -29,7 +29,7 @@ internal fun runKmpBenchmarkPresetCase(row: Map<String, String>, tempDir: Path) 
         bench.resolve("build.gradle.kts").writeText(BENCH_SCRIPT)
     }.output
 
-    // The module's effective settings, read where fluxo reads them: the root's library
+    // The module's effective settings, read where FKC reads them: the root's library
     // defaults (publication, API validation, explicit API) must not reach it.
     val settings = output.lines().single { it.startsWith(SETTINGS_MARKER) }
         .removePrefix(SETTINGS_MARKER)

@@ -140,7 +140,7 @@ internal open class FluxoKmpConfContext
             } catch (e: Throwable) {
                 if (rethrow) throw e
                 // A warning: the build goes on, and the message names the fix. The trace is
-                // only for debugging fluxo itself.
+                // only for debugging FKC itself.
                 project.reportProblem(
                     FluxoProblem.SETUP_STEP_SKIPPED,
                     "Setup step skipped: ${e.message ?: e}",

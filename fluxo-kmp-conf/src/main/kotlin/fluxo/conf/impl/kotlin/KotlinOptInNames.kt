@@ -49,7 +49,7 @@ internal fun resolveOptIns(names: Collection<String>): ResolvedOptIns {
                         if (it.isEmpty()) "" else "Did you mean ${it.joinToString(" or ")}? "
                     } +
                     "Use the marker's full name (e.g. 'kotlin.uuid.ExperimentalUuidApi') " +
-                    "for one fluxo does not know.",
+                    "for one FluxoKMPConf does not know.",
             )
         }
         when (val platforms = marker.platforms) {

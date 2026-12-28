@@ -15,7 +15,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.publish.maven.MavenPublication
 
-/** Variants fluxo publishes, with the suffix of each one's artifactId. */
+/** Variants FKC publishes, with the suffix of each one's artifactId. */
 private val PUBLISHED_VARIANTS = mapOf(DEBUG to "-$DEBUG", RELEASE to "")
 
 /**
@@ -87,10 +87,10 @@ private const val JAVADOC_CLASSIFIER = "javadoc"
 
 /** Product flavours rename the variants (`freeRelease`), and which of them to ship is a choice. */
 private fun FluxoKmpConfContext.reportNothingToPublish(p: Project) {
-    val message = "fluxo publishes the `$DEBUG` and `$RELEASE` variants of an Android library, " +
-        "and '${p.path}' has neither, so nothing is published. With product flavours, apply " +
-        "`id(\"$VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID\")` to publish every variant, or create the " +
-        "publications yourself."
+    val message = "FluxoKMPConf publishes the `$DEBUG` and `$RELEASE` variants of an Android " +
+        "library, and '${p.path}' has neither, so nothing is published. With product flavours, " +
+        "apply `id(\"$VANNIKTECH_MAVEN_PUBLISH_PLUGIN_ID\")` to publish every variant, or " +
+        "create the publications yourself."
     if (buildPublishes) throw GradleException(message)
     p.logger.w(message)
 }

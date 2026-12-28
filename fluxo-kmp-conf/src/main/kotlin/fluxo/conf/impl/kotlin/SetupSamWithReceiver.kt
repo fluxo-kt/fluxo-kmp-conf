@@ -12,8 +12,8 @@ internal fun Project.setupSamWithReceiver(ctx: FluxoKmpConfContext) {
         id = KT_SAM_RECEIVER_PLUGIN_ID,
         className = KT_SAM_RECEIVER_PLUGIN_CLASS,
         // A Kotlin plugin must match the consumer's KGP: its Gradle-side classes run against that
-        // KGP's API. No catalog alias is named, since fluxo's bundled catalog would then supply
-        // fluxo's own Kotlin pin; a version the consumer's own catalog declares for this ID still
+        // KGP's API. No catalog alias is named, since FKC's bundled catalog would then supply
+        // FKC's own Kotlin pin; a version the consumer's own catalog declares for this ID still
         // wins.
         version = KOTLIN_PLUGIN_VERSION_STRING,
         project = this,

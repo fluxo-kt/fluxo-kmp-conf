@@ -42,7 +42,7 @@ public data class FluxoPublicationConfig(
     /**
      * VCS tag or branch name for publication.
      *
-     * fluxo fills it in after the `publicationConfig { }` block, so reading it there gives `null`
+     * FKC fills it in after the `publicationConfig { }` block, so reading it there gives `null`
      * unless the block has set it.
      */
     public var scmTag: String? = if (isSnapshot) DEFAULT_BRANCH_NAME else "v$version",

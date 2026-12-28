@@ -40,7 +40,7 @@ internal const val ANDROID_APP_PLUGIN_ID = "com.android.application"
 internal const val ANDROID_LIB_PLUGIN_ID = "com.android.library"
 
 /**
- * KMP-aware Android library plugin id (required from AGP `9.0`; fluxo configures it from AGP
+ * KMP-aware Android library plugin id (required from AGP `9.0`; FKC configures it from AGP
  * `8.8`, see [withKmpAndroidLibPlugin]).
  *
  * Replaces the `com.android.library` + `kotlin("multiplatform")` co-application,
@@ -84,8 +84,8 @@ internal val KotlinTarget.isAndroidTarget: Boolean
 
 /**
  * Runs [action] once `com.android.kotlin.multiplatform.library` is applied, if this AGP has the
- * target type fluxo configures it through. AGP 8.4–8.7 ship the plugin with an older target
- * type, so there every fluxo call into it would fail with `NoClassDefFoundError`; fluxo leaves
+ * target type FKC configures it through. AGP 8.4–8.7 ship the plugin with an older target
+ * type, so there every FKC call into it would fail with `NoClassDefFoundError`; FKC leaves
  * such a module to AGP's own defaults and says so once per build. Probed by class presence, so
  * any AGP that has the type works.
  */
@@ -100,9 +100,9 @@ internal fun Project.withKmpAndroidLibPlugin(ctx: FluxoKmpConfContext, action: (
             ctx.firstInBuild("kmp-android-lib-target-missing") -> reportProblem(
                 FluxoProblem.SETUP_STEP_SKIPPED,
                 "This AGP's `$ANDROID_KMP_LIB_PLUGIN_ID` lacks `$KMP_ANDROID_LIB_TARGET` " +
-                    "(added in AGP 8.8), so fluxo doesn't set up its Android targets: no " +
+                    "(added in AGP 8.8), so FluxoKMPConf doesn't set up its Android targets: no " +
                     "namespace and SDK defaults, Lint or Detekt setup for them.",
-                fix = "Use AGP 8.8 or newer, or `com.android.library` with fluxo's " +
+                fix = "Use AGP 8.8 or newer, or `com.android.library` with FluxoKMPConf's " +
                     "`androidLibrary()` target on AGP 8.",
             )
         }

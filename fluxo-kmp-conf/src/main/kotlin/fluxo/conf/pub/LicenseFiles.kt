@@ -23,7 +23,7 @@ import org.gradle.api.tasks.bundling.Zip
  */
 
 /**
- * The entries fluxo writes to `META-INF`. Only these two: the Android Gradle plugin leaves exactly
+ * The entries FKC writes to `META-INF`. Only these two: the Android Gradle plugin leaves exactly
  * them out of an APK, while any other name present in two libraries fails the app's packaging.
  */
 private val LICENSE_ENTRIES = listOf("LICENSE", "NOTICE")
@@ -204,7 +204,7 @@ private fun Project.packLicenseFiles(files: Map<String, File>) {
                 duplicatesStrategy = DuplicatesStrategy.EXCLUDE
             }
         }
-        // The build may also pack the same files itself after fluxo: an identical copy is left out.
+        // The build may also pack the same files itself after FKC: an identical copy is left out.
         // Compared by content, because a `rename` of the build's own `from` runs after this.
         eachFile {
             if (own.any { it.length() == size && it.readBytes().contentEquals(file.readBytes()) }) {

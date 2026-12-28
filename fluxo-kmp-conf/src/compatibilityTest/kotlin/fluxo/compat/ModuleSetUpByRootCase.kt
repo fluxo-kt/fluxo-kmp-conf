@@ -32,9 +32,9 @@ internal fun runModuleSetUpByRootCase(row: Map<String, String>, tempDir: Path) {
         val published = repo.resolve("${group.replace('.', '/')}/$artifact/1.0")
             .resolve("$artifact-1.0.pom")
         check(published.exists()) { "No $published:\n$output" }
-        // Only fluxo writes the description, whichever plugin publishes.
+        // Only FKC writes the description, whichever plugin publishes.
         val pom = published.readText()
-        check("<description>From fluxo</description>" in pom) { "$published:\n$pom" }
+        check("<description>From FKC</description>" in pom) { "$published:\n$pom" }
     }
 
     // No id beyond these: a target left with its module's name would add `multi-jvm`.
@@ -69,7 +69,7 @@ private fun writeModules(row: Map<String, String>, dir: Path) {
         subprojects {
             group = "compat"
             version = "1.0"
-            description = "From fluxo"
+            description = "From FKC"
             when (name) {
                 "multi-own" -> {}
                 "multi" -> $MULTIPLATFORM_SETUP

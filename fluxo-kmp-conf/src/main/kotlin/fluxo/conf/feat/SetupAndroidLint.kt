@@ -174,7 +174,8 @@ private fun Project.wireLintBaselineMerge(dropNeverBaselined: Boolean, extra: Se
     val baselineFile = layout.projectDirectory.file(BASELINE_FILE_NAME).asFile
     val partsDir = layout.buildDirectory.dir("intermediates/fluxo/lint-baseline").get().asFile
     val merge = tasks.register("mergeLintBaselines") {
-        description = "Unions the baselines of every variant's updateLintBaseline (Fluxo task)."
+        description =
+            "Unions the baselines of every variant's updateLintBaseline (FluxoKMPConf task)."
         doLast {
             val parts = partsDir.listFiles().orEmpty().filter { it.extension == "xml" }
             mergeLintBaselines(parts.sorted(), baselineFile, dropNeverBaselined, extra)

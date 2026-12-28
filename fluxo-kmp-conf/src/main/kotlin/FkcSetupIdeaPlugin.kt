@@ -26,7 +26,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
  * @receiver The [Project] to configure.
  *
  * @param config Configuration block for the [FluxoConfigurationExtension]. The last
- *  parameter in every `fkcSetup*` function, so a trailing lambda configures fluxo.
+ *  parameter in every `fkcSetup*` function, so a trailing lambda configures FKC.
  * @param group The group name of the plugin.
  * @param version The version of the plugin.
  * @param sinceBuild The minimum IDE build this plugin supports (e.g. `"251"` for IDEA 2025.1).

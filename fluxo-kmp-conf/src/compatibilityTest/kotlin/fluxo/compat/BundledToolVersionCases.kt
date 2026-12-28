@@ -4,10 +4,10 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 
 /**
- * fluxo bundles Detekt 1, Spotless and gradle-versions on the consumer's build classpath. A
- * version the consumer declares must win, also an older one: published as `requires`, fluxo's
+ * FKC bundles Detekt 1, Spotless and gradle-versions on the consumer's build classpath. A
+ * version the consumer declares must win, also an older one: published as `requires`, FKC's
  * version silently replaced the consumer's whenever it was higher. `buildEnvironment` shows a
- * replaced version as `<declared> -> <resolved>`. fluxo's code must then work with those older
+ * replaced version as `<declared> -> <resolved>`. FKC's code must then work with those older
  * versions: the tasks that use them are configured (`--dry-run`), which is where it calls them.
  */
 internal fun runBundledToolVersionCase(row: Map<String, String>, tempDir: Path) {
@@ -36,10 +36,10 @@ internal fun runBundledToolVersionCase(row: Map<String, String>, tempDir: Path) 
     }.output
     val output = case(listOf("buildEnvironment"))
     val replaced = OLDER.filter { (module, version) -> "$module:$version -> " in output }
-    check(replaced.isEmpty()) { "fluxo replaced the declared $replaced:\n$output" }
+    check(replaced.isEmpty()) { "FluxoKMPConf replaced the declared $replaced:\n$output" }
     case(listOf("check", "dependencyUpdates"), listOf("--dry-run"))
     // A consumer who predeclares formatters: Spotless then refuses each one missing from the
-    // root block, so this passes only while fluxo adds its own there.
+    // root block, so this passes only while FKC adds its own there.
     case(
         listOf("spotlessCheck"),
         listOf("--dry-run"),
@@ -48,7 +48,7 @@ internal fun runBundledToolVersionCase(row: Map<String, String>, tempDir: Path) 
     )
 }
 
-/** Older than fluxo's bundled versions, each loadable on Gradle 9. */
+/** Older than FKC's bundled versions, each loadable on Gradle 9. */
 private val OLDER = mapOf(
     "io.gitlab.arturbosch.detekt:detekt-gradle-plugin" to "1.23.7",
     "com.diffplug.spotless:spotless-plugin-gradle" to "7.2.1",

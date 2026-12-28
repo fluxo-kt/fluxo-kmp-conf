@@ -33,7 +33,7 @@ internal val COROUTINES_OPT_INS = listOf(
  * `kotlinx-coroutines-core`, which declares all four: an opt-in to a marker the compiler can't
  * find prints "Opt-in requirement marker … is unresolved" on every compile, an error wherever
  * warnings are errors (main compilations on CI and release builds). The resolved graph decides,
- * not whether fluxo added the dependency, so a consumer who declares coroutines themselves keeps
+ * not whether FKC added the dependency, so a consumer who declares coroutines themselves keeps
  * them (`InternalCoroutinesApi` is error-level: without the opt-in their code stops compiling).
  * Null when the code gets none ([getsCoroutinesOptIns]); [graph] is lazy, so nothing resolves then.
  */

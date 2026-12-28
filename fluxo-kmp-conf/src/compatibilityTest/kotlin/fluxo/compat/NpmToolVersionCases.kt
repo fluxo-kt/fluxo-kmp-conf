@@ -61,7 +61,7 @@ private fun runNpmToolCase(
 private const val MOCHA = "99.0.0"
 internal const val MOCHA_WARNING = "is a newer major than Kotlin's own Mocha"
 
-/** [dslMocha] set: the version comes from Kotlin's own DSL, with fluxo's catalog step off. */
+/** [dslMocha] set: the version comes from Kotlin's own DSL, with FKC's catalog step off. */
 private fun npmToolBuildScript(row: Map<String, String>, dslMocha: String?) =
     """
     plugins {

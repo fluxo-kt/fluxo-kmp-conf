@@ -4,7 +4,7 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 
 /**
- * Every compiler default fluxo adds can be switched off for the whole build, and
+ * Every compiler default FKC adds can be switched off for the whole build, and
  * `DISABLE_KOTLIN_DEFAULTS` beats the module's DSL, so CI can rely on it: here the module sets
  * `validateBytecode = true` and the flag must still be gone. A misspelled name fails the build
  * instead of being ignored, as Gradle ignores an unknown property. The first run is the control:
@@ -42,8 +42,8 @@ internal fun runKotlinDefaultsSwitchCase(row: Map<String, String>, tempDir: Path
 }
 
 /**
- * What the consumer sets in their own `kotlin { compilerOptions }` beats fluxo's defaults,
- * written before or after `fkcSetup*()`: a typed option (progressive mode) and a flag fluxo also
+ * What the consumer sets in their own `kotlin { compilerOptions }` beats FKC's defaults,
+ * written before or after `fkcSetup*()`: a typed option (progressive mode) and a flag FKC also
  * passes (`-Xjsr305`), which must reach the compiler once, with the consumer's value. Passed
  * twice with different values, `-Xjsr305` is a compiler error ("Conflict duplicating -Xjsr305
  * value"); most other flags give a "passed multiple times" warning, which fails this
@@ -73,7 +73,9 @@ internal fun runConsumerSettingsWinCase(row: Map<String, String>, tempDir: Path)
         check("progressive=false" in output && "-Xjsr305=warn" in output) {
             "Settings written $order fkcSetup* lost: '$output'"
         }
-        check("-Xjsr305=strict" !in output) { "fluxo's -Xjsr305 passed too ($order): '$output'" }
+        check("-Xjsr305=strict" !in output) {
+            "FluxoKMPConf's -Xjsr305 passed too ($order): '$output'"
+        }
     }
 }
 

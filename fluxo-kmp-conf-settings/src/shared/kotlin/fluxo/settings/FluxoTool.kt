@@ -13,7 +13,7 @@ import org.gradle.api.initialization.dsl.ScriptHandler
 import org.gradle.api.invocation.Gradle
 
 /**
- * A Gradle plugin fluxo applies by id that must already be on the module's own build classpath.
+ * A Gradle plugin FKC applies by id that must already be on the module's own build classpath.
  * [tasks] non-empty: only needed when one of these tasks is requested.
  */
 internal class FluxoTool(val id: String, val version: String, val tasks: Set<String> = emptySet())
@@ -79,8 +79,8 @@ private fun ScriptHandler.canResolve(dependency: Dependency): Boolean =
  *
  * Why: KSP, fluxo-bcv-js, plugin-publish and dependency analysis need the Kotlin plugin's
  * classes (or apply
- * helper plugins by id), so fluxo can't load them into a class loader of its own, and Gradle
- * applies a plugin by id only from the project's build classpath. On that classpath fluxo then
+ * helper plugins by id), so FKC can't load them into a class loader of its own, and Gradle
+ * applies a plugin by id only from the project's build classpath. On that classpath FKC then
  * applies them by id, and the configuration cache stores the build.
  *
  * Each is added with `prefer`, so a version the consumer declares for the module wins. Skipped:

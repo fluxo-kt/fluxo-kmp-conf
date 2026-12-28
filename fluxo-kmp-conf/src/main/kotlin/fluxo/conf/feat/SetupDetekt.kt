@@ -222,16 +222,16 @@ internal fun Project.setupDetekt(
 
         context.libs.run {
             dependencies {
-                // The consumer's catalog entry wins (its version); without one, fluxo's bundled
+                // The consumer's catalog entry wins (its version); without one, FKC's bundled
                 // entry. Reading only the consumer's catalog left most builds without any pack,
-                // while fluxo's own builds, whose catalog lists every key, hid that.
+                // while FKC's own builds, whose catalog lists every key, hid that.
                 fun pack(id: String) {
                     l(id)?.let { detektPlugins(dh = this, it) }
                 }
                 val packs = if (detekt2) DETEKT2_RULE_PACKS else DETEKT1_RULE_PACKS
                 packs.forEach(::pack)
                 // A JitPack-only pack as a default would fail every build whose repositories lack
-                // JitPack, and fluxo can't add a repository (a settings `FAIL_ON_PROJECT_REPOS`
+                // JitPack, and FKC can't add a repository (a settings `FAIL_ON_PROJECT_REPOS`
                 // rejects it).
                 val optIn = if (detekt2) DETEKT2_OPT_IN_RULE_PACKS else DETEKT1_OPT_IN_RULE_PACKS
                 optIn.forEach { id -> onLibrary(id) { detektPlugins(dh = this, it) } }
@@ -266,7 +266,7 @@ private fun <T : Task> Task.enabledBaselines(
 ): Provider<List<Provider<RegularFile>>> =
     project.provider { tasks.filter { it.enabled }.map(baseline) }
 
-/** What fluxo sets on either Detekt line; each line's adapter applies it in its own types. */
+/** What FKC sets on either Detekt line; each line's adapter applies it in its own types. */
 private class DetektSettings(
     val ignoreFailures: Boolean,
     val autoCorrect: Boolean,
@@ -347,7 +347,7 @@ private fun Project.usesDetekt2(conf: FluxoConfigurationExtensionImpl): Boolean 
 /**
  * Moving to Detekt 2 can fail a build that passed on Detekt 1: its baselines match nothing,
  * rules and config keys were renamed, and its type resolution finds what Detekt 1 missed.
- * Only for modules fluxo moved: a module that applied Detekt 2 itself chose it knowingly.
+ * Only for modules FKC moved: a module that applied Detekt 2 itself chose it knowingly.
  * Printed only when a Detekt 2 task fails, since a line on every build would be noise long
  * after the upgrade.
  */
@@ -356,7 +356,7 @@ private fun fluxo.conf.BuildEndReport.hintOnDetekt2Failure(project: Project) {
     project.tasks.withType<Detekt2>().configureEach {
         hintOnFailure(
             taskPath = path,
-            hint = "w: Module '$module' runs Detekt 2, chosen by fluxo-kmp-conf because its " +
+            hint = "w: Module '$module' runs Detekt 2, chosen by FluxoKMPConf because its " +
                 "Kotlin stdlib is $DETEKT2_MIN_STDLIB_TEXT or newer, which Detekt 1 can't " +
                 "read. Detekt 1 baselines match nothing in Detekt 2 (regenerate: " +
                 "./gradlew detektBaselineMerge), the `formatting` config section is now " +
@@ -390,7 +390,7 @@ private fun Project.setupDetekt1(
         }
     }
 
-    // Detekt 1 analyses with the language version and JVM target fluxo passes, clamped to
+    // Detekt 1 analyses with the language version and JVM target FKC passes, clamped to
     // what its embedded Kotlin 2.0 knows.
     val kc = conf.kotlinConfig
     val firstInBuild = conf.ctx::firstInBuild
@@ -493,8 +493,8 @@ private fun Project.configureDetekt2Extension(s: DetektSettings) {
         ignoredFlavors.convention(s.ignoredFlavors)
         // Detekt 2 presets `config/detekt/detekt.yml` with an explicit `setFrom` (2.0.0-alpha.6
         // `DetektBasePlugin`), so a convention would be ignored, and a file given twice is applied
-        // twice. Holding nothing beyond fluxo's own files, `config` gets fluxo's list in its
-        // order; holding a consumer's layers, those stay and fluxo's missing files join them.
+        // twice. Holding nothing beyond FKC's own files, `config` gets FKC's list in its
+        // order; holding a consumer's layers, those stay and FKC's missing files join them.
         if (s.config.isNotEmpty()) {
             val own = s.config.mapTo(HashSet()) { it.asFile.absoluteFile }
             val present = config.files.mapTo(HashSet()) { it.absoluteFile }
@@ -514,7 +514,7 @@ private fun Project.setupDetekt2(
     configureDetekt2Extension(s)
 
     // Detekt 2 takes the language version, API version and JVM target from each task's compile
-    // task, and its own compiler reads every stdlib fluxo supports; only versions newer than
+    // task, and its own compiler reads every stdlib FKC supports; only versions newer than
     // that compiler are capped.
     capDetekt2KotlinVersions()
     val baselineTasks = tasks.withType<Detekt2CreateBaselineTask>()
@@ -663,7 +663,7 @@ private fun detektTaskNames(
 /**
  * Detekt 2 analyses each compilation with that compilation's language and API version, but its
  * own compiler rejects any version newer than one minor past itself (Detekt 2.0.0-alpha.6,
- * compiler 2.4.10: `"2.6" passed to --api-version, expected one of [2.0, …, 2.5]`). fluxo's
+ * compiler 2.4.10: `"2.6" passed to --api-version, expected one of [2.0, …, 2.5]`). FKC's
  * experimental compilations, and any Kotlin newer than Detekt's, would fail every Detekt task;
  * they are analysed at that newest version instead. The bound comes from Detekt itself, so a
  * newer Detekt lifts it with no change here; a Detekt 2 without that function gets no cap.
@@ -699,7 +699,7 @@ private fun Project.capDetekt2KotlinVersions() {
 }
 
 /**
- * Warns when a module's own `detekt.yml` can never apply: fluxo sets up no Detekt there
+ * Warns when a module's own `detekt.yml` can never apply: FKC sets up no Detekt there
  * (`enableDetekt = false`, or verification off), and the module applies no Detekt plugin itself,
  * so its rules silently never run while the build stays green. Silent when the module applies
  * Detekt (its rules then run) or when tests are off for the whole build, a deliberate switch.
@@ -751,7 +751,7 @@ private fun SourceTask.excludeGeneratedSources() {
  * Replaced with `setFrom`: adding to the libraries Detekt chose (`from`) collides with them (17x
  * the compiler errors in that app). The analysis task reads them from `libraries` and ignores its
  * old `classpath`; the baseline task still has only `classpath`. A consumer that needs other
- * libraries sets them after fluxo's setup. Tasks without both compile tasks keep Detekt's own.
+ * libraries sets them after FKC's setup. Tasks without both compile tasks keep Detekt's own.
  */
 private fun Project.useCompileClasspathInAndroidDetekt2() {
     fun compileClasspathOf(task: Task, prefix: String): FileCollection? {

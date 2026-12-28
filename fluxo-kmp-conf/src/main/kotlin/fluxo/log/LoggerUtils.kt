@@ -76,7 +76,7 @@ internal fun Logger.i(message: String, arg1: Any?) = when {
 
 
 /**
- * A routine line: what fluxo set up, nothing the consumer must act on. Info level, so a plain
+ * A routine line: what FKC set up, nothing the consumer must act on. Info level, so a plain
  * build prints only the environment banner, warnings and `FLUXO_EXPLAIN`'s block; verbose builds
  * (`FLUXO_VERBOSE`, `MAX_DEBUG`, `--info`) show these at lifecycle as before.
  */

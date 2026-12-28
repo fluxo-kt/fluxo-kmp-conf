@@ -4,7 +4,7 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 
 /**
- * A JS target makes fluxo configure Kotlin's Yarn and Node.js root extensions. Their extension
+ * A JS target makes FKC configure Kotlin's Yarn and Node.js root extensions. Their extension
  * names are `const val`s on Kotlin 2.1 and companion getters from 2.2, so a lookup compiled
  * against a newer Kotlin fails on 2.1 unless it is read by value. Runs on every KMP row: the
  * other KMP cases filter JS out on the floor row.

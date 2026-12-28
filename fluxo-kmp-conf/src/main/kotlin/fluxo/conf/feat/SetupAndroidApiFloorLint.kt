@@ -44,7 +44,8 @@ internal fun Project.setupAndroidApiFloorLint(conf: FluxoConfigurationExtensionI
 
     val task = tasks.register("apiFloorLint", JavaExec::class.java) {
         group = "verification"
-        description = "Runs Android Lint NewApi on this JVM module at minSdk $minSdk (Fluxo task)."
+        description =
+            "Runs Android Lint NewApi on this JVM module at minSdk $minSdk (FluxoKMPConf task)."
         classpath(lintClasspath)
         mainClass.set("com.android.tools.lint.Main")
         inputs.files(sources, compileClasspath)

@@ -201,7 +201,7 @@ internal fun markerAndroidLibraryBuildScript(row: Map<String, String>): String {
             val android = project.extensions.getByName("android")
                 as com.android.build.api.dsl.LibraryExtension
             check(android.namespace == "compat.${row.getValue("id").replace('-', '.')}")
-            // No SDK levels set above: fluxo derives minSdk 23 and the AGP's newest compileSdk.
+            // No SDK levels set above: FKC derives minSdk 23 and the AGP's newest compileSdk.
             val agpMax = com.android.builder.core.ToolsRevisionUtils
                 .MAX_RECOMMENDED_COMPILE_SDK_VERSION.apiLevel
             val sdk = android.compileSdk to android.defaultConfig.minSdk
@@ -218,7 +218,7 @@ internal fun writeAndroidKmpSources(projectDir: Path) {
     writeAndroidLintConfig(projectDir)
     val androidMainDir = projectDir.resolve("src/androidMain/kotlin/compat")
     Files.createDirectories(androidMainDir)
-    // Detekt runs fluxo's default rule packs here, ktlint formatting included, so the source
+    // Detekt runs FKC's default rule packs here, ktlint formatting included, so the source
     // follows ktlint style: a finding would fail the case for code it never meant to test.
     androidMainDir.resolve("AndroidSubject.kt").writeText(
         """
@@ -257,7 +257,7 @@ internal fun writeAndroidLintConfig(projectDir: Path) {
     )
 }
 
-/** `NotificationChannel` is API 26, above the minSdk 23 fluxo defaults to: Lint `NewApi`. */
+/** `NotificationChannel` is API 26, above the minSdk 23 FKC defaults to: Lint `NewApi`. */
 internal fun writeNewApiCall(sourceDir: Path, fileName: String) {
     Files.createDirectories(sourceDir)
     sourceDir.resolve("$fileName.kt").writeText(

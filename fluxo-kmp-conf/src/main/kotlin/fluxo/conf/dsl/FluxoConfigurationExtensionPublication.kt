@@ -38,9 +38,9 @@ public interface FluxoConfigurationExtensionPublication : ArtifactProcessingChai
      * for publication configuration and management (recommended).
      *
      * Defaults to `true`.
-     * fluxo can't apply the plugin itself: declare it in the module's `plugins {}`, and in a
+     * FKC can't apply the plugin itself: declare it in the module's `plugins {}`, and in a
      * build with several modules also in the root build script (`apply false`). Without it,
-     * fluxo publishes with Gradle's `maven-publish` (no Maven Central tasks) and says so under
+     * FKC publishes with Gradle's `maven-publish` (no Maven Central tasks) and says so under
      * `FLUXO_EXPLAIN`.
      *
      * Libraries get Maven Central tasks. Gradle plugins get none: Gradle resolves them from the

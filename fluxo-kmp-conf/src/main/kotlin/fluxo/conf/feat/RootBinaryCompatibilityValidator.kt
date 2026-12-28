@@ -29,8 +29,8 @@ internal fun Project.warnAboutSettingsRootBcvIgnores(
     if (ignored.isEmpty() || !ctx.build.firstInBuild("root-bcv-ignores:$ignored")) return
     reportProblem(
         FluxoProblem.SETUP_STEP_SKIPPED,
-        "fluxo's `apiValidation { }` settings have no effect in '$path': $ignored. The root " +
-            "project applies BCV, which checks every module with the root's own settings.",
+        "FluxoKMPConf's `apiValidation { }` settings have no effect in '$path': $ignored. The " +
+            "root project applies BCV, which checks every module with the root's own settings.",
         fix = "Set them in the `apiValidation { }` block of the root build script, or remove " +
             "BCV from the root to use the API checks of Kotlin 2.2+.",
     )

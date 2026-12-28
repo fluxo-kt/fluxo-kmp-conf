@@ -148,8 +148,8 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
         }
         if (ctx.build.isIsolatedProjects) {
             throw GradleException(
-                "Isolated Projects need the fluxo settings plugin, because a root project may " +
-                    "not configure its modules. Add to `plugins {}` in settings.gradle.kts:\n" +
+                "Isolated Projects need the FluxoKMPConf settings plugin, because a root project " +
+                    "may not configure its modules. Add to `plugins {}` in settings.gradle.kts:\n" +
                     "  id(\"$PLUGIN_ID.settings\") version \"$PLUGIN_VERSION\"",
             )
         }
@@ -201,7 +201,7 @@ public class FluxoKmpConfPlugin : Plugin<Project> {
     }
 
     /**
-     * Without the fluxo settings line, does what the settings plugin does ([addFluxoTools]) for
+     * Without the FKC settings line, does what the settings plugin does ([addFluxoTools]) for
      * subprojects: the root project is already being evaluated, so a tool it needs itself gets
      * the line to add instead. Dependency analysis is applied to the root only, so it is left out.
      *

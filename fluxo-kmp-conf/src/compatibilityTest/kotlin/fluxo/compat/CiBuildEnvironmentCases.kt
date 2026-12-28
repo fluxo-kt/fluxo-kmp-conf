@@ -9,8 +9,8 @@ import kotlin.io.path.writeText
  * A JitPack build publishes under the coordinates JitPack serves (`<GROUP>.<ARTIFACT>`,
  * `<VERSION>`), overriding the configured ones: any other group or version leaves Gradle module
  * metadata pointing at variants JitPack never serves. The env values are passed as Gradle
- * properties, which fluxo reads the same way (`envOrPropValue`). The case reads the project's
- * coordinates after fluxo set them, so it fails whether the override is missing or leaks into a
+ * properties, which FKC reads the same way (`envOrPropValue`). The case reads the project's
+ * coordinates after FKC set them, so it fails whether the override is missing or leaks into a
  * build without `JITPACK=true`.
  */
 internal fun runJitpackCoordinatesCase(row: Map<String, String>, tempDir: Path) {
@@ -89,7 +89,7 @@ private const val EMPTY_VERIFICATION_METADATA = """<?xml version="1.0" encoding=
 
 /**
  * A build on Kover's aggregated settings plugin, which has no log report, still gets the
- * `koverLog` line from fluxo. Without fluxo's task the build fails with "task not found", so the
+ * `koverLog` line from FKC. Without FKC's task the build fails with "task not found", so the
  * case fails whether the task is missing or prints nothing.
  */
 internal fun runKoverLogCase(row: Map<String, String>, tempDir: Path) {

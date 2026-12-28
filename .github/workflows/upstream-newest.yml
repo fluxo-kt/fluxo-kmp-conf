@@ -70,7 +70,7 @@ jobs:
           artifact-retention-days: 7
 
       # The matrix columns move through FLUXO_COMPAT_NEWEST (see `withNewest` in the compat
-      # sources). KSP is the version fluxo bundles, so it is set in this checkout's catalog.
+      # sources). KSP is the version FKC bundles, so it is set in this checkout's catalog.
       - name: Resolve the newest ${{ matrix.channel }} versions
         run: |
           .github/scripts/resolve-newest-upstream.sh '${{ matrix.channel }}' > newest.txt

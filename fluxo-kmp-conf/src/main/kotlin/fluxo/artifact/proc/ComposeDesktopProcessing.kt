@@ -60,7 +60,7 @@ internal fun Project.processComposeDesktopArtifact(
         this.mainJar.set(jarProvider)
         doFirst {}
     }
-    logger.i("Compose Desktop release ProGuard task runs fluxo's shrinker chain instead")
+    logger.i("Compose Desktop release ProGuard task runs FluxoKMPConf's shrinker chain instead")
 }
 
 private const val JB_COMPOSE_PROGUARD_TASK = "proguardReleaseJars"

@@ -21,7 +21,7 @@ val pluginPortalDescription = "Gradle convention plugin for Kotlin Multiplatform
     "target-aware setup for Android, JVM, JS, Native, Compose, lint, Detekt, publishing, and CI."
 description = pluginPortalDescription
 val pluginId = libs.plugins.fluxo.conf.get().pluginId
-val pluginDisplayName = "Fluxo KMP Configuration"
+val pluginDisplayName = "FluxoKMPConf"
 val pluginImplementationClass = "fluxo.conf.FluxoKmpConfPlugin"
 val pluginPortalTags = listOf(
     "kotlin",
@@ -134,7 +134,7 @@ dependencies {
     // Verified by the `verifyBuildScriptMirror` task (runs as part of `check`).
     // MIRROR-START
     // Bundled tool plugins are published as `prefers`, not `requires`: a version the consumer
-    // declares wins, older or newer (a `requires` replaced any lower one), so fluxo's code meets
+    // declares wins, older or newer (a `requires` replaced any lower one), so FKC's code meets
     // the consumer's tool version. With none declared, ours is used.
     fun preferred(module: String, v: String) = implementation(module) { version { prefer(v) } }
     fun preferred(p: Provider<MinimalExternalModuleDependency>) =
@@ -143,7 +143,7 @@ dependencies {
     implementation(libs.tomlj)
     // Spotless util classes are used internally
     preferred(libs.plugin.spotless)
-    // Both Detekt lines are configured with typed code, so both must be on fluxo's classpath:
+    // Both Detekt lines are configured with typed code, so both must be on FKC's classpath:
     // a plugin downloaded at runtime would be invisible to it.
     preferred(libs.plugin.detekt)
     preferred(libs.plugin.detekt2)
@@ -271,7 +271,7 @@ testing {
         tasks.named("check") { dependsOn(compatibilityTest) }
 
         // Shrinker and JDK-image tests run ProGuard, R8 and a JDK image export: each case takes
-        // seconds of real work, so they live outside `test`, where fluxo's per-case time limit
+        // seconds of real work, so they live outside `test`, where FKC's per-case time limit
         // keeps the everyday loop fast (the limit's own advice for slow cases).
         val shrinkerTest = register<org.gradle.api.plugins.jvm.JvmTestSuite>("shrinkerTest") {
             useJUnitJupiter(libs.versions.junit.jupiter.get())
@@ -293,6 +293,36 @@ testing {
 }
 
 apply(from = "compatibility-workspace.gradle.kts")
+
+abstract class VerifyProjectNameTask : DefaultTask() {
+
+    @get:org.gradle.api.tasks.Input
+    abstract val rootDirPath: org.gradle.api.provider.Property<String>
+
+    @get:org.gradle.api.tasks.InputFiles
+    abstract val textFiles: org.gradle.api.file.ConfigurableFileCollection
+
+    @org.gradle.api.tasks.TaskAction
+    fun verify() {
+        // The bare word only: not a package, path, coordinate, link or quoted value, and not the
+        // library itself or its sibling projects.
+        val name = Regex(
+            """(?<![\w./:@`"-])[Ff]luxo(?=$|'s\b|[ ,;!?)]|[.:](?=\s|$)|-side)""" +
+                """(?! (librar|projects))""",
+        )
+        val rootDir = File(rootDirPath.get())
+        val failures = textFiles.files.flatMap { file ->
+            file.readLines().mapIndexedNotNull { index, line ->
+                "${file.relativeTo(rootDir)}:${index + 1}: ${line.trim()}".takeIf { name in line }
+            }
+        }
+        if (failures.isEmpty()) return
+        throw GradleException(
+            "This project is FluxoKMPConf (FKC); `Fluxo` is another library. Write FluxoKMPConf " +
+                "where a consumer reads it, FKC elsewhere:\n" + failures.joinToString("\n"),
+        )
+    }
+}
 
 abstract class VerifyWorkflowPinsTask : DefaultTask() {
 
@@ -396,6 +426,25 @@ buildConfig {
 // `kotlin.srcDir` can't carry build-script-level config; mirroring is the
 // least invasive option, and this task structurally replaces "discipline only"
 // with a CI-enforced byte-identity invariant on the marked regions.
+
+val verifyProjectName = tasks.register<VerifyProjectNameTask>("verifyProjectName") {
+    group = "verification"
+    description = "Fails where docs, comments or messages call this project `Fluxo`, another library."
+    rootDirPath.set(rootDir.absolutePath)
+    // Exact files and source folders: a tree over the whole repository would take in the outputs of
+    // other tasks, and Gradle then fails any build that runs both.
+    val modules = listOf(".", "self", "fluxo-kmp-conf", "fluxo-kmp-conf-settings") +
+        listOf("android", "compose-desktop", "gradle-plugin", "intellij-platform", "kmp")
+            .map { "checks/$it" }
+    val names = listOf("build.gradle.kts", "settings.gradle.kts", "AGENTS.md", "README.md") +
+        listOf("CHANGELOG.md", "CONTRIBUTING.md", "ROADMAP.md")
+    textFiles.from(
+        modules.flatMap { dir -> names.map { rootDir.resolve(dir).resolve(it) } }.filter { it.isFile },
+        listOf(".github", "compat", "docs").map { fileTree(rootDir.resolve(it)) },
+        modules.drop(1).map { dir -> fileTree(rootDir.resolve("$dir/src")) { include("**/*.kt") } },
+    )
+    outputs.upToDateWhen { true }
+}
 
 val verifyWorkflowPins = tasks.register<VerifyWorkflowPinsTask>("verifyWorkflowPins") {
     group = "verification"
@@ -538,7 +587,7 @@ val buildFloorSignature = tasks.register<BuildSignatureTask>("buildFloorSignatur
     outputName = "floor"
 }
 
-// Everything else on the compile classpath is trusted as is: the tools fluxo bundles run at the
+// Everything else on the compile classpath is trusted as is: the tools FKC bundles run at the
 // version it ships. Gradle's API and Kotlin library come in as files, not modules, so the module
 // filter drops them along with what the floor replaces.
 val linkageTrustedClasspath = configurations.compileClasspath.flatMap { compile ->
@@ -606,6 +655,7 @@ tasks.named("check") {
         checkForbiddenGradleApi,
         checkFloorLinkage,
         verifyBuildScriptMirror,
+        verifyProjectName,
         verifyWorkflowPins,
     )
 }

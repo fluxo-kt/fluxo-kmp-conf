@@ -44,7 +44,7 @@ internal fun setupBinaryCompatibilityValidator(
             if (!ctx.isIncludedBuild) {
                 logger.l("BinaryCompatibilityValidator checks are disabled")
             }
-            // BCV in the root has registered this module's checks whatever fluxo does.
+            // BCV in the root has registered this module's checks whatever FKC does.
             if (isCheckedByRootBcv(ctx)) {
                 tasks.withType<KotlinApiCompareTask>().configureEach { enabled = false }
             }
@@ -268,7 +268,7 @@ private val KOTLINX_BCV_PLUGIN_ALIASES = arrayOf(
  * @see kotlinx.validation.KotlinApiBuildTask
  */
 internal fun Project.bindToApiDumpTasks(task: TaskProvider<*>, optional: Boolean = false) {
-    // Live by-name collections: they match BCV's tasks and the aliases fluxo registers for
+    // Live by-name collections: they match BCV's tasks and the aliases FKC registers for
     // KGP's engine whenever those appear, and stay empty in modules without ABI validation.
     val tasks = tasks
     val apiDumpTasks = tasks.namedCompat(API_DUMP_SPEC)

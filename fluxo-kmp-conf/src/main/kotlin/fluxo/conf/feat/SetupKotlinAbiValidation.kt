@@ -22,7 +22,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
  * Picks the engine for a module's ABI dumps and checks, logging the choice.
  *
  * The Kotlin Gradle plugin ships ABI validation from 2.2, and new ABI work lands there while BCV
- * only gets fixes, so fluxo uses it wherever it exists and the consumer needs no BCV plugin.
+ * only gets fixes, so FKC uses it wherever it exists and the consumer needs no BCV plugin.
  * Experimental on every version, as BCV was never stable either; it only checks, so it changes
  * nothing consumers of a library get. It writes the same files as BCV (`api/<module>.api`,
  * `api/<target>/<module>.api`, `<module>.klib.api`), byte-identical with the same filters
@@ -176,7 +176,7 @@ private fun Project.legacyAbiValidation(): Any? =
         ?.takeUnless { kgpHasAbiValidation() }
 
 /**
- * Drives the 2.2/2.3 shape by reflection: its types are gone from the 2.4 API fluxo compiles
+ * Drives the 2.2/2.3 shape by reflection: its types are gone from the 2.4 API FKC compiles
  * against, and 2.2 and 2.3 differ from each other (`filters.excluded` became `exclude`), so no
  * single typed call compiles for both — the case AGENTS.md allows reflection for. A member
  * missing on some future patch fails here, naming it.

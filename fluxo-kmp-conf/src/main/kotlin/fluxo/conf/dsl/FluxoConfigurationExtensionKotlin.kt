@@ -63,7 +63,7 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
      * the transformations left off there.
      *
      * The library version comes from `kotlinx-atomicfu` or `atomicfu` in your version catalog (a
-     * library or a version), else from fluxo, which picks one the build's Kotlin can read.
+     * library or a version), else from FKC, which picks one the build's Kotlin can read.
      *
      * Inherited from the parent project if not set. Default value: `false`.
      */
@@ -199,5 +199,5 @@ public interface FluxoConfigurationExtensionKotlin : FluxoConfigurationExtension
     // Coverage settings live in Kover's own settings plugin
     // (`org.jetbrains.kotlinx.kover.aggregation`,
     // a `kover {}` block in settings.gradle.kts), not here: it applies Kover to every project,
-    // aggregates at the root and enables coverage only with `-Pkover`; fluxo adds its `koverLog`.
+    // aggregates at the root and enables coverage only with `-Pkover`; FKC adds its `koverLog`.
 }

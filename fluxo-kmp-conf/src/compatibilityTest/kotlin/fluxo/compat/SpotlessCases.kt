@@ -42,7 +42,7 @@ internal fun runSpotlessEditorConfigCase(row: Map<String, String>, tempDir: Path
  * module's guard also proves that its filter loads from the configuration cache without AGP.
  *
  * The root also configures the module through `subprojects`, before the settings plugin gave the
- * module fluxo; the module checks that this setup survives.
+ * module FKC; the module checks that this setup survives.
  *
  * A tool's dot-directory holds a file Spotless would reject, which must not fail the build, while
  * a CI workflow with the same defect must (the second build).

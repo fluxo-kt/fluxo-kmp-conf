@@ -6,7 +6,7 @@ import kotlin.io.path.writeText
 /**
  * AGP 8 also ships the KMP-aware `com.android.kotlin.multiplatform.library` plugin, which a
  * consumer may apply itself; its target is configured with AGP 8's `androidLibrary {}` DSL.
- * Before AGP 8.8 the plugin has an older target type, which fluxo's setup can't use: there it
+ * Before AGP 8.8 the plugin has an older target type, which FKC's setup can't use: there it
  * skips that setup with one warning instead of failing with `NoClassDefFoundError`.
  *
  * AGP 8 reports that target as a plain JVM one. Treated so, it compiled to 17 and a release build
@@ -35,7 +35,7 @@ internal fun runAgp8KmpLibraryPluginCase(row: Map<String, String>, tempDir: Path
     if (!skipped) checkAndroidClassesAreJava11(projectDir)
 }
 
-private const val SKIP_WARNING = "fluxo doesn't set up its Android targets"
+private const val SKIP_WARNING = "FluxoKMPConf doesn't set up its Android targets"
 
 private fun agp8KmpLibraryPluginBuildScript(row: Map<String, String>) =
     """

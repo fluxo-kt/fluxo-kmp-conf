@@ -30,7 +30,7 @@ internal fun androidAppCases(row: Map<String, String>): List<Pair<String, (Path)
 }
 
 /**
- * An Android application: fluxo's app-only settings that depend on the AGP line (targetSdk from
+ * An Android application: FKC's app-only settings that depend on the AGP line (targetSdk from
  * AGP's own maximum, kept locales and the dev-doc AAPT ignore, both read reflectively) must
  * land on every AGP line, and an app with APK naming on and no version code must configure.
  * AGP 8's `ApplicationExtension` declares no `ApplicationDefaultConfig`-typed
@@ -52,7 +52,7 @@ internal fun runAndroidAppCase(row: Map<String, String>, tempDir: Path) {
 
 /**
  * Without a release key the `release` signing config stays empty, so a build type signing with
- * it fails before packaging with fluxo's message (where to put which key) on both AGP lines,
+ * it fails before packaging with FKC's message (where to put which key) on both AGP lines,
  * where AGP 8 alone would silently write an unsigned APK. `SIGN_RELEASE_WITH_DEBUG` signs it
  * with the debug key for local runs, but never under `RELEASE`, whose artifacts ship; a
  * debuggable build type using that config gets the debug key with no flag.
@@ -62,7 +62,7 @@ internal fun runAndroidAppCase(row: Map<String, String>, tempDir: Path) {
 internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) {
     val wiring = """
 
-    // The consumer signs `release` with fluxo's `release` config, as a real app does.
+    // The consumer signs `release` with FKC's `release` config, as a real app does.
     extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
         buildTypes.create("staging") {
@@ -96,14 +96,14 @@ internal fun runAndroidAppSigningCases(row: Map<String, String>, tempDir: Path) 
         ) { projectDir ->
             projectDir.resolve("build.gradle.kts")
                 .writeText(markerAndroidAppBuildScript(row) + "\n" + wiring)
-            // Packaging needs a manifest; fluxo's generated locale config needs the default locale.
+            // Packaging needs a manifest; FKC's generated locale config needs the default locale.
             val main = projectDir.resolve("src/main").createDirectories()
             main.resolve("AndroidManifest.xml").writeText("<manifest />\n")
             main.resolve("res").createDirectories().resolve("resources.properties")
                 .writeText("unqualifiedResLocale=en\n")
         }
         if (shipping) continue
-        // AGP's artifact transform hands fluxo the flavoured variant's id after R8; an AGP line
+        // AGP's artifact transform hands FKC the flavoured variant's id after R8; an AGP line
         // that wires either differently leaves AGP's `<module>-free-staging.apk` or the base id.
         val apks = projectDir.resolve("build/outputs/apk/free/staging").toFile()
             .list().orEmpty().filter { it.endsWith(".apk") }
@@ -178,10 +178,10 @@ private const val BLOCKER = "testPremium (premium without a verified purchase)"
 
 /**
  * App code must compile against `BuildConfig` fields on both AGP lines, which hangs on AGP's
- * ordering: fluxo turns the feature on in `finalizeDsl` and adds its fields from `onVariants`,
+ * ordering: FKC turns the feature on in `finalizeDsl` and adds its fields from `onVariants`,
  * where `Variant.buildConfigFields` is null while the feature is off. Run 1 declares fields
- * through fluxo (a lazy value, a quote and a backslash, a `Long` above `Int.MAX_VALUE`); run 2
- * declares one in AGP's `defaultConfig` without `buildConfig = true`, which fluxo must notice.
+ * through FKC (a lazy value, a quote and a backslash, a `Long` above `Int.MAX_VALUE`); run 2
+ * declares one in AGP's `defaultConfig` without `buildConfig = true`, which FKC must notice.
  * Run 1 also sets `androidUnitTestsReturnDefaultValues` late and runs a unit test that needs it.
  */
 internal fun runAndroidAppBuildConfigCase(row: Map<String, String>, tempDir: Path) {
@@ -254,7 +254,7 @@ private fun assertDebugCommitFields(projectDir: Path) {
 
 /**
  * An app in a subproject, the layout real apps use and every single-project case misses: the
- * root guards only its build classpath, so a subproject is where fluxo's per-module setup runs.
+ * root guards only its build classpath, so a subproject is where FKC's per-module setup runs.
  * Two independent falsifiers in one build, on both AGP lines:
  * - each `release` variant's runtime classpath gets a dependency-guard baseline. Hooked on
  *   `afterEvaluate` from the root, the guard ran before AGP created those configurations and
@@ -263,7 +263,7 @@ private fun assertDebugCommitFields(projectDir: Path) {
  *   The builder is reached through `as? HasUnitTestBuilder`, so an AGP line whose builder type
  *   differs would make the setting a silent no-op;
  * - a release configuration the module already guards keeps the module's settings, so upgrading
- *   fluxo neither fails nor silently rewrites a consumer's existing guard.
+ *   FKC neither fails nor silently rewrites a consumer's existing guard.
  */
 internal fun runAndroidAppSubmoduleCase(row: Map<String, String>, tempDir: Path) {
     val dir = tempDir.resolve(row.getValue("id") + "-app-submodule")
@@ -282,16 +282,16 @@ internal fun runAndroidAppSubmoduleCase(row: Map<String, String>, tempDir: Path)
         val baseline = dir.resolve("app/dependencies/${variant}RuntimeClasspath.txt")
         check(baseline.exists()) { "No dependency-guard baseline for $variant:\n${result.output}" }
     }
-    // The module's own entry keeps its settings: fluxo's duplicate neither fails nor replaces it.
+    // The module's own entry keeps its settings: FKC's duplicate neither fails nor replaces it.
     check(dir.resolve("app/dependencies/devReleaseRuntimeClasspath.tree.txt").exists()) {
-        "fluxo's guard replaced the module's own devRelease entry (no tree baseline)"
+        "FluxoKMPConf's guard replaced the module's own devRelease entry (no tree baseline)"
     }
     check("testProdDebugUnitTest" in result.output && "testDevDebugUnitTest" !in result.output) {
         "noVerificationFlavors kept the dev unit tests, or prod lost its own:\n${result.output}"
     }
 }
 
-/** Root with the plugins, `:app` with fluxo's app setup, two flavours and `dev` unverified. */
+/** Root with the plugins, `:app` with FKC's app setup, two flavours and `dev` unverified. */
 private fun writeAppSubmoduleProject(row: Map<String, String>, projectDir: Path) {
     projectDir.resolve("settings.gradle.kts").appendText("\ninclude(\":app\")\n")
     val agp = row.getValue("agpVersion")
@@ -326,8 +326,8 @@ private fun writeAppSubmoduleProject(row: Map<String, String>, projectDir: Path)
                 noVerificationFlavors = listOf("dev")
             },
         )
-        // A module that already guards a release configuration itself, as before fluxo did:
-        // registered first (on apply, before fluxo adds its own), with a setting fluxo never uses.
+        // A module that already guards a release configuration itself, as before FKC did:
+        // registered first (on apply, before FKC adds its own), with a setting FKC never uses.
         pluginManager.withPlugin("com.dropbox.dependency-guard") {
             extensions.configure<com.dropbox.gradle.plugins.dependencyguard.DependencyGuardPluginExtension> {
                 configuration("devReleaseRuntimeClasspath") { tree = true }
@@ -439,7 +439,7 @@ internal fun runAndroidPlayPermissionsCases(row: Map<String, String>, tempDir: P
 }
 
 /**
- * AGP's custom host test suites (9.6+) are left out of `check` by AGP; fluxo wires them in. The
+ * AGP's custom host test suites (9.6+) are left out of `check` by AGP; FKC wires them in. The
  * dry-run plan of `check` must list the suite's test task and a Detekt task for its sources, and
  * the build must configure on the first AGP that has the DSL (an alpha: the case moves to the
  * row's AGP once a stable 9.6 ships).

@@ -15,7 +15,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
  * @receiver The [Project] to configure.
  *
  * @param config The configuration block for the [FluxoConfigurationExtension]. The last
- *  parameter in every `fkcSetup*` function, so a trailing lambda configures fluxo.
+ *  parameter in every `fkcSetup*` function, so a trailing lambda configures FKC.
  * @param namespace The Android namespace to use for the project.
  *
  * @param enableBuildConfig Whether to enable the BuildConfig generation.
@@ -72,7 +72,7 @@ public fun Project.fkcSetupAndroidLibrary(
  * @receiver The [Project] to configure.
  *
  * @param config Configuration block for the [FluxoConfigurationExtension]. The last
- *  parameter in every `fkcSetup*` function, so a trailing lambda configures fluxo.
+ *  parameter in every `fkcSetup*` function, so a trailing lambda configures FKC.
  *
  * @param applicationId The application ID to use for the project.
  * @param versionCode The version code to use for the project.

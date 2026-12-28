@@ -5,19 +5,26 @@
 Implement now, high priority. A done item leaves this list; `CHANGELOG.md` describes it.
 
 - [ ] Absorb the maintainer's other Gradle projects' build logic: every project (Android app, JVM, KMP)
-  configures through fluxo-kmp-conf alone, generic needs become plugin features, nothing project-internal
+  configures through FKC alone, generic needs become plugin features, nothing project-internal
   leaks in.
   - [ ] Git pre-commit hooks (the `SetupSpotless.kt` TODO): a hook a repository carries needs `core.hooksPath`
     set per clone, so other clones never run it. Ship hook installation as a feature.
+
+- [ ] **`check` tells consumers what makes their Gradle build slow or breaks its caches.** By default, for every project and for the plugins FKC supports, `check` covers what breaks Isolated Projects or Gradle's caches or makes them less effective, and inefficient task setup. FKC checks only itself that way today (`checkForbiddenGradleApi`, Google's Gradle Lint rules, the compat suite's `help` builds).
+  Proposed shape, not settled:
+  - Every project: watch the running build (tasks created for nothing, dependencies resolved or files written while configuring, configuration-cache problems, tasks that never cache) and give one verdict at the end of `check`, also when the configuration comes from the cache.
+  - Modules holding Gradle plugins or build logic: the banned-API list and the Lint rules, beside the strict `validatePlugins` they already get. `buildSrc` and included builds are builds of their own: reached only where FKC is applied.
+  - A finding in a third-party plugin is reported and never fails, since the consumer can't fix it. What only a second build shows (work repeated with nothing changed, Isolated Projects violations) is a task of its own for CI.
+  - Proves it: on the consumers on this device each finding is real and has a fix, and `check` gets no measurable slowdown. Ships with an off-switch.
 
 Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ignores
 `META-INF/versions`, and proving it would need AGP/R8 tooling in this repo's tests.
 
 ### Research (not scheduled)
 
-- [ ] **Duplicated code in what consumers ship: measure it per level, then decide what fluxo removes by
+- [ ] **Duplicated code in what consumers ship: measure it per level, then decide what FKC removes by
   default.** Consumers (Android apps, the fluxo libraries, JVM apps) get whatever duplication survives
-  fluxo's pipeline (`fluxo/shrink/*`, `ArtifactProcessingChain`, dependency-guard), and nobody has
+  FKC's pipeline (`fluxo/shrink/*`, `ArtifactProcessingChain`, dependency-guard), and nobody has
   measured how much of a shipped jar, AAR, dex or APK that is. Levels that need separate instruments:
   dependency graph (the same class from two jars or two versions; a shaded copy), bytecode (identical
   method bodies, Kotlin `inline` bodies copied into every call site, lambdas javac/kotlinc emit per
@@ -31,13 +38,13 @@ Not planned: a test that Android D8/R8 accept multi-release jars. D8 already ign
   one summary calls full identical-method folding comparable to native ICF "limited" in R8 (not checked
   against R8 source). The summaries rank removing duplicate dependencies above function merging for JVM
   size. Candidates: (a) measure first: duplicate-class and duplicate-version report over each consumer's
-  runtime classpath, method-body hash census of the shrunk output; (b) a fluxo warning when a consumer's
+  runtime classpath, method-body hash census of the shrunk output; (b) an FKC warning when a consumer's
   classpath carries the same class twice (first principle: warn on what the plugin can see); (c) R8/ProGuard
-  options fluxo could default for library and app modules once (a) shows the share; (d) source-level fixes
+  options FKC could default for library and app modules once (a) shows the share; (d) source-level fixes
   stay with each consumer. Proves a variant: shrunk artifact size and method count before/after, consumer
   tests green, startup unchanged. Closes when (a) has numbers for at least one shipped Android app and one library. Levels, tools and their limits: Vault `06-topics/programming/Each build level removes only the duplicate code it can prove equivalent.md`.
 
-- [ ] **Give Detekt's ktlint rules the line length from `.editorconfig`.** They ignore that file and assume 120 columns, so with `max_line_length = 100` a rule such as `FunctionSignature` asks to join signatures that then exceed the limit. This repo and fluxo-bcv-js each repeat the value per rule (`maxLineLength`) in `detekt.yml`. fluxo could read it once and pass it in the config layer it already puts before the consumer's own files, so a consumer's value still wins. Until then the per-rule setting works.
+- [ ] **Give Detekt's ktlint rules the line length from `.editorconfig`.** They ignore that file and assume 120 columns, so with `max_line_length = 100` a rule such as `FunctionSignature` asks to join signatures that then exceed the limit. This repo and fluxo-bcv-js each repeat the value per rule (`maxLineLength`) in `detekt.yml`. FKC could read it once and pass it in the config layer it already puts before the consumer's own files, so a consumer's value still wins. Until then the per-rule setting works.
 
 - [ ] **Shrink Kotlin/Wasm executables past what Binaryen removes: blocked until a tool reads WasmGC.** Kotlin runs Binaryen on production Wasm executables by default. [wasmshake](https://github.com/sudo-kw/wasmshake) (MIT, read at `4941b31`) goes further on other languages' output, but its guide lists WasmGC (`struct`/`array`/`rec` types) as "future work" and its parser accepts only plain function types. Two Kotlin/Wasm binaries built by fluxo projects open their type section with GC types, and Binaryen refuses them without `--enable-gc`, so wasmshake cannot read them today. Libraries publish klibs, so the size is decided in the consumer's final link and this plugin is where one fix would reach every consumer. When GC support lands, the variants are: (a) static removal checked by its `verify-shake`, a candidate default for applications; (b) splitting rarely used code into a second file loaded on first use, opt-in, needs a recorded run from the consumer; (c) deleting unrecorded code, never a default, because an input outside the recording stops the app, and removing unrecorded data can give wrong answers with no error. Strongest objection: Kotlin's own dead-code elimination plus Binaryen may leave nothing for (a); its guide expects about 0% on `wasm-opt` output. Proves a variant: smaller compressed `.wasm` in `checks/kmp` and one real consumer, tests green on that exact file, startup unchanged. Reopen when wasmshake's limitations list drops WasmGC. Evidence and limits: Vault `02-library/01-oss/dev-and-build-tooling/wasmshake.md` and `06-topics/programming/Profile-guided binary debloating.md`.
 

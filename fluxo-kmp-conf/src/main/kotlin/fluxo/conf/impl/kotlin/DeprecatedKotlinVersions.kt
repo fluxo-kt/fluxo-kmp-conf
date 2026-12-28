@@ -48,7 +48,7 @@ internal class DeprecatedKotlinVersions(
         val moveTo = KotlinLangVersion.values()
             .firstOrNull { it > v && !it.isDeprecatedByKgp }?.version ?: "a newer version"
         "Kotlin language/API version ${v.version} is deprecated by Kotlin $kotlinPluginVersion " +
-            "in ${paths.joinToString { "'$it'" }}. fluxo-kmp-conf suppresses that compiler " +
+            "in ${paths.joinToString { "'$it'" }}. FluxoKMPConf suppresses that compiler " +
             "warning so " +
             "builds with warnings as errors keep passing. Move to $moveTo or newer " +
             "(kotlinLangVersion / kotlinApiVersion)."

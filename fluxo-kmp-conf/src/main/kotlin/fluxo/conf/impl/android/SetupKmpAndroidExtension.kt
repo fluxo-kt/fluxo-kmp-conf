@@ -1,5 +1,5 @@
 @file:Suppress("UnstableApiUsage")
-// Everything here runs only once `com.android.kotlin.multiplatform.library` is applied: fluxo's
+// Everything here runs only once `com.android.kotlin.multiplatform.library` is applied: FKC's
 // AGP 9 route (AGP 8 KMP modules use the legacy Android plugins). The oldest supported AGP lacks
 // this API.
 @file:VersionGated
@@ -46,7 +46,7 @@ private fun Project.configureKmpAndroidTargets(conf: FluxoConfigurationExtension
     val mppExt = mppExtOrNull ?: run {
         logger.e(
             "$ANDROID_KMP_LIB_PLUGIN_ID applied without a Kotlin Multiplatform extension; " +
-                "skipping Fluxo auto-config of `kotlin.android { }`.",
+                "skipping FluxoKMPConf auto-config of `kotlin.android { }`.",
         )
         return
     }
@@ -113,7 +113,7 @@ private fun KotlinMultiplatformAndroidLibraryTarget.enableHostTestsWhenAbsent(
 }
 
 /**
- * Applies Fluxo defaults to a [KotlinMultiplatformAndroidLibraryExtension]; only fills in slots
+ * Applies FKC defaults to a [KotlinMultiplatformAndroidLibraryExtension]; only fills in slots
  * the consumer hasn't claimed.
  *
  * Mirrors the subset of [setupAndroidCommon] that the new extension exposes: `namespace`,

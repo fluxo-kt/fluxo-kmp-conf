@@ -116,7 +116,7 @@ internal abstract class FluxoBuild
     @get:Inject
     protected abstract val buildFeatures: BuildFeatures
 
-    /** Only for a clearer error: what fluxo sets up is the same with and without the feature. */
+    /** Only for a clearer error: what FKC sets up is the same with and without the feature. */
     val isIsolatedProjects: Boolean
         get() = buildFeatures.isolatedProjects.active.get()
 
@@ -257,7 +257,7 @@ internal abstract class FluxoBuild
         }
         testsDisabled = testsDisabledReason != null
 
-        // The one lifecycle line per build: the toolchain fluxo adapts to and the modes that
+        // The one lifecycle line per build: the toolchain FKC adapts to and the modes that
         // change what it sets up.
         logger.lifecycle(environmentBanner(project, testsDisabledReason))
 
@@ -266,7 +266,8 @@ internal abstract class FluxoBuild
             if (name != null) {
                 project.reportProblem(
                     FluxoProblem.TESTS_OFF,
-                    "`$name` runs no tests: fluxo turns them off because of $testsDisabledReason.",
+                    "`$name` runs no tests: FluxoKMPConf turns them off because of " +
+                        "$testsDisabledReason.",
                     fix = "Unset DISABLE_TESTS, and don't exclude `check` or `test`, to run them.",
                 )
             }
@@ -279,7 +280,7 @@ internal abstract class FluxoBuild
     }
 
     private fun environmentBanner(project: Project, testsOffReason: String?): String = buildString {
-        append("fluxo-kmp-conf: Gradle ${project.gradle.gradleVersion}, JDK $JRE_VERSION_STRING, ")
+        append("FluxoKMPConf: Gradle ${project.gradle.gradleVersion}, JDK $JRE_VERSION_STRING, ")
         append("Kotlin $kotlinPluginVersion")
         AgpVersion.current(project)?.let { append(", AGP $it") }
         composePluginVersion(project)?.let { append(", Compose $it") }

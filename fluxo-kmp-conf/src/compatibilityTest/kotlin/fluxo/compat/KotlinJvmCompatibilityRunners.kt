@@ -9,7 +9,7 @@ import org.gradle.testkit.runner.TaskOutcome
 
 /**
  * The consumer shape where the Kotlin plugin sits on the root `buildscript` classpath and only
- * fluxo is in `plugins {}`. Fluxo resolves from the local Maven repository like any consumer's,
+ * FKC is in `plugins {}`. FKC resolves from the local Maven repository like any consumer's,
  * so the row's `kgpVersion` is the Kotlin plugin it runs against.
  *
  * Each case builds its own project directory, so they run as separate, concurrent tests: one
@@ -95,7 +95,7 @@ private fun runKotlinJvmLifecycle(row: Map<String, String>, tempDir: Path) {
 
 /**
  * An optional tool the consumer didn't declare (here task-tree, requested by its task name) is
- * fetched by fluxo. Loaded into fluxo's own class loader, its tasks broke the configuration cache
+ * fetched by FKC. Loaded into FKC's own class loader, its tasks broke the configuration cache
  * ("could not be encoded"); Gradle must fetch it, so the cache stores the build and reuses it.
  */
 private fun runFetchedToolCase(row: Map<String, String>, tempDir: Path) {
@@ -123,7 +123,7 @@ private fun runFetchedToolCase(row: Map<String, String>, tempDir: Path) {
 
 /**
  * taskinfo's newest release reads a Gradle-internal method signature that Gradle 9.8 dropped
- * (`NoSuchMethodError` in `tiTree`). Where it is gone fluxo skips the tool and says why; where it
+ * (`NoSuchMethodError` in `tiTree`). Where it is gone FKC skips the tool and says why; where it
  * exists (the 9.0 floor) `tiTree` must still work, so the probe can't over-skip.
  */
 private fun runTaskInfoCase(row: Map<String, String>, tempDir: Path) {
@@ -147,7 +147,7 @@ private fun runTaskInfoCase(row: Map<String, String>, tempDir: Path) {
 /**
  * A `pinned` catalog bundle raises the root build classpath: the settings plugin adds it as
  * constraints before Gradle resolves that classpath, so the newer jar is the one that runs. okio
- * is on the root classpath (3.6.0) through fluxo's bundled Spotless; the pin is newer. Fails if
+ * is on the root classpath (3.6.0) through FKC's bundled Spotless; the pin is newer. Fails if
  * the pin is not applied, and if the "in use" warning (for builds without the settings plugin)
  * fires although it is. The second pin raises a module Gradle wants `strictly` older, which a
  * constraint alone turns into a version conflict that fails the build.
@@ -185,7 +185,7 @@ private fun runRootClasspathPinCase(row: Map<String, String>, tempDir: Path) {
 }
 
 /**
- * A plugin applied in the settings script loads before any pin applies, so fluxo can only warn
+ * A plugin applied in the settings script loads before any pin applies, so FKC can only warn
  * and print the block that raises the module. Kover brings FreeMarker 2.3.32 there, and Gradle
  * wants the JetBrains annotations `strictly` at 13.0. The second build pastes exactly the printed
  * block and must be silent, which proves both that the advice works and that the warning reads the
@@ -335,7 +335,7 @@ private val FIRST_KOTLIN_DEPRECATING_2_1 = KotlinVersion(2, 4)
 private val HELP = listOf("help")
 
 /** Copy of `fluxo.log.EXPLAIN_HEADER`: this test source set cannot see the plugin's internals. */
-private const val EXPLAIN_HEADER = "fluxo-kmp-conf derived settings (FLUXO_EXPLAIN):"
+private const val EXPLAIN_HEADER = "FluxoKMPConf derived settings (FLUXO_EXPLAIN):"
 
 /** [setup] lines go inside `fkcSetupKotlin {}`, after the fixture's own settings. */
 private fun kotlinJvmConsumerBuildScript(row: Map<String, String>, vararg setup: String): String =

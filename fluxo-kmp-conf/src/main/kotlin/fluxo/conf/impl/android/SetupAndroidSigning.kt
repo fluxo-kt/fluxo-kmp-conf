@@ -54,7 +54,7 @@ internal fun ApplicationExtension.setupSigningIn(project: Project, signDebugWith
                         .configureFrom(properties, project, releaseKeyAlias, release = true)
                 }
             }
-            // The upper-case spelling most Android projects and templates use; fluxo's own keys
+            // The upper-case spelling most Android projects and templates use; FKC's own keys
             // win when both are present. KEY_PASSWORD falls back to the store password, as above.
             val storePath = properties["STORE_FILE"]?.toString()
             val upperAlias = properties["KEY_ALIAS"]?.toString()
@@ -89,7 +89,7 @@ internal fun ApplicationExtension.setupSigningIn(project: Project, signDebugWith
         }
         if (!releaseConfigured) {
             // `maybeCreate` throughout: a consumer may declare `release` itself (a build script, a
-            // convention plugin); fluxo fills it in rather than failing on the duplicate name.
+            // convention plugin); FKC fills it in rather than failing on the duplicate name.
             project.setupKeylessRelease(maybeCreate(RELEASE), debug, roots)
         }
     }

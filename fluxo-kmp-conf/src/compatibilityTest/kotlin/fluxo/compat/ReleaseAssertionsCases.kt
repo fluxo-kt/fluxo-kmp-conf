@@ -9,7 +9,7 @@ import java.nio.file.Path
  * nullability contract: a Java caller's `null` fails at the API boundary, naming the parameter.
  * Stripping them (`-Xno-param-assertions` and its siblings) pays off only for obfuscated app
  * code. The case reads the compiled class, so it fails whether the flags are added to a library
- * or dropped from an app, by fluxo or by a change in how the compiler applies them.
+ * or dropped from an app, by FKC or by a change in how the compiler applies them.
  */
 internal fun runReleaseAssertionsCase(row: Map<String, String>, tempDir: Path) {
     fun compiledApi(name: String, vararg setup: String): String {

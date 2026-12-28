@@ -10,7 +10,7 @@ import org.gradle.api.Project
  * registers `uploadCrashlyticsSymbolFile<V>` (only where `nativeSymbolUploadEnabled` is on)
  * without wiring it into any build task, so a plain `bundleRelease` ships an app whose native
  * crashes arrive unsymbolicated. Finalising `package<V>` and `package<V>Bundle` mirrors the
- * mapping upload: every artifact of the variant gets its symbols. Matched by name because fluxo
+ * mapping upload: every artifact of the variant gets its symbols. Matched by name because FKC
  * takes no Crashlytics dependency and the task exists only where the consumer enabled it.
  */
 internal fun Project.uploadCrashlyticsNativeSymbolsWithPackaging() {

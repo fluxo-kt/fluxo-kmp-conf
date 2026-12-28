@@ -12,7 +12,7 @@ import org.gradle.api.Project
  *
  * Detekt 2 registers a task for every variant and applies its own `ignoredBuildTypes` /
  * `ignoredFlavors` only to its `detektMain`/`detektTest` aggregates (2.0.0-alpha.6
- * `DetektAndroidCompilations`), so fluxo's `detektAll` and `check`, which take every task, would
+ * `DetektAndroidCompilations`), so FKC's `detektAll` and `check`, which take every task, would
  * still compile and analyse each skipped variant. A disabled task also drops out of the baseline
  * merge and the root SARIF verdict. Test components are matched by name: their names extend their
  * variant's (`minimalRelease` → `minimalReleaseUnitTest`), which holds on every supported AGP.

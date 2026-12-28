@@ -4,7 +4,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 
 /**
- * Every Kotlin-independent KSP release (2.3.0 and newer, the line fluxo provides) calls
+ * Every Kotlin-independent KSP release (2.3.0 and newer, the line FKC provides) calls
  * `KotlinJvmCompilerOptions.getJvmDefault()`, which only Kotlin Gradle plugin 2.2+ has: on Kotlin
  * 2.1 `kspKotlin` dies with a bare `NoSuchMethodError` mid-build. There only the Kotlin-tied
  * releases work, named `<kotlin version>-<ksp version>` (e.g. `2.1.21-2.0.2`). Checked at
@@ -21,11 +21,11 @@ internal fun Project.checkKspFitsKotlin(kotlinPluginVersion: KotlinVersion) {
 }
 
 /**
- * Applies KSP through [apply], replacing KSP's own refusal of an old Kotlin with fluxo's message.
+ * Applies KSP through [apply], replacing KSP's own refusal of an old Kotlin with FKC's message.
  *
  * KSP 2.3.16 and newer check their Kotlin floor while being applied ("The minimum supported
  * Kotlin Gradle Plugin version is …"), before [checkKspFitsKotlin] can run, and their message
- * only says to upgrade Kotlin. Below Kotlin 2.2 fluxo's message also names the other fix, the
+ * only says to upgrade Kotlin. Below Kotlin 2.2 FKC's message also names the other fix, the
  * Kotlin-tied KSP release. Only that refusal is replaced, with KSP's error kept as the cause:
  * any other failure, or the same text on Kotlin 2.2+ (KSP's floor is 2.2.10 there, which KSP's
  * own message already explains), propagates unchanged.

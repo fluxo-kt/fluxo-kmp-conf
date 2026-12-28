@@ -34,7 +34,7 @@ private val CRASH_CLASS = setOf(
  * Issues whose message names the newest version upstream has published. Lint matches baseline
  * entries by message and tolerates no digit drift (lint-api `LintBaseline.stringsEquivalent`),
  * so the entry stops matching on the day upstream releases and the build fails with no change in
- * the code. Fluxo already disables them while re-baselining; this catches older baselines.
+ * the code. FKC already disables them while re-baselining; this catches older baselines.
  */
 internal val LINT_UPSTREAM_VERSION_IDS = setOf(
     "GradleDependency",
@@ -57,7 +57,7 @@ internal fun lintBaselineIssueIds(file: File): List<String> {
 /**
  * Removes from a freshly written baseline every issue that must be fixed rather than accepted
  * (runtime failures, translation gaps), so `updateLintBaseline` can never bury one: the live
- * Lint run keeps failing on it. Upstream-version issues are not touched here: fluxo disables
+ * Lint run keeps failing on it. Upstream-version issues are not touched here: FKC disables
  * them while re-baselining, so they never reach the file. A baseline left empty is deleted, as
  * Lint itself does when it finds nothing.
  */

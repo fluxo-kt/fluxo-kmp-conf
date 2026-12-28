@@ -56,9 +56,9 @@ private fun optInBuildScript(row: Map<String, String>, optIns: String) =
     """.trimIndent()
 
 /**
- * With coroutines on a test compilation's classpath, fluxo's default setup opts it into the
+ * With coroutines on a test compilation's classpath, FKC's default setup opts it into the
  * coroutines markers: `getCancellationException` is ERROR-level `InternalCoroutinesApi`, so the
- * test sources compile only with them. fluxo reads that from the compilation's resolved graph,
+ * test sources compile only with them. FKC reads that from the compilation's resolved graph,
  * where the module is named per platform (`…-core-jvm`, `…-core-linuxx64`), hence one JVM and one
  * native target. `optInInternal` asks for the markers in main code too, which has no coroutines
  * here: it must get none, or the CI-mode compile fails on the unresolved markers.

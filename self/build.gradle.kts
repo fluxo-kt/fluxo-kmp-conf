@@ -68,7 +68,7 @@ dependencies {
     // Verified by the `verifyBuildScriptMirror` task (runs as part of `check`).
     // MIRROR-START
     // Bundled tool plugins are published as `prefers`, not `requires`: a version the consumer
-    // declares wins, older or newer (a `requires` replaced any lower one), so fluxo's code meets
+    // declares wins, older or newer (a `requires` replaced any lower one), so FKC's code meets
     // the consumer's tool version. With none declared, ours is used.
     fun preferred(module: String, v: String) = implementation(module) { version { prefer(v) } }
     fun preferred(p: Provider<MinimalExternalModuleDependency>) =
@@ -77,7 +77,7 @@ dependencies {
     implementation(libs.tomlj)
     // Spotless util classes are used internally
     preferred(libs.plugin.spotless)
-    // Both Detekt lines are configured with typed code, so both must be on fluxo's classpath:
+    // Both Detekt lines are configured with typed code, so both must be on FKC's classpath:
     // a plugin downloaded at runtime would be invisible to it.
     preferred(libs.plugin.detekt)
     preferred(libs.plugin.detekt2)

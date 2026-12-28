@@ -14,7 +14,7 @@ import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
  * unless the module brings a plugin that does it.
  *
  * Kotlin's Gradle plugin for it (`org.jetbrains.kotlin.plugin.atomicfu`) does the same with its
- * switches on, but fluxo can't apply that one: a root script sets a module up before the module's
+ * switches on, but FKC can't apply that one: a root script sets a module up before the module's
  * own `plugins {}` block runs, and a module that declares Kotlin's plugin there fails, as its
  * extension can't be added twice. Kotlin asks [isApplicable] only after the module's script, when
  * everything the module applies is known.

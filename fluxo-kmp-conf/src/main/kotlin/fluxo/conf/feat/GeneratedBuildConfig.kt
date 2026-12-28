@@ -15,8 +15,8 @@ import org.gradle.api.provider.Provider
 /**
  * Routes a Kotlin/JVM or KMP module's `buildConfigField` declarations to the build-config
  * generator the module applies (Android modules use Android's own `BuildConfig` instead).
- * fluxo never applies or versions a generator itself: the module picks one in `plugins {}`, and
- * fluxo feeds it, so one declaration works whichever generator a project standardised on.
+ * FKC never applies or versions a generator itself: the module picks one in `plugins {}`, and
+ * FKC feeds it, so one declaration works whichever generator a project standardised on.
  *
  * A field nothing generates is a misconfiguration the build would otherwise report only as an
  * unresolved reference somewhere in app code, so it gets a warning naming the plugin line.
@@ -65,7 +65,7 @@ internal fun FluxoConfigurationExtensionImpl.setupGeneratedBuildConfig() {
 
 /**
  * gmazzo's `buildConfigField(Class, String, Provider)`, called by reflection on purpose: a
- * plugin a subproject applies lives in that project's class loader, which fluxo's (the root's)
+ * plugin a subproject applies lives in that project's class loader, which FKC's (the root's)
  * cannot see, so a typed call fails with `NoClassDefFoundError` (see
  * `markAsMustRunAfterBuildConfigTasks`). This public overload takes only JDK and Gradle types,
  * keeps the value lazy, and treats a `String` of type `String` as a literal (its
@@ -84,7 +84,7 @@ private fun Project.addGmazzoBuildConfigFields(fields: Map<String, BuildConfigFi
         reportProblem(
             FluxoProblem.TOOL_TOO_OLD,
             message = "This '$BUILD_CONFIG_PLUGIN_ID' version has no lazy typed " +
-                "buildConfigField, so fluxo can't add ${fields.keys} to '$path'.",
+                "buildConfigField, so FluxoKMPConf can't add ${fields.keys} to '$path'.",
             fix = "Use a current '$BUILD_CONFIG_PLUGIN_ID' version.",
         )
         return
@@ -131,8 +131,8 @@ private fun Project.addBuildKonfigFields(
             val type = typeClass.enumConstants
                 .firstOrNull { (it as Enum<*>).name == spec.type.name }
                 ?: error(
-                    "This BuildKonfig version has no field type ${spec.type.name}, so fluxo " +
-                        "can't add buildConfigField \"$name\" to '$path'.",
+                    "This BuildKonfig version has no field type ${spec.type.name}, so " +
+                        "FluxoKMPConf can't add buildConfigField \"$name\" to '$path'.",
                 )
             add.invoke(this, type, name, spec.value.get().toString())
         }

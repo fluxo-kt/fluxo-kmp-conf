@@ -2,7 +2,7 @@ package fluxo.annotation
 
 /**
  * Marks code that calls Gradle, Kotlin Gradle plugin or AGP API missing from the oldest version
- * fluxo supports; every caller must reach it only where that API exists (a version check, a
+ * FKC supports; every caller must reach it only where that API exists (a version check, a
  * presence probe or a `NoSuchMethodError` catch).
  *
  * The oldest-version linkage check (`checkFloorLinkage`) skips marked code, so keep each marked

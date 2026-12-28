@@ -9,7 +9,7 @@ import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.TaskOutcome
 
 /**
- * Publication enabled but fluxo's setup can't run because the project has no version. A
+ * Publication enabled but FKC's setup can't run because the project has no version. A
  * publishing build must fail with that cause, not run on with an error line and stop later at a
  * missing task; a build that doesn't publish keeps passing, as it did before, with a warning that
  * names the cause and its fix.
@@ -270,12 +270,12 @@ internal fun runLocalSnapshotRepositoryCase(row: Map<String, String>, tempDir: P
 }
 
 /**
- * CI secrets often hold the signing key with escaped line breaks. fluxo repairs such a key, but
+ * CI secrets often hold the signing key with escaped line breaks. FKC repairs such a key, but
  * Vanniktech reads the raw `signingInMemoryKey` property when it turns signing on, and the last
  * key set wins: with the raw one every release build fails after its tag is pushed. Gradle also
  * drops a key whose password is null ("No configured signatory"), though a key may have none.
  * Given an empty one instead, a forgotten password surfaces as Bouncy Castle's "checksum
- * mismatch in checksum of 20 bytes", so fluxo must name the setting itself.
+ * mismatch in checksum of 20 bytes", so FKC must name the setting itself.
  */
 internal fun runSigningKeyCase(row: Map<String, String>, tempDir: Path) {
     signPublication(row, tempDir, ESCAPED_SIGNING_KEY, password = "compat", useVanniktech = true)

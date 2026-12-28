@@ -37,8 +37,8 @@ internal fun Project.setupSpotless(
         if (ctx.firstInBuild("spotless-too-old")) {
             reportProblem(
                 FluxoProblem.TOOL_TOO_OLD,
-                "Spotless on the build classpath is older than 7.0, which fluxo's formatting " +
-                    "setup needs, so Spotless is not set up.",
+                "Spotless on the build classpath is older than 7.0, which FluxoKMPConf's " +
+                    "formatting setup needs, so Spotless is not set up.",
                 fix = "Declare Spotless 7.0 or newer, or remove your Spotless version to use " +
                     "the bundled one.",
             )
@@ -174,7 +174,7 @@ internal fun Project.setupSpotless(
     }
 
     // Only for a consumer who predeclares formatters: Spotless then refuses, in every module, any
-    // formatter missing from that root block, so fluxo's own must be in it. fluxo never turns
+    // formatter missing from that root block, so FKC's own must be in it. FKC never turns
     // predeclaring on itself. Spotless resolves the predeclared jars while Gradle stores the
     // root's helper task in the configuration cache, and a module's Spotless task stored earlier
     // finds none and fails the build ("Add a step with […] into the `spotlessPredeclare` block").
