@@ -83,8 +83,13 @@ public val DEFAULT_COMMON_JS_CONF: KotlinTarget.() -> Unit = {
 
         // Generate TypeScript declaration files
         // https://kotlinlang.org/docs/js-ir-compiler.html#preview-generation-of-typescript-declaration-files-d-ts
-        if (!isWasiComponent || project.fluxoConfiguration?.isApplication == true) {
+        if (!isWasiComponent) {
             binaries.executable()
+        } else {
+            // Decided after the build script, which may set `isApplication` below its setup call.
+            project.afterEvaluate {
+                if (fluxoConfiguration?.isApplication == true) binaries.executable()
+            }
         }
         // WASI has no JS host to declare types for: the Kotlin 2.4 compiler crashes linking a
         // WASI executable with them ("Cannot access to js related std in wasi mode").

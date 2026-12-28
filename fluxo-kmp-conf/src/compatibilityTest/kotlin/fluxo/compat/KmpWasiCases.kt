@@ -22,7 +22,11 @@ internal fun runKmpWasiLibraryCase(row: Map<String, String>, tempDir: Path) {
     }
 }
 
-/** An application must still get its WASI component without declaring the executable itself. */
+/**
+ * An application must still get its WASI component without declaring the executable itself, also
+ * when it sets `isApplication` below the setup call: read there, the value is not final yet, and
+ * the component would be missing from a green build.
+ */
 internal fun runKmpWasiApplicationCase(row: Map<String, String>, tempDir: Path) {
     val projectDir = tempDir.resolve("${row.getValue("id")}-wasi-app")
     val result = runKmpWasiConsumer(row, tempDir, projectDir, listOf("assemble"), app = true)
@@ -58,7 +62,6 @@ private fun runKmpWasiConsumer(
 
         fkcSetupMultiplatform(
             config = {
-                isApplication = $app
                 setupVerification = false
                 enablePublication = false
                 enableGradleDoctor = false
@@ -67,6 +70,7 @@ private fun runKmpWasiConsumer(
             kmp = { wasmWasi() },
             kotlin = { sourceSets.commonTest.dependencies { implementation(kotlin("test")) } },
         )
+        fluxoConfiguration { isApplication = $app }
         """.trimIndent(),
     )
     val main = if (app) "fun main() = println(\"wasi\")" else "fun wasi(): Int = 1"
