@@ -9,7 +9,8 @@ import kotlin.io.path.inputStream
 import kotlin.io.path.outputStream
 
 /**
- * JVM target and JDK API cases of the Kotlin/JVM consumer fixture ([kotlinJvmConsumerCases]).
+ * JVM target and JDK API cases of the Kotlin/JVM consumer fixture ([kotlinJvmConsumerCases])
+ * whose result depends on the consumer's Kotlin; [jvmCasesForAnyKotlin] has the others.
  * One test per project directory: the builds in a group share and reuse their directory, so
  * they stay in order, while groups run concurrently. As one chain they set the whole lane's time,
  * so a build gets its own directory unless it reads an earlier build's output.
@@ -19,6 +20,25 @@ internal fun kotlinJvmTargetCases(
     tempDir: Path,
 ): List<Pair<String, () -> Unit>> = listOf(
     "jvm-target-26" to { runJvmTarget26Case(row, tempDir) },
+    "jdk-api-limit-kotlin" to {
+        runKotlinJvmVariant(
+            row,
+            tempDir,
+            "jdk21-kotlin",
+            jdk = JDK_21,
+            source = USES_JDK_21_API,
+            // The module sets no target, so the failure must point at the new library default.
+            expectFailure = listOf(USES_JDK_21_API_ERROR, DEFAULTED_TARGET_HINT),
+        )
+    },
+    "jdk-api-limit-tests" to { runDefaultTargetWithNewerTestApiCase(row, tempDir) },
+)
+
+/** Set by FKC through Gradle and `javac`, so the result does not depend on the Kotlin line. */
+internal fun jvmCasesForAnyKotlin(
+    row: Map<String, String>,
+    tempDir: Path,
+): List<Pair<String, () -> Unit>> = listOf(
     "android-floor-jvm-target" to { runAndroidFloorJvmTargetCase(row, tempDir) },
     "jdk-classes-on-classpath" to { runJdkClassesOnClasspathCases(row, tempDir) },
     "toolchain-api-limit" to { runToolchainJdkApiLimitCases(row, tempDir) },
@@ -103,17 +123,6 @@ private fun jdkApiLimitCases(
             tasks = COMPILE_JAVA,
         )
     },
-    "jdk-api-limit-kotlin" to {
-        runKotlinJvmVariant(
-            row,
-            tempDir,
-            "jdk21-kotlin",
-            jdk = JDK_21,
-            source = USES_JDK_21_API,
-            // The module sets no target, so the failure must point at the new library default.
-            expectFailure = listOf(USES_JDK_21_API_ERROR, DEFAULTED_TARGET_HINT),
-        )
-    },
     // The switch-off lifts both limits: the same calls compile at target 17 on JDK 21.
     "jdk-api-limit-off" to {
         runKotlinJvmVariant(
@@ -128,7 +137,6 @@ private fun jdkApiLimitCases(
             tasks = listOf("compileKotlin") + COMPILE_JAVA,
         )
     },
-    "jdk-api-limit-tests" to { runDefaultTargetWithNewerTestApiCase(row, tempDir) },
 )
 
 /**

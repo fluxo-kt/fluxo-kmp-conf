@@ -14,15 +14,9 @@ import kotlin.io.path.writeText
  * build must warn that nothing generates them. A field declared after `fkcSetup*()` must
  * still reach gmazzo (fed lazily) and be reported under BuildKonfig (which merges first). A
  * field the root declares must reach the subproject's generated class.
- * BuildKonfig 0.24 pins KGP 2.4.20 and Gradle 8.14+, so it runs on the newest-Kotlin rows only.
  */
 internal fun runGeneratedBuildConfigCase(row: Map<String, String>, tempDir: Path) {
-    val generators = buildList {
-        add(Generator.GMAZZO)
-        if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) add(Generator.BUILDKONFIG)
-        add(Generator.NONE)
-    }
-    for (generator in generators) {
+    for (generator in Generator.entries) {
         val name = "build-config-" + generator.name.lowercase()
         val output = runConsumerCase(
             row,

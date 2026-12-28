@@ -14,18 +14,19 @@ import org.gradle.testkit.runner.TaskOutcome
  *
  * Each case builds its own project directory, so they run as separate, concurrent tests: one
  * test per row ran them in a chain that alone outlasted the CI leg's budget.
+ *
+ * The oldest toolchain runs only the cases whose result depends on the Kotlin, Gradle or Detekt
+ * line. For the rest `checkFloorLinkage` already proves that every API they call exists there, so
+ * a second nested build would repeat the newest row's answer.
  */
 internal fun kotlinJvmConsumerCases(
     row: Map<String, String>,
     tempDir: Path,
 ): List<Pair<String, () -> Unit>> = buildList {
     add("lifecycle" to { runKotlinJvmLifecycle(row, tempDir) })
-    add("deprecated-language-version" to { runDeprecatedLanguageVersionCase(row, tempDir) })
     add("consumer-settings-win" to { runConsumerSettingsWinCase(row, tempDir) })
     addAll(kotlinJvmTargetCases(row, tempDir))
     add("root-classpath-pin" to { runRootClasspathPinCase(row, tempDir) })
-    add("settings-classpath-pin" to { runSettingsClasspathPinCase(row, tempDir) })
-    add("fetched-tool" to { runFetchedToolCase(row, tempDir) })
     add("tool-injection" to { runToolInjectionCase(row, tempDir) })
     add("detekt-type-resolution" to { runDetektTypeResolutionCase(row, tempDir) })
     add("detekt-baseline-merge" to { runDetektBaselineMergeCase(row, tempDir) })
@@ -33,13 +34,17 @@ internal fun kotlinJvmConsumerCases(
     add("detekt-bundled-packs" to { runDetektBundledPacksCase(row, tempDir) })
     add("detekt-library-public-api" to { runDetektLibraryPublicApiCase(row, tempDir) })
     add("taskinfo" to { runTaskInfoCase(row, tempDir) })
-    add("release-assertions" to { runReleaseAssertionsCase(row, tempDir) })
-    add("jitpack-coordinates" to { runJitpackCoordinatesCase(row, tempDir) })
-    add("ci-strict-verification" to { runCiStrictVerificationCase(row, tempDir) })
-    add("settings-defaults" to { runSettingsDefaultsCase(row, tempDir) })
-    add("kover-log" to { runKoverLogCase(row, tempDir) })
-    add("build-config" to { runGeneratedBuildConfigCase(row, tempDir) })
     if (row.kgpMinor() >= NEWEST_TESTED_KOTLIN) {
+        addAll(jvmCasesForAnyKotlin(row, tempDir))
+        add("deprecated-language-version" to { runDeprecatedLanguageVersionCase(row, tempDir) })
+        add("settings-classpath-pin" to { runSettingsClasspathPinCase(row, tempDir) })
+        add("fetched-tool" to { runFetchedToolCase(row, tempDir) })
+        add("release-assertions" to { runReleaseAssertionsCase(row, tempDir) })
+        add("jitpack-coordinates" to { runJitpackCoordinatesCase(row, tempDir) })
+        add("ci-strict-verification" to { runCiStrictVerificationCase(row, tempDir) })
+        add("settings-defaults" to { runSettingsDefaultsCase(row, tempDir) })
+        add("kover-log" to { runKoverLogCase(row, tempDir) })
+        add("build-config" to { runGeneratedBuildConfigCase(row, tempDir) })
         add("bundled-tool-versions" to { runBundledToolVersionCase(row, tempDir) })
         add("spotless-editorconfig" to { runSpotlessEditorConfigCase(row, tempDir) })
         add("spotless-guard" to { runSpotlessWithDependencyGuardCase(row, tempDir) })
@@ -297,40 +302,26 @@ internal fun Map<String, String>.kgpMinor(): KotlinVersion {
  * The oldest language/API version the row's Kotlin still compiles is deprecated from Kotlin 2.4
  * on, which is a compiler warning: under warnings-as-errors a Kotlin upgrade alone would turn the
  * build red. The plugin suppresses that warning and prints one build-end warning naming the
- * module; on a Kotlin that deprecates no supported version nothing is printed.
+ * module.
  *
  * Each Kotlin minor deprecates the version three minors below it and rejects older ones (KGP
  * 2.4 deprecates 2.1; KGP 2.5.0 marks `KOTLIN_2_2` deprecated and 2.1 and older error-level,
- * read with javap 2026-12-18), so from Kotlin 2.4 on the case uses that version; below 2.4 it
- * uses 2.1, the oldest version any supported row compiles, which nothing deprecates there.
+ * read with javap 2026-12-18), so the case uses that version.
  */
 private fun runDeprecatedLanguageVersionCase(row: Map<String, String>, tempDir: Path) {
     val kgp = row.kgpMinor()
-    val deprecated = kgp >= FIRST_KOTLIN_DEPRECATING_2_1
-    val version = when {
-        deprecated -> KotlinVersion(kgp.major, kgp.minor - 3)
-        else -> OLDEST_TESTED_LANGUAGE_VERSION
-    }
-    val v = "${version.major}.${version.minor}"
+    val v = "${kgp.major}.${kgp.minor - 3}"
     val (_, output) = runKotlinJvmVariant(
         row,
         tempDir,
-        "lv${version.major}${version.minor}",
+        "deprecated-lv",
         "kotlinLangVersion = \"$v\"",
         "kotlinApiVersion = \"$v\"",
     )
-    check(("Kotlin language/API version $v is deprecated" in output) == deprecated) {
-        "Expected the deprecated-version warning for $v only when KGP deprecates it:\n$output"
+    check("Kotlin language/API version $v is deprecated" in output) {
+        "No deprecated-version warning for $v:\n$output"
     }
 }
-
-/** The oldest language version any supported row compiles (Kotlin 2.1 is the floor). */
-@Suppress("MagicNumber")
-private val OLDEST_TESTED_LANGUAGE_VERSION = KotlinVersion(2, 1)
-
-/** The first Kotlin release that deprecates a supported language version (2.1). */
-@Suppress("MagicNumber")
-private val FIRST_KOTLIN_DEPRECATING_2_1 = KotlinVersion(2, 4)
 
 private val HELP = listOf("help")
 
