@@ -20,7 +20,8 @@ import org.gradle.testkit.runner.BuildResult
  *   on CI or release builds, hence [TRIPWIRE_ENVIRONMENT]. Going through the consumer switch keeps
  *   the plugin's deliberate exclusions (tests, metadata, JS), so a fixture fails exactly where a
  *   strict consumer would, e.g. on a compiler flag that the consumer's Kotlin no longer knows.
- * - A `help` build needs none of the tasks fluxo sets up: [assertNoNeedlessTasks].
+ * - A `help` build needs none of the tasks fluxo sets up and no dependency
+ *   ([assertNoNeedlessWork]), and writes nothing ([assertNothingWritten]).
  *
  * The same script applies the row's `kotlinLangVersion`/`kotlinApiVersion` columns through the
  * plugin's root DSL, which every module inherits; `-` keeps the consumer's KGP default. Set
@@ -83,7 +84,7 @@ internal fun tripwireArguments(
                     .invoke(conf, true)
                 $versionSetters
             }
-            ${PRINT_NEEDLESS_TASKS.takeIf { HELP_TASK in arguments }.orEmpty()}
+            ${PRINT_NEEDLESS_WORK.takeIf { HELP_TASK in arguments }.orEmpty()}
         }
         """.trimIndent(),
     )
@@ -101,8 +102,9 @@ internal fun tripwireArguments(
 
 internal val TRIPWIRE_ENVIRONMENT = mapOf("CI" to "true")
 
-private const val HELP_TASK = "help"
+internal const val HELP_TASK = "help"
 private const val NEEDLESS_TASK = "NEEDLESS-TASK "
+private const val NEEDLESS_RESOLUTION = "NEEDLESS-RESOLUTION "
 
 /**
  * Prints each task created for no reason in a `help` build, judged by the stack that created it:
@@ -112,8 +114,19 @@ private const val NEEDLESS_TASK = "NEEDLESS-TASK "
  *   Compose Hot Reload, which does this to its own.
  *
  * Gradle's publishing creates a publication's artifacts at once for anybody, so those don't count.
+ *
+ * Also prints each configuration that fluxo's own code resolves, with the code that asked.
  */
-private val PRINT_NEEDLESS_TASKS = """
+private val PRINT_NEEDLESS_WORK = """
+    configurations.configureEach {
+        val configuration = name
+        incoming.beforeResolve {
+            val asker = Throwable().stackTrace.firstOrNull { it.className.startsWith("fluxo.") }
+            if (asker != null) {
+                println("$NEEDLESS_RESOLUTION${'$'}configuration of ${'$'}path, asked for by ${'$'}asker")
+            }
+        }
+    }
     tasks.configureEach {
         val stack = Throwable().stackTrace
         // Gradle, the language runtimes and this script only pass the request on.
@@ -133,14 +146,36 @@ private val PRINT_NEEDLESS_TASKS = """
 """
 
 /**
- * A task that a `help` build creates, every build of every consumer creates and configures, and
- * nothing else shows it.
+ * What a `help` build creates or resolves, every build of every consumer does too, and nothing
+ * else shows it.
  */
-internal fun BuildResult.assertNoNeedlessTasks() {
+internal fun BuildResult.assertNoNeedlessWork() {
     val created = output.lines().filter { it.startsWith(NEEDLESS_TASK) }
-    check(created.isEmpty()) {
-        "This build created tasks it does not run. Set tasks up in `configureEach`, and look up " +
-            "only names the task graph holds:\n" + created.joinToString("\n")
+    val resolved = output.lines().filter { it.startsWith(NEEDLESS_RESOLUTION) }
+    check(created.isEmpty() && resolved.isEmpty()) {
+        "This build did work it does not need. Set tasks up in `configureEach`, look up only " +
+            "names the task graph holds, and pass a configuration to a task input instead of " +
+            "reading its files while configuring:\n" + (created + resolved).joinToString("\n")
+    }
+}
+
+/** Everything inside the `build` folders of [projectDir], except the reports of Gradle itself. */
+internal fun builtPaths(projectDir: Path): Set<String> = projectDir.toFile().walkTopDown()
+    .onEnter { it.name !in GRADLE_OWN_DIRS }
+    .map { it.relativeTo(projectDir.toFile()).invariantSeparatorsPath }
+    .filter { "build" in it.split('/').dropLast(1) && !it.endsWith("build/reports") }
+    .toSet()
+
+private val GRADLE_OWN_DIRS = setOf(".gradle", ".kotlin", "problems", "configuration-cache")
+
+/**
+ * A `help` build runs no task that writes. Whatever appears was written while configuring, which a
+ * configuration-cache hit skips: after `clean` such a file is missing and nothing says so.
+ */
+internal fun assertNothingWritten(paths: Set<String>) {
+    check(paths.isEmpty()) {
+        "This build wrote files while configuring. Write them in a task:\n" +
+            paths.joinToString("\n")
     }
 }
 

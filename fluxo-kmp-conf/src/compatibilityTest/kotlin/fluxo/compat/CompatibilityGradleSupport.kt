@@ -129,6 +129,7 @@ internal fun runConsumerCase(
     writeProject(projectDir)
     val args = gradleArguments(tasks) + arguments
     val runner = compatRunner(row, projectDir, args, environment)
+    val written = if (tasks == listOf(HELP_TASK)) builtPaths(projectDir) else null
 
     val result = if (expectFailure.isEmpty()) {
         if (seedBaseline && CHECK_TASK in tasks) {
@@ -140,7 +141,8 @@ internal fun runConsumerCase(
     }
     result.assertInnerJdk(row)
     result.assertNoOwnDeprecations()
-    result.assertNoNeedlessTasks()
+    result.assertNoNeedlessWork()
+    if (written != null) assertNothingWritten(builtPaths(projectDir) - written)
     assertFalse(result.output.containsAny(FORBIDDEN_OUTPUT_SIGNATURES), result.output)
     if (expectFailure.isNotEmpty()) {
         // A failure without the expected text is a third outcome, not the expected one: usually
