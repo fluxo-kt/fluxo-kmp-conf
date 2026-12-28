@@ -9,7 +9,6 @@ on:
       - main
       - dev
     paths-ignore:
-      - '**-validation.yml'
       - '**.*ignore'
       - '**.md'
       - '**.txt'
