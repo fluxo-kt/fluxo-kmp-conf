@@ -93,8 +93,9 @@ tasks.named<Test>("compatibilityTest") {
         // TestKit starts independent builds. Without a share each one takes the whole host.
         test.systemProperty("fluxo.compat.workersPerBuild", workers / slots)
         // Gradle locks a home's file hashes and access journal across processes. With all slots in
-        // one home, most build threads stood in that queue, so four slots share one. More homes
-        // would each keep their own copy of the downloads (3 GB).
+        // one home, most build threads stood in that queue, so four slots share one. NEVER add
+        // homes to shorten it further: each one writes its own copy of downloads and caches (about
+        // 10 GB), again after every toolchain bump, and deleting it undoes no SSD wear.
         val homes = List((slots + 3) / 4) { i ->
             if (i == 0) testKitHome else testKitHome.resolve("home-$i")
         }

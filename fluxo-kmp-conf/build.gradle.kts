@@ -228,10 +228,12 @@ testing {
                     // not the repository: its maven-metadata timestamps change on every publish.
                     // By path: that project is evaluated after this one, so its tasks do not exist
                     // yet; the publish dependency above builds the jars before this task runs.
+                    // Relative to this build folder, since an init script may move them all: a
+                    // path in the checkout would then match no jar, and that is no error.
+                    val settingsBuild =
+                        layout.buildDirectory.dir("../../fluxo-kmp-conf-settings/build")
                     inputs.files(
-                        rootProject.fileTree("fluxo-kmp-conf-settings/build/libs") {
-                            include("*.jar")
-                        },
+                        fileTree(settingsBuild.map { it.dir("libs") }) { include("*.jar") },
                     )
                         .withPropertyName("settingsPluginJar")
                         .withNormalizer(ClasspathNormalizer::class.java)

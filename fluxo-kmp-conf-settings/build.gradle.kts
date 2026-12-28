@@ -43,7 +43,8 @@ plugins.withId("maven-publish") {
         repositories.withType<MavenArtifactRepository>()
             .matching { it.name == "localDev" }
             .configureEach {
-                url = uri(rootDir.resolve("fluxo-kmp-conf/build/compatibility/local-maven"))
+                val pluginBuild = layout.buildDirectory.dir("../../fluxo-kmp-conf/build")
+                url = uri(pluginBuild.map { it.dir("compatibility/local-maven") })
             }
     }
 }
