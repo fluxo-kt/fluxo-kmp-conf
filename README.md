@@ -84,9 +84,9 @@ pluginManagement {
   resolutionStrategy.eachPlugin {
     when (requested.id.toString()) { // ← specify a version or commit
       "io.github.fluxo-kt.fluxo-kmp-conf" ->
-        useModule("com.github.fluxo-kt.fluxo-kmp-conf:fluxo-kmp-conf:caa606555e")
+        useModule("com.github.fluxo-kt.fluxo-kmp-conf:fluxo-kmp-conf:dca61c4b4b")
       "io.github.fluxo-kt.fluxo-kmp-conf.settings" ->
-        useModule("com.github.fluxo-kt.fluxo-kmp-conf:fluxo-kmp-conf-settings:caa606555e")
+        useModule("com.github.fluxo-kt.fluxo-kmp-conf:fluxo-kmp-conf-settings:dca61c4b4b")
     }
   }
 }
