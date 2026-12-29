@@ -3,7 +3,7 @@
 
 ## [Unreleased]
 
-## [0.25.0] - 2026-12-28
+## [0.25.0] - 2026-12-29
 
 ### Added
 - FluxoKMPConf works with Gradle's [Isolated Projects](https://docs.gradle.org/current/userguide/isolated_projects.html), seen on Gradle 9.9 with Kotlin 2.5 for JVM, Android and multiplatform modules. A build with several modules needs the FluxoKMPConf settings plugin in `settings.gradle.kts`; without it the build stops and names the line to add. Kotlin/JS and Wasm in several modules need Kotlin 2.5.20-Beta1 or newer. Leave `enableGradleDoctor` off, and use `--task-graph` instead of `taskTree`: those two plugins don't support Isolated Projects, and neither does the `org.jetbrains.kotlinx.atomicfu` plugin (seen on 0.33.0): use `setupKotlinXAtomicfu` instead. [All limits](https://github.com/fluxo-kt/fluxo-kmp-conf/blob/main/docs/isolated-projects.md).
